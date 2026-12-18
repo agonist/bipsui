@@ -10,6 +10,7 @@ export default function SwapWidgetDemo() {
       tokens={DEMO_TOKENS}
       defaultFrom="ETH"
       defaultTo={DEMO_TOKENS[1].address}
+      defaultAmount="1.5"
       onSwap={() => new Promise((resolve) => window.setTimeout(resolve, 1400))}
     />
   )

@@ -16,9 +16,6 @@ const LOW = 0.05
 const RISKY = 1
 const HIGH = 5
 
-// Wide enough for "0.05%".
-const OPTION_MIN = "3.25rem"
-
 export interface SlippageSettingsProps {
   /** The slippage in percent, or "auto". */
   value: Slippage
@@ -50,6 +47,9 @@ export function SlippageSettings({
   const reduceMotion = usePrefersReducedMotion()
   const id = React.useId().replace(/[^\w-]/g, "")
   const messageId = `slippage-${id}-message`
+  // As narrow as the longest label allows, so four options and the custom field share one row on a
+  // phone. Digits are tabular, 1ch each; the point and the percent sign take about 1.35ch.
+  const optionMin = `calc(${Math.max(3.4, ...presets.map((preset) => formatSlippage(preset).replace(/\D/g, "").length + 1.35))}ch + 0.75rem)`
   const radios = React.useRef<(HTMLButtonElement | null)[]>([])
   const [keyboard, setKeyboard] = React.useState(false)
   // The highlight's corner radius in pixels. Motion keeps corners round while the highlight
@@ -147,12 +147,12 @@ export function SlippageSettings({
           role="radiogroup"
           aria-label={ariaLabel}
           aria-describedby={messageId}
-          className="grid gap-1"
+          className="grid gap-1 text-sm"
           // Options never shrink below their text: the custom field moves to its own line first, then
           // the options wrap onto a second row.
           style={{
-            gridTemplateColumns: `repeat(auto-fit, minmax(${OPTION_MIN}, 1fr))`,
-            flex: `3 1 calc(${options.length} * ${OPTION_MIN} + ${options.length - 1} * 0.25rem)`,
+            gridTemplateColumns: `repeat(auto-fit, minmax(${optionMin}, 1fr))`,
+            flex: `3 1 calc(${options.length} * ${optionMin} + ${options.length - 1} * 0.25rem)`,
           }}
         >
           {options.map((option, index) => {
@@ -171,7 +171,7 @@ export function SlippageSettings({
                 onKeyDown={onRadioKeyDown}
                 onClick={() => pick(index)}
                 className={cn(
-                  "relative h-9 touch-manipulation rounded-xl px-1.5 text-sm font-medium whitespace-nowrap tabular-nums outline-none select-none",
+                  "relative h-9 touch-manipulation rounded-xl px-1.5 font-medium whitespace-nowrap tabular-nums outline-none select-none",
                   "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 )}
@@ -202,7 +202,7 @@ export function SlippageSettings({
         <label
           className={cn(
             // 16px on touch screens: iOS zooms the page into a smaller field when it takes focus.
-            "relative flex h-9 flex-[1_1_6rem] cursor-text items-center gap-0.5 rounded-xl px-3 text-base font-medium pointer-fine:text-sm",
+            "relative flex h-9 flex-[1_1_4.75rem] cursor-text items-center gap-0.5 rounded-xl px-2.5 text-base font-medium pointer-fine:text-sm",
             "has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50"
           )}
         >

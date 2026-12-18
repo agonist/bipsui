@@ -24,7 +24,7 @@ function pretend(failNext: React.RefObject<boolean>) {
 }
 
 export default function ApproveButtonDemo() {
-  const [amount, setAmount] = React.useState("")
+  const [amount, setAmount] = React.useState("500")
   const [allowance, setAllowance] = React.useState("0")
   const failNext = React.useRef(false)
 

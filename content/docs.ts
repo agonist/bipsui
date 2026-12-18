@@ -64,6 +64,11 @@ export function Swap() {
             description: "Address or symbol of the token to receive at first.",
           },
           {
+            name: "defaultAmount",
+            type: "string",
+            description: "Amount to pay at first, as a decimal string. It is priced as soon as the widget mounts.",
+          },
+          {
             name: "getQuote",
             type: "(request) => SwapQuote | Promise<SwapQuote>",
             default: "usdPrice estimate",

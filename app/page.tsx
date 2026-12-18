@@ -18,7 +18,6 @@ import NetworkSelectDemo from "@/demos/network-select-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
 import RollingNumberDemo from "@/demos/rolling-number-demo"
 import SlippageSettingsDemo from "@/demos/slippage-settings-demo"
-import SwapWidgetDemo from "@/demos/swap-widget-demo"
 import TokenBalancesDemo from "@/demos/token-balances-demo"
 import TokenIconDemo from "@/demos/token-icon-demo"
 import TokenSelectDemo from "@/demos/token-select-demo"
@@ -99,6 +98,7 @@ export default function Home() {
           href="/components#crypto"
           linkLabel="All crypto"
         />
+        {/* The swap widget's tile is the showcase above. */}
         <div className="grid gap-4 lg:grid-cols-2">
           <Tile slug="approve-button">
             <ApproveButtonDemo />
@@ -112,12 +112,17 @@ export default function Home() {
           <Tile slug="mini-chart">
             <MiniChartDemo />
           </Tile>
-          <Tile slug="swap-widget">
-            <SwapWidgetDemo />
-          </Tile>
           <Tile slug="leverage-slider">
             <LeverageSliderDemo />
           </Tile>
+          <div className="grid gap-4">
+            <Tile slug="tx-status">
+              <TxStatusDemo />
+            </Tile>
+            <Tile slug="gas-selector">
+              <GasSelectorDemo />
+            </Tile>
+          </div>
           <Tile slug="token-balances">
             <TokenBalancesDemo />
           </Tile>
@@ -129,12 +134,6 @@ export default function Home() {
               <NetworkSelectDemo />
             </Tile>
           </div>
-          <Tile slug="tx-status">
-            <TxStatusDemo />
-          </Tile>
-          <Tile slug="gas-selector">
-            <GasSelectorDemo />
-          </Tile>
           <Tile slug="wallet-address">
             <WalletAddressDemo />
           </Tile>
@@ -162,19 +161,21 @@ export default function Home() {
           <Tile slug="payment-card">
             <PaymentCardDemo />
           </Tile>
-          <Tile slug="iban-input">
-            <IbanInputDemo />
+          <Tile slug="card-input">
+            <CardInputDemo />
           </Tile>
           <Tile slug="transaction-list">
             <TransactionListDemo />
           </Tile>
-          <Tile slug="card-input">
-            <CardInputDemo />
-          </Tile>
-          <Tile slug="code-input">
-            <CodeInputDemo />
-          </Tile>
-          <Tile slug="card-brand-icon">
+          <div className="grid gap-4">
+            <Tile slug="iban-input">
+              <IbanInputDemo />
+            </Tile>
+            <Tile slug="code-input">
+              <CodeInputDemo />
+            </Tile>
+          </div>
+          <Tile slug="card-brand-icon" className="lg:col-span-2">
             <CardBrandIconDemo />
           </Tile>
         </div>
@@ -279,10 +280,20 @@ function SectionHeading({
  * A live demo on the dotted canvas, with the component's name and a link to its docs.
  * `fit` drops the room a demo keeps free for its popover: here the popover may cover the next tile.
  */
-function Tile({ slug, fit = false, children }: { slug: string; fit?: boolean; children: React.ReactNode }) {
+function Tile({
+  slug,
+  fit = false,
+  className,
+  children,
+}: {
+  slug: string
+  fit?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
   const title = getItem(slug)?.title ?? slug
   return (
-    <article className="preview-canvas relative flex flex-col rounded-3xl border bg-card/60">
+    <article className={cn("preview-canvas relative flex flex-col rounded-3xl border bg-card/60", className)}>
       <div className="flex items-center justify-between px-5 pt-4">
         <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
         <Link

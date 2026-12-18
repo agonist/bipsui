@@ -23,7 +23,7 @@ export default function RollingNumberDemo() {
   return (
     <div className="w-full max-w-xs rounded-3xl border bg-card p-5 shadow-sm">
       <div className="flex items-center gap-2.5">
-        <TokenIcon token={{ symbol: "ETH", color: "#627EEA" }} size={28} />
+        <TokenIcon token={{ symbol: "ETH", logo: "/logos/tokens/eth.svg", color: "#627EEA" }} size={28} />
         <div className="text-sm font-medium">Ether</div>
         <div className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">ETH / USD</div>
       </div>

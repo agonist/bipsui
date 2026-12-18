@@ -1,11 +1,12 @@
 import type { Network } from "@/registry/bips/ui/network-select"
 import type { TokenOption } from "@/registry/bips/ui/token-select"
 
-/** Sample tokens for the demos. Prices and balances are made up. */
+/** Sample tokens for the demos. Prices and balances are made up; the logos live in public/logos. */
 export const DEMO_TOKENS: TokenOption[] = [
   // ETH pays the network fee, so Max keeps a little back.
   {
     symbol: "ETH",
+    logo: "/logos/tokens/eth.svg",
     name: "Ether",
     decimals: 18,
     color: "#627EEA",
@@ -15,6 +16,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "USDC",
+    logo: "/logos/tokens/usdc.svg",
     name: "USD Coin",
     decimals: 6,
     color: "#2775CA",
@@ -24,6 +26,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "WBTC",
+    logo: "/logos/tokens/wbtc.svg",
     name: "Wrapped Bitcoin",
     decimals: 8,
     color: "#F09242",
@@ -33,6 +36,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "DAI",
+    logo: "/logos/tokens/dai.svg",
     name: "Dai Stablecoin",
     decimals: 18,
     color: "#F5AC37",
@@ -42,6 +46,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "LINK",
+    logo: "/logos/tokens/link.svg",
     name: "Chainlink",
     decimals: 18,
     color: "#2A5ADA",
@@ -51,6 +56,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "UNI",
+    logo: "/logos/tokens/uni.svg",
     name: "Uniswap",
     decimals: 18,
     color: "#FF007A",
@@ -59,6 +65,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "ARB",
+    logo: "/logos/tokens/arb.svg",
     name: "Arbitrum",
     decimals: 18,
     color: "#28A0F0",
@@ -67,6 +74,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
   {
     symbol: "PEPE",
+    logo: "/logos/tokens/pepe.svg",
     name: "Pepe",
     decimals: 18,
     color: "#3D9A3D",
@@ -79,13 +87,13 @@ export const DEMO_TOKENS: TokenOption[] = [
 export const DEMO_ADDRESS = "0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d"
 export const DEMO_HASH = "0x5c4e1f0a9b7d3e2c8f6a1b0d9e7c5a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b"
 
-/** Chain ids are the real ones. No logos, so the coloured fallback discs stand in. */
+/** Chain ids are the real ones. The testnets have no logo, so the coloured fallback disc stands in. */
 export const DEMO_NETWORKS: Network[] = [
-  { id: 1, name: "Ethereum", color: "#627EEA" },
-  { id: 8453, name: "Base", color: "#0052FF" },
-  { id: 42161, name: "Arbitrum One", color: "#28A0F0" },
-  { id: 10, name: "OP Mainnet", color: "#FF0420" },
-  { id: 137, name: "Polygon", color: "#8247E5" },
+  { id: 1, name: "Ethereum", logo: "/logos/networks/1.svg", color: "#627EEA" },
+  { id: 8453, name: "Base", logo: "/logos/networks/8453.svg", color: "#0052FF" },
+  { id: 42161, name: "Arbitrum One", logo: "/logos/networks/42161.svg", color: "#28A0F0" },
+  { id: 10, name: "OP Mainnet", logo: "/logos/networks/10.svg", color: "#FF0420" },
+  { id: 137, name: "Polygon", logo: "/logos/networks/137.svg", color: "#8247E5" },
   { id: 11155111, name: "Sepolia", color: "#9C8FE0", testnet: true },
   { id: 84532, name: "Base Sepolia", color: "#5B8DEF", testnet: true },
 ]

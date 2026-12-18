@@ -13,12 +13,26 @@ export interface NavSection {
 
 export function Sidebar({ sections }: { sections: NavSection[] }) {
   const pathname = usePathname()
+  const navRef = React.useRef<HTMLElement>(null)
+
+  // The list is taller than a laptop screen: when the current page's link sits below the fold,
+  // or under the fade at the bottom, the sidebar scrolls it to the middle.
+  React.useLayoutEffect(() => {
+    const scroller = navRef.current?.parentElement
+    const link = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!scroller || !link) return
+    const top = link.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    if (top < 0 || top + link.offsetHeight > scroller.clientHeight - 48) {
+      scroller.scrollTop += top - (scroller.clientHeight - link.offsetHeight) / 2
+    }
+  }, [pathname])
+
   return (
-    <nav aria-label="Docs" className="space-y-6 text-sm">
+    <nav ref={navRef} aria-label="Docs" className="space-y-5 text-sm">
       {sections.map((section) => (
         <div key={section.title}>
-          <div className="mb-2 px-2.5 text-xs font-medium text-muted-foreground">{section.title}</div>
-          <ul className="space-y-0.5">
+          <div className="mb-1.5 px-2.5 text-xs font-medium text-muted-foreground">{section.title}</div>
+          <ul>
             {section.links.map((link) => {
               const active = pathname === link.href
               return (
@@ -27,7 +41,7 @@ export function Sidebar({ sections }: { sections: NavSection[] }) {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "block rounded-lg px-2.5 py-1.5 transition-colors duration-150",
+                      "block rounded-lg px-2.5 py-1 transition-colors duration-150",
                       active ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
                     )}
                   >

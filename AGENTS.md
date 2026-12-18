@@ -59,10 +59,14 @@ the site deploys.
 - URLs come from `lib/site.ts` (`SITE_URL`, `GITHUB_URL`), never typed out.
 - Pages that exist only for development end in `.dev.tsx`; `next.config.ts` makes
   them pages under `next dev` only.
-- A new component also gets a `Tile` in the homepage gallery (`app/page.tsx`).
+- A new component also gets a `Tile` in the homepage gallery (`app/page.tsx`);
+  the swap widget is the exception, as the showcase above the gallery opens on it.
   The gallery is two columns of rows, and a tile stretches to its row, so pair it
   with a demo of about the same height, or stack two short tiles beside a tall
   one. Live demos sit on the dotted `preview-canvas` (`app/globals.css`).
+- Demos open in a state worth looking at: an amount already typed, a quote already
+  priced. Token and network logos for demos live in `public/logos`; a token with no
+  logo there shows the fallback disc, which the Token Icon demo keeps on purpose.
 
 ## Before calling work done
 

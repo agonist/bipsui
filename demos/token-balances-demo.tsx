@@ -23,7 +23,16 @@ const WALLET: TokenBalance[] = [
     balance: token.balance ?? "0",
     change24h: CHANGES[token.symbol],
   })),
-  { symbol: "ARB", name: "Arbitrum", decimals: 18, color: "#28A0F0", usdPrice: 0.92, balance: "0.41", change24h: 3.12 },
+  {
+    symbol: "ARB",
+    name: "Arbitrum",
+    decimals: 18,
+    logo: "/logos/tokens/arb.svg",
+    color: "#28A0F0",
+    usdPrice: 0.92,
+    balance: "0.41",
+    change24h: 3.12,
+  },
   // What lands in every wallet sooner or later: an airdrop that wants you to visit a site.
   { symbol: "VISIT-CLAIM.XYZ", name: "Claim your reward", decimals: 18, balance: "8000" },
 ]

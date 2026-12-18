@@ -11,7 +11,7 @@ import { DEMO_TOKENS } from "./tokens"
 
 export default function AmountInputDemo() {
   const [token, setToken] = React.useState<TokenOption>(DEMO_TOKENS[0])
-  const [amount, setAmount] = React.useState("")
+  const [amount, setAmount] = React.useState("0.75")
 
   const hasAmount = amount !== "" && !isZeroAmount(amount)
   const tooMuch = hasAmount && token.balance !== undefined && compareAmounts(amount, token.balance) > 0

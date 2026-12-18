@@ -2,7 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { DOCS, type ComponentDoc } from "@/content/docs"
+import { DEMOS } from "@/demos"
 import { getItem } from "@/lib/registry"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: "Components",
@@ -39,32 +41,56 @@ export default function ComponentsIndex() {
               <p className="text-sm text-muted-foreground">{body}</p>
             </div>
             <ul className="grid gap-3 sm:grid-cols-2">
-              {DOCS.filter((doc) => doc.group === group).map((doc) => {
-                const item = getItem(doc.slug)
-                return (
-                  <li key={doc.slug}>
-                    <Link
-                      href={`/components/${doc.slug}`}
-                      className="group flex h-full flex-col rounded-2xl border bg-card p-4 transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent/60 active:scale-[0.99]"
-                    >
-                      <span className="flex items-center justify-between gap-3 text-sm font-semibold">
-                        {item?.title ?? doc.slug}
-                        <span
-                          aria-hidden
-                          className="text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5"
-                        >
-                          →
-                        </span>
-                      </span>
-                      <span className="mt-1 text-sm text-pretty text-muted-foreground">{item?.description}</span>
-                    </Link>
-                  </li>
-                )
-              })}
+              {DOCS.filter((doc) => doc.group === group).map((doc) => (
+                <ComponentCard key={doc.slug} slug={doc.slug} />
+              ))}
             </ul>
           </section>
         ))}
       </div>
     </article>
+  )
+}
+
+// Demos that keep room free below for their popover, which never opens here.
+const POPOVER_DEMOS = new Set(["token-select", "network-select"])
+
+/**
+ * The live demo, shrunk and inert, above the name and description. The whole card is the link;
+ * a demo taller than the preview shows its top, which is where each one starts.
+ */
+function ComponentCard({ slug }: { slug: string }) {
+  const item = getItem(slug)
+  const Demo = DEMOS[slug]?.component
+  return (
+    <li className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] has-[a:active]:scale-[0.99] has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
+      {Demo && (
+        <div inert className="preview-canvas relative h-44 overflow-hidden border-b select-none">
+          <div
+            className={cn(
+              "absolute top-0 left-1/2 flex h-[17.6rem] w-[44rem] origin-top -translate-x-1/2 scale-[0.625] [align-items:safe_center] justify-center p-6",
+              POPOVER_DEMOS.has(slug) && "*:min-h-0 *:pt-0"
+            )}
+          >
+            <Demo />
+          </div>
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-4 transition-colors duration-150 group-hover:bg-accent/60">
+        <Link
+          href={`/components/${slug}`}
+          className="flex items-center justify-between gap-3 text-sm font-semibold outline-none after:absolute after:inset-0 after:content-['']"
+        >
+          {item?.title ?? slug}
+          <span
+            aria-hidden
+            className="text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5"
+          >
+            →
+          </span>
+        </Link>
+        <p className="mt-1 text-sm text-pretty text-muted-foreground">{item?.description}</p>
+      </div>
+    </li>
   )
 }

@@ -30,7 +30,7 @@ function usdc(value: number) {
 export default function HealthFactorDemo() {
   const [mode, setMode] = React.useState<Mode>("borrow")
   const [debt, setDebt] = React.useState(2100)
-  const [amount, setAmount] = React.useState("")
+  const [amount, setAmount] = React.useState("600")
 
   const limit = mode === "borrow" ? usdc(COLLATERAL_USD * MAX_LTV - debt) : usdc(debt)
   const entered = amount !== "" && !isZeroAmount(amount) ? Number(amount) : 0

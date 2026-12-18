@@ -51,6 +51,8 @@ export interface SwapWidgetProps {
   defaultFrom?: string
   /** Key of the token to receive at first. Default: the second token. */
   defaultTo?: string
+  /** Amount to pay at first, as a decimal string. It is priced as soon as the widget mounts. */
+  defaultAmount?: string
   /**
    * Prices a swap. Called 250 ms after the amount or tokens stop changing.
    * Default: an estimate from each token's `usdPrice`, for demos only.
@@ -78,6 +80,7 @@ export function SwapWidget({
   tokens,
   defaultFrom,
   defaultTo,
+  defaultAmount = "",
   getQuote = estimateQuote,
   onSwap,
   slippage = 0.5,
@@ -89,7 +92,7 @@ export function SwapWidget({
     b: resolveKey(tokens, defaultTo) ?? (tokens[1] ? tokenKey(tokens[1]) : null),
   }))
   const [top, setTop] = React.useState<Slot>("a")
-  const [amountIn, setAmountIn] = React.useState("")
+  const [amountIn, setAmountIn] = React.useState(defaultAmount)
   // `provisional`: a flip's stand-in, where the amounts traded places but no price was asked yet.
   const [quoteState, setQuoteState] = React.useState<{ key: string; quote: SwapQuote; provisional?: boolean } | null>(
     null
