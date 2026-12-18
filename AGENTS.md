@@ -67,6 +67,12 @@ the site deploys.
 - Demos open in a state worth looking at: an amount already typed, a quote already
   priced. Token and network logos for demos live in `public/logos`; a token with no
   logo there shows the fallback disc, which the Token Icon demo keeps on purpose.
+- A docs page's Examples section shows states and options its main demo doesn't
+  (loading, empty, errors, a prop the demo leaves alone). Each example is its own
+  file in `demos/examples`, listed in `demos/examples/index.ts`, because its Code
+  tab shows that file. Demo controls (replay, simulate a failure) use
+  `DemoControls` and `DemoButton` from `demos/demo-controls.tsx`, and a demo that
+  ticks on a timer waits until it is on screen (`demos/use-in-view.ts`).
 
 ## Before calling work done
 

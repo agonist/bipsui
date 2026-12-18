@@ -10,6 +10,7 @@ import { TokenIcon } from "@/registry/bips/ui/token-icon"
 import type { TokenOption } from "@/registry/bips/ui/token-select"
 
 import { DEMO_TOKENS } from "./tokens"
+import { useInView } from "./use-in-view"
 
 /** 24 hours of half-hourly prices. */
 const POINTS = 48
@@ -29,18 +30,20 @@ const INITIAL: Market[] = [
 ]
 
 export default function MiniChartDemo() {
+  const [ref, inView] = useInView<HTMLDivElement>()
   const [markets, setMarkets] = React.useState(INITIAL)
 
   React.useEffect(() => {
+    if (!inView) return
     const interval = window.setInterval(() => {
       const target = Math.floor(Math.random() * INITIAL.length)
       setMarkets((current) => current.map((item, index) => (index === target ? tick(item) : item)))
     }, 900)
     return () => window.clearInterval(interval)
-  }, [])
+  }, [inView])
 
   return (
-    <div className="@container w-full max-w-sm rounded-3xl border bg-card p-2 shadow-sm">
+    <div ref={ref} className="@container w-full max-w-sm rounded-3xl border bg-card p-2 shadow-sm">
       <div className="flex items-center justify-between px-3 pt-2 pb-1 text-xs text-muted-foreground">
         <span>Watchlist</span>
         <span>24h</span>

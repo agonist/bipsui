@@ -62,7 +62,7 @@ export function GitHubMark({ className }: { className?: string }) {
 export function SiteHeader() {
   return (
     <header className="site-header sticky top-0 z-40 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:gap-6 sm:px-6">
         <Logo />
         <HeaderNav />
         <div className="ml-auto flex items-center gap-1">

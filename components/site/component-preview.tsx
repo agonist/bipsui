@@ -14,11 +14,14 @@ export function ComponentPreview({
   children,
   code,
   codeHtml,
+  compact = false,
   className,
 }: {
   children: React.ReactNode
   code: string
   codeHtml: string
+  /** A shorter stage, for the smaller examples further down a page. */
+  compact?: boolean
   className?: string
 }) {
   const [tab, setTab] = React.useState<(typeof TABS)[number]>("Preview")
@@ -58,7 +61,10 @@ export function ComponentPreview({
           role="tabpanel"
           aria-labelledby={`${id}-tab-Preview`}
           hidden={tab !== "Preview"}
-          className="preview-canvas flex min-h-[18rem] items-center justify-center rounded-3xl p-4 sm:min-h-[22rem] sm:p-10"
+          className={cn(
+            "preview-canvas flex items-center justify-center rounded-3xl p-4 sm:p-10",
+            compact ? "min-h-[14rem] sm:min-h-[16rem]" : "min-h-[18rem] sm:min-h-[22rem]"
+          )}
         >
           <React.Fragment key={run}>{children}</React.Fragment>
         </div>

@@ -6,6 +6,7 @@ import { TokenBalances, type TokenBalance } from "@/registry/bips/ui/token-balan
 import { WalletAddress } from "@/registry/bips/ui/wallet-address"
 
 import { DEMO_ADDRESS, DEMO_TOKENS } from "./tokens"
+import { useInView } from "./use-in-view"
 
 const CHANGES: Record<string, number> = {
   ETH: 1.81,
@@ -38,10 +39,12 @@ const WALLET: TokenBalance[] = [
 ]
 
 export default function TokenBalancesDemo() {
+  const [ref, inView] = useInView<HTMLDivElement>()
   const [wallet, setWallet] = React.useState(WALLET)
 
   // Prices move a little every few seconds, so the total rolls.
   React.useEffect(() => {
+    if (!inView) return
     const timer = window.setInterval(() => {
       setWallet((tokens) =>
         tokens.map((token) =>
@@ -52,10 +55,10 @@ export default function TokenBalancesDemo() {
       )
     }, 2500)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [inView])
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-3 text-card-foreground shadow-sm">
+    <div ref={ref} className="w-full max-w-sm rounded-[1.75rem] border bg-card p-3 text-card-foreground shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
         <h3 className="text-base font-semibold">Wallet</h3>
         <WalletAddress address={DEMO_ADDRESS} name="mara.eth" />

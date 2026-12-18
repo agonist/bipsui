@@ -9,6 +9,7 @@ import { OnThisPage } from "@/components/site/on-this-page"
 import { PropsTable } from "@/components/site/props-table"
 import { DOCS, getDoc } from "@/content/docs"
 import { DEMOS } from "@/demos"
+import { EXAMPLES } from "@/demos/examples"
 import { highlight } from "@/lib/highlight"
 import { PAGES } from "@/lib/nav"
 import { socialMetadata } from "@/lib/og"
@@ -16,12 +17,15 @@ import { getItem, installedPath, readSource } from "@/lib/registry"
 import { SITE_NAME } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
-const SECTIONS = [
-  { id: "installation", label: "Installation" },
-  { id: "usage", label: "Usage" },
-  { id: "api-reference", label: "API reference" },
-  { id: "source", label: "Source" },
-]
+function sectionsFor(hasExamples: boolean) {
+  return [
+    { id: "installation", label: "Installation" },
+    { id: "usage", label: "Usage" },
+    ...(hasExamples ? [{ id: "examples", label: "Examples" }] : []),
+    { id: "api-reference", label: "API reference" },
+    { id: "source", label: "Source" },
+  ]
+}
 
 // Only the documented components exist: the site is built once into static files.
 export const dynamicParams = false
@@ -50,6 +54,12 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
   const demoCode = readSource(demo.file)
   const demoHtml = await highlight(demoCode)
   const Demo = demo.component
+  const examples = await Promise.all(
+    (EXAMPLES[slug] ?? []).map(async (example) => {
+      const code = readSource(example.file)
+      return { ...example, code, html: await highlight(code) }
+    })
+  )
   const index = PAGES.findIndex((page) => page.href === `/components/${slug}`)
   const previous = PAGES[index - 1]
   const next = PAGES[index + 1]
@@ -149,6 +159,38 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
           )}
         </Section>
 
+        {examples.length > 0 && (
+          <Section id="examples" title="Examples">
+            <div className="space-y-12">
+              {examples.map((example) => {
+                const Example = example.component
+                const id = `example-${example.id}`
+                return (
+                  <div key={example.id} className="space-y-3">
+                    <div>
+                      <h3 id={id} className="group scroll-mt-20 text-base font-semibold">
+                        <a href={`#${id}`} className="inline-flex items-center gap-2">
+                          {example.title}
+                          <span
+                            aria-hidden
+                            className="text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                          >
+                            #
+                          </span>
+                        </a>
+                      </h3>
+                      <p className="mt-1 text-sm text-pretty text-muted-foreground">{example.description}</p>
+                    </div>
+                    <ComponentPreview code={example.code} codeHtml={example.html} compact>
+                      <Example />
+                    </ComponentPreview>
+                  </div>
+                )
+              })}
+            </div>
+          </Section>
+        )}
+
         <Section id="api-reference" title="API reference">
           {doc.api.map((table) => (
             <PropsTable key={table.title} title={table.title} props={table.props} />
@@ -184,7 +226,7 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
 
       <aside className="hidden xl:block">
         <div className="sticky top-14 py-8">
-          <OnThisPage items={SECTIONS} />
+          <OnThisPage items={sectionsFor(examples.length > 0)} />
         </div>
       </aside>
     </div>

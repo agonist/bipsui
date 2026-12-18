@@ -6,16 +6,18 @@ import { compareAmounts, isZeroAmount } from "@/registry/bips/lib/crypto-format"
 import { AmountInput } from "@/registry/bips/ui/amount-input"
 import { ApproveButton } from "@/registry/bips/ui/approve-button"
 
+import { DemoButton, DemoControls } from "./demo-controls"
 import { DEMO_TOKENS } from "./tokens"
 
 const USDC = DEMO_TOKENS[1]
 
 /** Stands in for the wallet and the chain: a prompt to confirm, then a block to wait for. */
-function pretend(failNext: React.RefObject<boolean>) {
+function pretend(failNext: React.RefObject<boolean>, onRejected: () => void) {
   return async ({ submitted }: { submitted: () => void }) => {
     await wait(1100)
     if (failNext.current) {
       failNext.current = false
+      onRejected()
       throw new Error("User rejected the request")
     }
     submitted()
@@ -27,6 +29,8 @@ export default function ApproveButtonDemo() {
   const [amount, setAmount] = React.useState("500")
   const [allowance, setAllowance] = React.useState("0")
   const failNext = React.useRef(false)
+  const [armed, setArmed] = React.useState(false)
+  const disarm = () => setArmed(false)
 
   const hasAmount = amount !== "" && !isZeroAmount(amount)
   const tooMuch = hasAmount && compareAmounts(amount, USDC.balance ?? "0") > 0
@@ -49,27 +53,27 @@ export default function ApproveButtonDemo() {
           disabled={!hasAmount || tooMuch}
           disabledLabel={tooMuch ? "Not enough USDC" : "Enter an amount"}
           onApprove={async (step) => {
-            await pretend(failNext)(step)
+            await pretend(failNext, disarm)(step)
             setAllowance(amount)
           }}
           onAction={async (step) => {
-            await pretend(failNext)(step)
+            await pretend(failNext, disarm)(step)
             setAllowance("0")
             setAmount("")
           }}
         />
       </div>
-      <div className="flex justify-center gap-2">
-        <button
-          type="button"
+      <DemoControls>
+        <DemoButton
+          pressed={armed}
           onClick={() => {
-            failNext.current = true
+            failNext.current = !failNext.current
+            setArmed(failNext.current)
           }}
-          className="rounded-full border bg-card px-3 py-1.5 text-xs font-medium transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]"
         >
           Reject the next step
-        </button>
-      </div>
+        </DemoButton>
+      </DemoControls>
     </div>
   )
 }
