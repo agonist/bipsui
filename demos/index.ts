@@ -1,0 +1,52 @@
+import type { ComponentType } from "react"
+
+import AmountInputDemo from "./amount-input-demo"
+import ApproveButtonDemo from "./approve-button-demo"
+import CardBrandIconDemo from "./card-brand-icon-demo"
+import CardInputDemo from "./card-input-demo"
+import CodeInputDemo from "./code-input-demo"
+import CryptoFormatDemo from "./crypto-format-demo"
+import GasSelectorDemo from "./gas-selector-demo"
+import HealthFactorDemo from "./health-factor-demo"
+import IbanInputDemo from "./iban-input-demo"
+import LeverageSliderDemo from "./leverage-slider-demo"
+import MiniChartDemo from "./mini-chart-demo"
+import NetworkSelectDemo from "./network-select-demo"
+import PaymentCardDemo from "./payment-card-demo"
+import PaymentFormatDemo from "./payment-format-demo"
+import RollingNumberDemo from "./rolling-number-demo"
+import SlippageSettingsDemo from "./slippage-settings-demo"
+import SwapWidgetDemo from "./swap-widget-demo"
+import TokenBalancesDemo from "./token-balances-demo"
+import TokenIconDemo from "./token-icon-demo"
+import TokenSelectDemo from "./token-select-demo"
+import TransactionListDemo from "./transaction-list-demo"
+import TxStatusDemo from "./tx-status-demo"
+import WalletAddressDemo from "./wallet-address-demo"
+
+/** The live example for each docs page, and the file its Code tab shows. */
+export const DEMOS: Record<string, { component: ComponentType; file: string }> = {
+  "swap-widget": { component: SwapWidgetDemo, file: "demos/swap-widget-demo.tsx" },
+  "rolling-number": { component: RollingNumberDemo, file: "demos/rolling-number-demo.tsx" },
+  "token-select": { component: TokenSelectDemo, file: "demos/token-select-demo.tsx" },
+  "token-balances": { component: TokenBalancesDemo, file: "demos/token-balances-demo.tsx" },
+  "network-select": { component: NetworkSelectDemo, file: "demos/network-select-demo.tsx" },
+  "amount-input": { component: AmountInputDemo, file: "demos/amount-input-demo.tsx" },
+  "approve-button": { component: ApproveButtonDemo, file: "demos/approve-button-demo.tsx" },
+  "gas-selector": { component: GasSelectorDemo, file: "demos/gas-selector-demo.tsx" },
+  "slippage-settings": { component: SlippageSettingsDemo, file: "demos/slippage-settings-demo.tsx" },
+  "tx-status": { component: TxStatusDemo, file: "demos/tx-status-demo.tsx" },
+  "wallet-address": { component: WalletAddressDemo, file: "demos/wallet-address-demo.tsx" },
+  "mini-chart": { component: MiniChartDemo, file: "demos/mini-chart-demo.tsx" },
+  "health-factor": { component: HealthFactorDemo, file: "demos/health-factor-demo.tsx" },
+  "leverage-slider": { component: LeverageSliderDemo, file: "demos/leverage-slider-demo.tsx" },
+  "token-icon": { component: TokenIconDemo, file: "demos/token-icon-demo.tsx" },
+  "card-input": { component: CardInputDemo, file: "demos/card-input-demo.tsx" },
+  "payment-card": { component: PaymentCardDemo, file: "demos/payment-card-demo.tsx" },
+  "transaction-list": { component: TransactionListDemo, file: "demos/transaction-list-demo.tsx" },
+  "iban-input": { component: IbanInputDemo, file: "demos/iban-input-demo.tsx" },
+  "code-input": { component: CodeInputDemo, file: "demos/code-input-demo.tsx" },
+  "card-brand-icon": { component: CardBrandIconDemo, file: "demos/card-brand-icon-demo.tsx" },
+  "crypto-format": { component: CryptoFormatDemo, file: "demos/crypto-format-demo.tsx" },
+  "payment-format": { component: PaymentFormatDemo, file: "demos/payment-format-demo.tsx" },
+}

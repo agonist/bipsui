@@ -1,0 +1,9 @@
+# Cloudflare reads this file from the exported site (out/_headers).
+
+# Registry files: readable from any origin, for tools that fetch them from a browser.
+/r/*
+  Access-Control-Allow-Origin: *
+
+# Next.js puts a content hash in every file name here, so they never change.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

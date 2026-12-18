@@ -1,0 +1,16 @@
+// Cloudflare Workers, static assets only: `pnpm build` exports the whole site (pages and the
+// registry under /r) into out/, and Cloudflare serves those files. No Worker code runs.
+// Deploy with `npx wrangler deploy` after a build, or connect the repository in the
+// Cloudflare dashboard (Workers Builds) with build command `pnpm build`.
+// Set NEXT_PUBLIC_SITE_URL in the build's environment: CI builds fail without it.
+{
+  "name": "bipsui",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out",
+    // Unknown paths get the site's own 404 page, with a 404 status.
+    "not_found_handling": "404-page",
+    // /components/swap-widget serves components/swap-widget.html.
+    "html_handling": "auto-trailing-slash",
+  },
+}

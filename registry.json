@@ -1,0 +1,381 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "bipsui",
+  "homepage": "https://github.com/agonist/bipsui",
+  "items": [
+    {
+      "name": "theme",
+      "type": "registry:theme",
+      "title": "BipsUI theme",
+      "description": "Colour tokens for rises, falls and warnings (positive, negative and warning), and no grey tap flash on phones, so presses show the components' own feedback.",
+      "cssVars": {
+        "theme": {
+          "color-positive": "var(--positive)",
+          "color-negative": "var(--negative)",
+          "color-warning": "var(--warning)"
+        },
+        "light": {
+          "positive": "oklch(0.6 0.15 155)",
+          "negative": "oklch(0.6 0.21 25)",
+          "warning": "oklch(0.72 0.16 70)"
+        },
+        "dark": {
+          "positive": "oklch(0.76 0.15 155)",
+          "negative": "oklch(0.7 0.18 25)",
+          "warning": "oklch(0.8 0.14 75)"
+        }
+      },
+      "css": {
+        "@layer base": {
+          "body": {
+            "-webkit-tap-highlight-color": "transparent"
+          }
+        }
+      }
+    },
+    {
+      "name": "crypto-format",
+      "type": "registry:lib",
+      "title": "Crypto format",
+      "description": "Exact formatting and parsing for token amounts, fiat values, percentages and addresses. Amounts never go through a float.",
+      "files": [
+        {
+          "path": "registry/bips/lib/crypto-format.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "motion-presets",
+      "type": "registry:lib",
+      "title": "Motion presets",
+      "description": "The easing curves, durations and springs every BipsUI component shares.",
+      "dependencies": ["motion"],
+      "files": [
+        {
+          "path": "registry/bips/lib/motion-presets.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "rolling-number",
+      "type": "registry:ui",
+      "title": "Rolling Number",
+      "description": "A number whose digits roll into place when it changes, with an optional green or red flash.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "slippage-settings",
+      "type": "registry:ui",
+      "title": "Slippage Settings",
+      "description": "Auto, presets or a custom maximum slippage, with a warning when it is too low to go through or high enough to cost money.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/crypto-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/slippage-settings.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "amount-input",
+      "type": "registry:ui",
+      "title": "Amount Input",
+      "description": "An amount field for one token: exact typed or pasted amounts, the USD value, the balance, and a Max that can keep gas back.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format", "@bipsui/token-icon"],
+      "files": [
+        {
+          "path": "registry/bips/ui/amount-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "approve-button",
+      "type": "registry:ui",
+      "title": "Approve Button",
+      "description": "One button for approve-then-act: a step track, and each step says whether it waits on your wallet or on the chain.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/crypto-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/approve-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "mini-chart",
+      "type": "registry:ui",
+      "title": "Mini Chart",
+      "description": "A small price line for watchlists and portfolio rows: green or red against the first value or a baseline, and it slides when a live feed moves along.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/crypto-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/mini-chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "health-factor",
+      "type": "registry:ui",
+      "title": "Health Factor",
+      "description": "How close a lending position is to liquidation, as a number and a bar, with the value after the action being entered.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/health-factor.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "leverage-slider",
+      "type": "registry:ui",
+      "title": "Leverage Slider",
+      "description": "Picks leverage by drag, mark, − and + or typing, and says how close the liquidation price is, in amber and then red.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/leverage-slider.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "token-icon",
+      "type": "registry:ui",
+      "title": "Token Icon",
+      "description": "A token's logo in a circle, with a coloured fallback disc. Also exports the Token type.",
+      "files": [
+        {
+          "path": "registry/bips/ui/token-icon.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "wallet-address",
+      "type": "registry:ui",
+      "title": "Wallet Address",
+      "description": "A wallet address pill with a generated avatar, an optional ENS name and copy on click.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/wallet-address.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "token-select",
+      "type": "registry:ui",
+      "title": "Token Select",
+      "description": "A token picker that opens a searchable list with balances, quick picks and full keyboard support.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/token-icon",
+        "@bipsui/motion-presets"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/token-select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "token-balances",
+      "type": "registry:ui",
+      "title": "Token Balances",
+      "description": "A wallet's tokens by value, with the total and its 24-hour change. Small and unpriced balances start hidden.",
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/token-icon",
+        "@bipsui/rolling-number"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/token-balances.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "network-select",
+      "type": "registry:ui",
+      "title": "Network Select",
+      "description": "Shows the network the wallet is on and switches it, with a wrong-network state and a switch that waits on the wallet.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/token-icon"],
+      "files": [
+        {
+          "path": "registry/bips/ui/network-select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "gas-selector",
+      "type": "registry:ui",
+      "title": "Gas Selector",
+      "description": "A network fee picker with a sliding highlight and live, rolling fees.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/crypto-format", "@bipsui/rolling-number", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/gas-selector.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tx-status",
+      "type": "registry:ui",
+      "title": "Transaction Status",
+      "description": "A transaction's state in one row: a confirmation ring while pending, then a drawn check or cross.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/rolling-number",
+        "@bipsui/motion-presets"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/tx-status.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "swap-widget",
+      "type": "registry:ui",
+      "title": "Swap Widget",
+      "description": "A token swap card. Flip the pair and the amounts travel with their tokens; quotes roll into place.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/rolling-number",
+        "@bipsui/token-icon",
+        "@bipsui/token-select",
+        "@bipsui/motion-presets"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/swap-widget.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "payment-format",
+      "type": "registry:lib",
+      "title": "Payment format",
+      "description": "Exact money formatting in any currency, card numbers, expiry dates and IBANs, and caret-safe regrouping for fields that format as you type.",
+      "files": [
+        {
+          "path": "registry/bips/lib/payment-format.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "card-brand-icon",
+      "type": "registry:ui",
+      "title": "Card Brand Icon",
+      "description": "Card network logos drawn inline: a small tile for fields and lists, or the bare mark for a card face.",
+      "registryDependencies": ["@bipsui/payment-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/card-brand-icon.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "card-input",
+      "type": "registry:ui",
+      "title": "Card Input",
+      "description": "Card number, expiry and security code in one field: grouped as printed, the brand as soon as it is known, and each part moving on when complete.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format", "@bipsui/card-brand-icon"],
+      "files": [
+        {
+          "path": "registry/bips/ui/card-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "payment-card",
+      "type": "registry:ui",
+      "title": "Payment Card",
+      "description": "A payment card at real proportions: masked details that reveal left to right and copy on click, a frozen state, and a tilt that catches the light.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/motion-presets", "@bipsui/payment-format", "@bipsui/card-brand-icon"],
+      "files": [
+        {
+          "path": "registry/bips/ui/payment-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "transaction-list",
+      "type": "registry:ui",
+      "title": "Transaction List",
+      "description": "A bank statement grouped by day with exact day totals: pending, declined and foreign payments, new ones sliding in at the top, and older pages on demand.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/payment-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/transaction-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "iban-input",
+      "type": "registry:ui",
+      "title": "IBAN Input",
+      "description": "An IBAN field that groups in fours as you type, names the country, counts to its length and checks the check digits.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/iban-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "code-input",
+      "type": "registry:ui",
+      "title": "Code Input",
+      "description": "A one-time code field: fills from a text message or a pasted sentence, checks the full code at once, shakes when it is wrong, and offers a resend after a countdown.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/code-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    }
+  ]
+}

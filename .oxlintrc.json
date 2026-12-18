@@ -1,0 +1,71 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "react-perf",
+    "jsx-a11y",
+    "nextjs",
+    "import",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "env": {
+    "browser": true
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // Noisy next to exhaustive-deps: it flags deliberate re-run keys and does not know `React.useRef`.
+    "react/exhaustive-effect-dependencies": "off",
+    // Wants <select> or <dialog> where the components build ARIA widgets on purpose.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // The element-to-role pairs jsx-a11y's recommended config allows.
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": [
+      "error",
+      {
+        "ul": ["listbox", "menu", "menubar", "radiogroup", "tablist", "tree", "treegrid"],
+        "ol": ["listbox", "menu", "menubar", "radiogroup", "tablist", "tree", "treegrid"],
+        "li": ["menuitem", "menuitemradio", "menuitemcheckbox", "option", "row", "tab", "treeitem"],
+        "table": ["grid"],
+        "td": ["gridcell"],
+        "fieldset": ["radiogroup", "presentation"]
+      }
+    ],
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }]
+  },
+  "overrides": [
+    {
+      "files": ["registry/**"],
+      "rules": {
+        "nextjs/no-img-element": "off",
+        // toReversed() and toSorted() are ES2023; registry code stays within ES2022 (see tsconfig.registry.json).
+        "unicorn/no-array-reverse": "off",
+        "unicorn/no-array-sort": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["next", "next/*", "next-*"],
+                "message": "Registry code installs into any React app (Vite, React Router, TanStack Start…), not only Next.js."
+              },
+              {
+                "group": ["@/**", "!@/lib/utils", "!@/registry/bips/**"],
+                "message": "Registry code may import only @/lib/utils and @/registry/bips/…: the shadcn CLI rewrites those two on install."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": ["public/r/**", ".next/**", "out/**", "next-env.d.ts"]
+}

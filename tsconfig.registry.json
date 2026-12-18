@@ -1,0 +1,22 @@
+// Typechecks registry code the way the strictest app it installs into would.
+// The Next.js site uses lib "esnext" and Node types; the Vite, React Router and
+// TanStack Start templates stop at ES2022 and run the code in the browser.
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": [],
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["registry/bips/**/*.ts", "registry/bips/**/*.tsx"],
+  "exclude": ["registry/**/*.test.ts"]
+}

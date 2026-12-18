@@ -1,0 +1,40 @@
+{
+  "name": "bipsui",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:agonist/bipsui",
+  "scripts": {
+    "dev": "shadcn build && next dev",
+    "build": "shadcn build && next build",
+    "start": "next start",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "vitest run",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p tsconfig.registry.json",
+    "registry:build": "shadcn build"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "motion": "^15.0.2",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "shadcn": "^4.24.1",
+    "shiki": "^4.6.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.9.1"
+}

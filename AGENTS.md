@@ -1,0 +1,80 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+# BipsUI
+
+BipsUI is a shadcn registry of fintech UI components (crypto: swaps, wallets, fees,
+transactions; payments: cards, bank transfers, statements, one-time codes) plus
+the Next.js site that documents and serves it. A hobby project, public and MIT
+licensed. Read `README.md` for the layout, the steps to add a component and how
+the site deploys.
+
+## Rules for registry code (`registry/bips/`)
+
+- Code here is copied into other people's projects, and not only Next.js
+  ones: Vite, React Router and TanStack Start apps too. Keep it free of
+  anything specific to this site: no `next/*` imports, no site components, no
+  aliases other than `@/lib/utils` and `@/registry/bips/...` (the shadcn CLI
+  rewrites those two on install). `pnpm lint` enforces the imports.
+- Keep `"use client"` at the top of interactive components. It marks them as
+  client components under React Server Components (Next.js App Router) and
+  does nothing in other apps.
+- Never put a token amount or money through a float. Amounts are decimal
+  strings or bigints; use `registry/bips/lib/crypto-format.ts` for tokens and
+  `registry/bips/lib/payment-format.ts` for money, cards and IBANs, and add a
+  test there for any new formatting rule.
+- Colour comes from shadcn tokens (`bg-card`, `text-muted-foreground`…) plus
+  `positive`, `negative` and `warning` from the `theme` item. No raw colours
+  except token brand colours passed in as data.
+- Motion: animate transform and opacity, use springs for things people can
+  interrupt, skip animation for keyboard-triggered changes, and honour reduced
+  motion with `usePrefersReducedMotion()` from `motion-presets` (Motion's own
+  `useReducedMotion()` breaks hydration when reduced motion is on).
+- `pnpm typecheck` also checks registry code with `tsconfig.registry.json`:
+  ES2017 target, ES2022 lib, no Node types, the floor of the app templates it
+  installs into. Write `BigInt(0)`, not `0n`, and declare any newer `Intl` or
+  DOM option yourself rather than raising the lib.
+
+## Rules for the site (`app/`, `components/site/`)
+
+- The site is a static export (`output: "export"`) served by Cloudflare as plain
+  files. Every page must render at build time: no cookies, headers, redirects,
+  proxy, Server Actions, Cache Components or request-reading route handlers. A
+  dynamic route needs `generateStaticParams` and `dynamicParams = false`.
+- URLs come from `lib/site.ts` (`SITE_URL`, `GITHUB_URL`), never typed out.
+- Pages that exist only for development end in `.dev.tsx`; `next.config.ts` makes
+  them pages under `next dev` only.
+- A new component also gets a `Tile` in the homepage gallery (`app/page.tsx`).
+  The gallery is two columns of rows, and a tile stretches to its row, so pair it
+  with a demo of about the same height, or stack two short tiles beside a tall
+  one. Live demos sit on the dotted `preview-canvas` (`app/globals.css`).
+
+## Before calling work done
+
+Run `pnpm test`, `pnpm lint` (oxlint), `pnpm format:check` (oxfmt; `pnpm format`
+fixes it), `pnpm typecheck` and `pnpm build`. When a component changes, look at
+it on `/dev/worst-case` (dev server only) with the "Worst case" data at the
+320px width: long symbols, whale balances, rollup gas, broken logos. Add any new
+realistic worst case to `demos/worst-case.ts`.
+
+When a registry item changes, also install it into a fresh shadcn app from the local
+registry (`registries: { "@bipsui": "http://localhost:<port>/r/{name}.json" }`
+in that app's `components.json`) and build that app: this is the only check
+that the files work once copied. Use a non-Next app for it
+(`shadcn init -t vite`, or `-t react-router` / `-t start` for server
+rendering): the docs site already covers Next.js.
