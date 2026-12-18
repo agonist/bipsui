@@ -109,7 +109,10 @@ export function IbanInput({
     const typedPastEnd = length !== undefined && result.clean.length > length && result.clean.length > iban.length
     // A refused keystroke (a digit where the country goes, one past the country's length)
     // puts the text back with the caret where it was. React would restore it with the caret at the end.
-    if (result.value === shown || !isIbanPrefix(result.clean) || typedPastEnd) {
+    // Deleting is never refused, even when it leaves a start that can't be an IBAN ("DR76" → "R76"):
+    // the message then says what is wrong, and the next edits are free until it is fixed.
+    const breaksStart = !isIbanPrefix(result.clean) && isIbanPrefix(iban) && !inputType?.startsWith("delete")
+    if (result.value === shown || breaksStart || typedPastEnd) {
       const caret = Math.max(0, (input.selectionStart ?? shown.length) - (input.value.length - shown.length))
       input.value = shown
       input.setSelectionRange(caret, caret)

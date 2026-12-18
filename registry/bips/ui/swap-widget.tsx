@@ -93,10 +93,14 @@ export function SwapWidget({
   }))
   const [top, setTop] = React.useState<Slot>("a")
   const [amountIn, setAmountIn] = React.useState(defaultAmount)
+  // `amountIn`: what the quote was for, which the rate is worked out from while the next one loads.
   // `provisional`: a flip's stand-in, where the amounts traded places but no price was asked yet.
-  const [quoteState, setQuoteState] = React.useState<{ key: string; quote: SwapQuote; provisional?: boolean } | null>(
-    null
-  )
+  const [quoteState, setQuoteState] = React.useState<{
+    key: string
+    amountIn: string
+    quote: SwapQuote
+    provisional?: boolean
+  } | null>(null)
   // The request whose quote failed, so the button can say why it is off instead of waiting forever.
   const [quoteError, setQuoteError] = React.useState<string | null>(null)
   // A flip, an inverted rate or the details opened from the keyboard happen at once.
@@ -114,7 +118,8 @@ export function SwapWidget({
   const to = find(slots[bottom])
 
   const hasAmount = amountIn !== "" && !isZeroAmount(amountIn)
-  const request: SwapRequest | null = from && to && hasAmount ? { from, to, amountIn } : null
+  // "1." is still being typed: the request carries the amount it means.
+  const request: SwapRequest | null = from && to && hasAmount ? { from, to, amountIn: toDecimalString(amountIn) } : null
   const requestKey = request ? quoteKey(request.from, request.to, request.amountIn) : null
 
   // The quote effect reads the newest request and getQuote without re-running on every render.
@@ -132,7 +137,7 @@ export function SwapWidget({
       if (!current) return
       try {
         const result = await quote(current)
-        if (!cancelled) setQuoteState({ key: requestKey, quote: result })
+        if (!cancelled) setQuoteState({ key: requestKey, amountIn: current.amountIn, quote: result })
       } catch {
         if (!cancelled) setQuoteError(requestKey)
       }
@@ -140,6 +145,8 @@ export function SwapWidget({
     return () => {
       cancelled = true
       window.clearTimeout(timer)
+      // A failure was for that request alone: coming back to the same amount asks again.
+      setQuoteError((failed) => (failed === requestKey ? null : failed))
     }
   }, [requestKey])
 
@@ -155,7 +162,7 @@ export function SwapWidget({
     from?.balance !== undefined && hasAmount && compareAmounts(amountIn, from?.balance ?? "0") > 0
   )
   // Only a real quote for exactly this request can be swapped: never a stand-in or an old price.
-  const canSwap = Boolean(request && activeQuote && !provisional && !insufficient && phase === "idle")
+  const canSwap = Boolean(request && activeQuote && !provisional && !quoteFailed && !insufficient && phase === "idle")
 
   const label =
     phase === "swapping"
@@ -185,6 +192,7 @@ export function SwapWidget({
       // swapped: the real quote for the reversed pair replaces it.
       setQuoteState({
         key: quoteKey(to, from, nextAmountIn),
+        amountIn: nextAmountIn,
         quote: { ...activeQuote, amountOut: amountIn },
         provisional: true,
       })
@@ -415,7 +423,7 @@ export function SwapWidget({
             <SwapDetails
               from={from}
               to={to}
-              amountIn={amountIn}
+              amountIn={quoteState?.amountIn ?? amountIn}
               quote={shownQuote}
               slippage={slippage}
               inverted={inverted}
@@ -562,6 +570,10 @@ function SwapDetails({
           type="button"
           aria-expanded={open}
           aria-controls={detailsId}
+          // Named in full: the fee alone, or nothing at all without one, says little about what it opens.
+          aria-label={
+            quote.networkFeeUsd !== undefined ? `Network fee ${formatFiat(quote.networkFeeUsd)}, details` : "Details"
+          }
           onClick={(event) => onOpenChange(!open, event.detail === 0)}
           className="flex shrink-0 items-center gap-1 rounded-md px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:text-foreground"
         >

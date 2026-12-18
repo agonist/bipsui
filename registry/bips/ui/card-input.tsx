@@ -113,8 +113,16 @@ export function CardInput({
 
   function handleChange(field: Field, event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
-    const inputType = (event.nativeEvent as InputEvent).inputType
+    const { inputType, data } = event.nativeEvent as InputEvent
     const previous = values[field]
+
+    // "1" then a slash means January, as written on paper: the month is padded and the year comes next.
+    if (field === "expiry" && data && /^[/.\- ]$/.test(data) && cardDigits(previous) === "1") {
+      const expiry = formatExpiry("01")
+      flushSync(() => commit({ ...values, expiry }))
+      input.setSelectionRange(expiry.length, expiry.length)
+      return
+    }
     const result = reformatInput(
       {
         previous,
@@ -151,7 +159,7 @@ export function CardInput({
     input.setSelectionRange(result.caret, result.caret)
 
     const atEnd = result.caret === result.value.length
-    if (atEnd && isFieldDone(field, next, today)) focusField(ORDER[ORDER.indexOf(field) + 1], "end")
+    if (atEnd && isFieldDone(field, next, today, brands)) focusField(ORDER[ORDER.indexOf(field) + 1], "end")
   }
 
   function focusField(field: Field | undefined, at: "start" | "end") {
@@ -190,7 +198,7 @@ export function CardInput({
     const expiry = formatExpiry(`${pad(parsed.month)}${String(parsed.year).slice(-2)}`)
     flushSync(() => commit({ ...values, expiry }))
     input.setSelectionRange(expiry.length, expiry.length)
-    if (isFieldDone("expiry", { ...values, expiry }, today)) focusField("cvc", "end")
+    if (isFieldDone("expiry", { ...values, expiry }, today, brands)) focusField("cvc", "end")
   }
 
   function handleBlur(field: Field) {
@@ -345,11 +353,12 @@ function cleaner(field: Field, values: Values) {
 }
 
 /** A part is done when it can't take more: the next keystroke belongs to the next part. */
-function isFieldDone(field: Field, values: Values, today: Date | null) {
+function isFieldDone(field: Field, values: Values, today: Date | null, brands: CardBrand[]) {
   if (field === "number") {
     const digits = cardDigits(values.number)
     const brand = detectCardBrand(digits)
-    if (cardNumberStatus(digits) !== "complete") return false
+    // A card the shop doesn't take keeps the focus: the number is what has to change.
+    if (cardNumberStatus(digits) !== "complete" || (brand && !brands.includes(brand))) return false
     // A Visa can run to 19 digits, but nearly all have 16: move on there, as people expect.
     return digits.length === cardNumberMaxLength(brand) || digits.length === 16
   }

@@ -105,6 +105,9 @@ export function CodeInput({
   }
 
   function enter(next: string) {
+    // A letter in a numeric code, or a character past the end, leaves the code as it was:
+    // it must not send the same code to be checked again.
+    if (next === code) return
     attempt.current++
     setNotice("")
     update(next)

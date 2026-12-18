@@ -193,6 +193,7 @@ describe("expiry dates", () => {
     expect(parseExpiry("12/27")).toEqual({ month: 12, year: 2027 })
     expect(parseExpiry("12 / 2027")).toEqual({ month: 12, year: 2027 })
     expect(parseExpiry("1/27")).toEqual({ month: 1, year: 2027 })
+    expect(parseExpiry("1/2027")).toEqual({ month: 1, year: 2027 })
     expect(parseExpiry("13/27")).toBeUndefined()
     expect(parseExpiry("12")).toBeUndefined()
   })

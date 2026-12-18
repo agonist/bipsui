@@ -379,10 +379,10 @@ export function parseExpiry(text: string): CardExpiry | undefined {
   } else if (digits.length === 6) {
     month = Number(digits.slice(0, 2))
     year = Number(digits.slice(2))
-  } else if (digits.length === 3 && /^\s*\d\s*\//.test(text)) {
-    // "1/27": a single-digit month written with a slash.
+  } else if ((digits.length === 3 || digits.length === 5) && /^\s*\d\s*\//.test(text)) {
+    // "1/27" or "1/2027": a single-digit month written with a slash.
     month = Number(digits.slice(0, 1))
-    year = 2000 + Number(digits.slice(1))
+    year = digits.length === 3 ? 2000 + Number(digits.slice(1)) : Number(digits.slice(1))
   } else {
     return undefined
   }

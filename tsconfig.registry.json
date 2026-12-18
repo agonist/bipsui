@@ -18,5 +18,5 @@
     }
   },
   "include": ["registry/bips/**/*.ts", "registry/bips/**/*.tsx"],
-  "exclude": ["registry/**/*.test.ts"]
+  "exclude": ["registry/**/*.test.ts", "registry/**/*.test.tsx"]
 }
