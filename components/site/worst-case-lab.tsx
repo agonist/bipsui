@@ -2,15 +2,25 @@
 
 import * as React from "react"
 
+import AllocationBarWorstCase from "@/components/site/worst-case/allocation-bar"
+import OrderBookWorstCase from "@/components/site/worst-case/order-book"
+import ReceiveCardWorstCase from "@/components/site/worst-case/receive-card"
+import SpendingLimitWorstCase from "@/components/site/worst-case/spending-limit"
+import VestingScheduleWorstCase from "@/components/site/worst-case/vesting-schedule"
+import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import CardInputDemo from "@/demos/card-input-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
 import IbanInputDemo from "@/demos/iban-input-demo"
 import MiniChartDemo from "@/demos/mini-chart-demo"
+import OrderBookDemo from "@/demos/order-book-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
+import ReceiveCardDemo from "@/demos/receive-card-demo"
+import SpendingLimitDemo from "@/demos/spending-limit-demo"
 import TokenBalancesDemo from "@/demos/token-balances-demo"
 import { DEMO_ADDRESS, DEMO_HASH, DEMO_NETWORKS, DEMO_TOKENS } from "@/demos/tokens"
 import TransactionListDemo from "@/demos/transaction-list-demo"
+import VestingScheduleDemo from "@/demos/vesting-schedule-demo"
 import {
   HUGE_BALANCES,
   HUGE_NETWORKS,
@@ -151,6 +161,10 @@ export function WorstCaseLab() {
         </div>
       </Section>
 
+      <Section title="Allocation bar">
+        <div key={mode}>{mode === "demo" ? <AllocationBarDemo /> : <AllocationBarWorstCase />}</div>
+      </Section>
+
       <Section title="Token select" tall>
         <TokenSelectPair key={mode} tokens={tokens} />
       </Section>
@@ -250,6 +264,10 @@ export function WorstCaseLab() {
         </div>
       </Section>
 
+      <Section title="Vesting schedule">
+        <div key={mode}>{mode === "demo" ? <VestingScheduleDemo /> : <VestingScheduleWorstCase />}</div>
+      </Section>
+
       <Section title="Leverage slider">
         <div key={mode} className="space-y-8">
           {mode === "demo" && <LeverageField initial={10} liquidationPrice={3092.4} markPrice={3418.57} />}
@@ -276,6 +294,10 @@ export function WorstCaseLab() {
             </>
           )}
         </div>
+      </Section>
+
+      <Section title="Order book">
+        <div key={mode}>{mode === "demo" ? <OrderBookDemo /> : <OrderBookWorstCase />}</div>
       </Section>
 
       <Section title="Amount input">
@@ -391,6 +413,10 @@ export function WorstCaseLab() {
             </>
           )}
         </div>
+      </Section>
+
+      <Section title="Receive card">
+        <div key={mode}>{mode === "demo" ? <ReceiveCardDemo /> : <ReceiveCardWorstCase />}</div>
       </Section>
 
       <Section title="Token icon">
@@ -511,6 +537,10 @@ export function WorstCaseLab() {
           {mode === "empty" && <TransactionList transactions={[]} />}
           {mode === "huge" && <TransactionList transactions={HUGE_TRANSACTIONS} />}
         </div>
+      </Section>
+
+      <Section title="Spending limit">
+        <div key={mode}>{mode === "demo" ? <SpendingLimitDemo /> : <SpendingLimitWorstCase />}</div>
       </Section>
 
       <Section title="IBAN input">

@@ -4,6 +4,7 @@ import { HeroShowcase } from "@/components/site/hero-showcase"
 import { InstallCommand } from "@/components/site/install-command"
 import { GrowingBalance } from "@/components/site/principle-visuals"
 import { DOCS } from "@/content/docs"
+import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import AmountInputDemo from "@/demos/amount-input-demo"
 import ApproveButtonDemo from "@/demos/approve-button-demo"
 import CardBrandIconDemo from "@/demos/card-brand-icon-demo"
@@ -15,14 +16,18 @@ import IbanInputDemo from "@/demos/iban-input-demo"
 import LeverageSliderDemo from "@/demos/leverage-slider-demo"
 import MiniChartDemo from "@/demos/mini-chart-demo"
 import NetworkSelectDemo from "@/demos/network-select-demo"
+import OrderBookDemo from "@/demos/order-book-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
+import ReceiveCardDemo from "@/demos/receive-card-demo"
 import RollingNumberDemo from "@/demos/rolling-number-demo"
 import SlippageSettingsDemo from "@/demos/slippage-settings-demo"
+import SpendingLimitDemo from "@/demos/spending-limit-demo"
 import TokenBalancesDemo from "@/demos/token-balances-demo"
 import TokenIconDemo from "@/demos/token-icon-demo"
 import TokenSelectDemo from "@/demos/token-select-demo"
 import TransactionListDemo from "@/demos/transaction-list-demo"
 import TxStatusDemo from "@/demos/tx-status-demo"
+import VestingScheduleDemo from "@/demos/vesting-schedule-demo"
 import WalletAddressDemo from "@/demos/wallet-address-demo"
 import { getItem } from "@/lib/registry"
 import { cn } from "@/lib/utils"
@@ -115,6 +120,12 @@ export default function Home() {
           <Tile slug="leverage-slider">
             <LeverageSliderDemo />
           </Tile>
+          <Tile slug="vesting-schedule">
+            <VestingScheduleDemo />
+          </Tile>
+          <Tile slug="allocation-bar">
+            <AllocationBarDemo />
+          </Tile>
           <div className="grid gap-4">
             <Tile slug="tx-status">
               <TxStatusDemo />
@@ -134,6 +145,12 @@ export default function Home() {
               <NetworkSelectDemo />
             </Tile>
           </div>
+          <Tile slug="receive-card">
+            <ReceiveCardDemo />
+          </Tile>
+          <Tile slug="order-book">
+            <OrderBookDemo />
+          </Tile>
           <Tile slug="wallet-address">
             <WalletAddressDemo />
           </Tile>
@@ -175,7 +192,10 @@ export default function Home() {
               <CodeInputDemo />
             </Tile>
           </div>
-          <Tile slug="card-brand-icon" className="lg:col-span-2">
+          <Tile slug="spending-limit">
+            <SpendingLimitDemo />
+          </Tile>
+          <Tile slug="card-brand-icon">
             <CardBrandIconDemo />
           </Tile>
         </div>

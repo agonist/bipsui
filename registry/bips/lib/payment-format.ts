@@ -65,6 +65,14 @@ export function fromMinorUnits(minor: number | bigint | string, currency: string
   return fromUnits(units, currencyDigits(currency))
 }
 
+/**
+ * Turns a decimal amount into minor units at the currency's precision: `toMinorUnits("42.5", "EUR")`
+ * → `4250n`. Digits beyond that precision are cut, as formatMoney cuts them, so what is shown adds up.
+ */
+export function toMinorUnits(value: string | number, currency: string): bigint {
+  return toUnits(toDecimal(value), currencyDigits(currency))
+}
+
 /** Adds decimal amounts exactly: `sumMoney(["0.10", "0.20"])` → `"0.30"`, not 0.30000000000000004. */
 export function sumMoney(values: (string | number)[]): string {
   const decimals = values.map(toDecimal)

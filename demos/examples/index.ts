@@ -1,5 +1,7 @@
 import type { ComponentType } from "react"
 
+import AllocationBarSavings from "./allocation-bar-savings"
+import AllocationBarStates from "./allocation-bar-states"
 import AmountInputError from "./amount-input-error"
 import AmountInputMinimal from "./amount-input-minimal"
 import ApproveButtonStates from "./approve-button-states"
@@ -10,13 +12,21 @@ import IbanInputCountries from "./iban-input-countries"
 import LeverageSliderRange from "./leverage-slider-range"
 import MiniChartOptions from "./mini-chart-options"
 import NetworkSelectCompact from "./network-select-compact"
+import OrderBookMemecoin from "./order-book-memecoin"
+import OrderBookStates from "./order-book-states"
 import PaymentCardLight from "./payment-card-light"
+import ReceiveCardBare from "./receive-card-bare"
+import ReceiveCardRequest from "./receive-card-request"
 import RollingNumberLocale from "./rolling-number-locale"
 import SlippageSettingsStablecoins from "./slippage-settings-stablecoins"
+import SpendingLimitStates from "./spending-limit-states"
+import SpendingLimitWeekly from "./spending-limit-weekly"
 import TokenBalancesStates from "./token-balances-states"
 import TokenSelectEmpty from "./token-select-empty"
 import TransactionListStates from "./transaction-list-states"
 import TxStatusStates from "./tx-status-states"
+import VestingScheduleLinear from "./vesting-schedule-linear"
+import VestingScheduleStates from "./vesting-schedule-states"
 
 export interface Example {
   /** Anchor on the page, unique within it. */
@@ -179,6 +189,93 @@ export const EXAMPLES: Record<string, Example[]> = {
       description: "A placeholder in the trigger, and your own quick picks at the top of the list.",
       component: TokenSelectEmpty,
       file: "demos/examples/token-select-empty.tsx",
+    },
+  ],
+  "receive-card": [
+    {
+      id: "bare",
+      title: "Just the address",
+      description: "No network, name or logo: a plain code with lighter error correction, so it stays small.",
+      component: ReceiveCardBare,
+      file: "demos/examples/receive-card-bare.tsx",
+    },
+    {
+      id: "request",
+      title: "A payment request",
+      description:
+        "The code holds an EIP-681 link for an amount of USDC on Base; the address shown and copied stays the same.",
+      component: ReceiveCardRequest,
+      file: "demos/examples/receive-card-request.tsx",
+    },
+  ],
+  "allocation-bar": [
+    {
+      id: "states",
+      title: "Many holdings, one, or none",
+      description:
+        "Twelve airdrops fold into Other, a single holding fills the bar, and an empty wallet shows a quiet track.",
+      component: AllocationBarStates,
+      file: "demos/examples/allocation-bar-states.tsx",
+    },
+    {
+      id: "savings",
+      title: "No total, euros, your own colours",
+      description: "showTotal off, a format for euros, and a colour passed in for each holding.",
+      component: AllocationBarSavings,
+      file: "demos/examples/allocation-bar-savings.tsx",
+    },
+  ],
+  "order-book": [
+    {
+      id: "states",
+      title: "A thin book, and loading",
+      description:
+        "Three asks keep the book's height with empty rows above them, and placeholder rows hold it while loading. Without onPriceClick the rows are plain text.",
+      component: OrderBookStates,
+      file: "demos/examples/order-book-states.tsx",
+    },
+    {
+      id: "memecoin",
+      title: "Tiny prices, huge sizes",
+      description:
+        "PEPE at eight decimals with a controlled step; sizes in the billions shorten to 1.28B and stay exact underneath.",
+      component: OrderBookMemecoin,
+      file: "demos/examples/order-book-memecoin.tsx",
+    },
+  ],
+  "vesting-schedule": [
+    {
+      id: "linear",
+      title: "Unlocking every second",
+      description:
+        "A linear grant with no cliff: the claimable amount ticks up live, and Claim takes what has vested so far.",
+      component: VestingScheduleLinear,
+      file: "demos/examples/vesting-schedule-linear.tsx",
+    },
+    {
+      id: "states",
+      title: "Before the cliff, and fully vested",
+      description:
+        "Time passes before the cliff but nothing unlocks yet; then a quarterly grant, fully vested, with two quarters still to claim.",
+      component: VestingScheduleStates,
+      file: "demos/examples/vesting-schedule-states.tsx",
+    },
+  ],
+  "spending-limit": [
+    {
+      id: "states",
+      title: "Reached and over",
+      description:
+        "Exactly at the limit, past it, and taken past it by a pending hotel hold. Over the limit the bar is full, not overflowing.",
+      component: SpendingLimitStates,
+      file: "demos/examples/spending-limit-states.tsx",
+    },
+    {
+      id: "weekly",
+      title: "A weekly budget in yen, with Edit",
+      description: "No decimals, warnAt at 0.9, a reset every Monday, and an Edit button that picks a new budget.",
+      component: SpendingLimitWeekly,
+      file: "demos/examples/spending-limit-weekly.tsx",
     },
   ],
 }

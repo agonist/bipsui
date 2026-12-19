@@ -19,32 +19,37 @@ Two ideas run through every component:
 
 ## Components
 
-| Item                | What it is                                                              |
-| ------------------- | ----------------------------------------------------------------------- |
-| `swap-widget`       | Token swap card; amounts travel with their tokens when you flip         |
-| `rolling-number`    | Number whose digits roll into place, with an optional rise/fall flash   |
-| `token-select`      | Searchable token picker with balances and keyboard support              |
-| `token-balances`    | A wallet's tokens by value, with the total and its 24h change           |
-| `network-select`    | Chain switcher with a wrong-network state; waits on the wallet          |
-| `gas-selector`      | Network fee picker with live, rolling fees                              |
-| `tx-status`         | Pending → confirmed or failed, with a confirmation ring                 |
-| `wallet-address`    | Address pill with generated avatar and copy                             |
-| `slippage-settings` | Auto, presets or custom slippage, with warnings when risky              |
-| `amount-input`      | Amount field for one token; exact paste, USD value, Max that keeps gas  |
-| `approve-button`    | Approve, then act: a step track, and wallet and chain states            |
-| `mini-chart`        | Small price line for watchlists; slides when a live feed moves along    |
-| `health-factor`     | How close a loan is to liquidation, with a now → after preview          |
-| `leverage-slider`   | Leverage by drag, mark, − and + or typing; warns near liquidation       |
-| `token-icon`        | Token logo or coloured fallback disc                                    |
-| `card-input`        | Card number, expiry and code in one field, grouped as printed           |
-| `payment-card`      | A card face: details reveal and copy, freeze, a tilt that catches light |
-| `transaction-list`  | A statement grouped by day, with exact day totals and live arrivals     |
-| `iban-input`        | IBAN field: groups in fours, names the country, checks the digits       |
-| `code-input`        | One-time code cells: fill from a text message, shake when wrong         |
-| `card-brand-icon`   | Card network logos, as a tile or a bare mark                            |
-| `crypto-format`     | The token formatting library the crypto components share                |
-| `payment-format`    | Money, card numbers, expiry dates, IBANs and caret-safe regrouping      |
-| `theme`             | The `positive`, `negative` and `warning` colour tokens                  |
+| Item                | What it is                                                               |
+| ------------------- | ------------------------------------------------------------------------ |
+| `swap-widget`       | Token swap card; amounts travel with their tokens when you flip          |
+| `rolling-number`    | Number whose digits roll into place, with an optional rise/fall flash    |
+| `token-select`      | Searchable token picker with balances and keyboard support               |
+| `token-balances`    | A wallet's tokens by value, with the total and its 24h change            |
+| `allocation-bar`    | A portfolio's split as one bar and a legend that adds up to exactly 100% |
+| `network-select`    | Chain switcher with a wrong-network state; waits on the wallet           |
+| `gas-selector`      | Network fee picker with live, rolling fees                               |
+| `tx-status`         | Pending → confirmed or failed, with a confirmation ring                  |
+| `wallet-address`    | Address pill with generated avatar and copy                              |
+| `receive-card`      | Receive screen: a QR code, the full address grouped, the network to use  |
+| `slippage-settings` | Auto, presets or custom slippage, with warnings when risky               |
+| `amount-input`      | Amount field for one token; exact paste, USD value, Max that keeps gas   |
+| `approve-button`    | Approve, then act: a step track, and wallet and chain states             |
+| `mini-chart`        | Small price line for watchlists; slides when a live feed moves along     |
+| `health-factor`     | How close a loan is to liquidation, with a now → after preview           |
+| `leverage-slider`   | Leverage by drag, mark, − and + or typing; warns near liquidation        |
+| `order-book`        | Live bids and asks with depth, spread and exact price grouping           |
+| `vesting-schedule`  | A token grant: claimable now, cliff and end on a timeline, next unlock   |
+| `token-icon`        | Token logo or coloured fallback disc                                     |
+| `card-input`        | Card number, expiry and code in one field, grouped as printed            |
+| `payment-card`      | A card face: details reveal and copy, freeze, a tilt that catches light  |
+| `transaction-list`  | A statement grouped by day, with exact day totals and live arrivals      |
+| `spending-limit`    | A card limit or budget: left, spent and pending, and when it resets      |
+| `iban-input`        | IBAN field: groups in fours, names the country, checks the digits        |
+| `code-input`        | One-time code cells: fill from a text message, shake when wrong          |
+| `card-brand-icon`   | Card network logos, as a tile or a bare mark                             |
+| `crypto-format`     | The token formatting library the crypto components share                 |
+| `payment-format`    | Money, card numbers, expiry dates, IBANs and caret-safe regrouping       |
+| `theme`             | The `positive`, `negative` and `warning` colour tokens                   |
 
 ## Using it in a project
 

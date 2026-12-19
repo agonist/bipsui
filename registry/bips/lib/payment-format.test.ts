@@ -12,6 +12,7 @@ import {
   formatIban,
   formatMoney,
   fromMinorUnits,
+  toMinorUnits,
   isExpiryPrefix,
   isIbanPrefix,
   luhnCheck,
@@ -59,6 +60,11 @@ describe("money helpers", () => {
   it("turns minor units into decimal strings", () => {
     expect(fromMinorUnits(4250, "USD")).toBe("42.50")
     expect(fromMinorUnits(-5, "EUR")).toBe("-0.05")
+    expect(toMinorUnits("42.5", "EUR")).toBe(BigInt(4250))
+    expect(toMinorUnits("1280", "JPY")).toBe(BigInt(1280))
+    expect(toMinorUnits("1.2345", "BHD")).toBe(BigInt(1234))
+    expect(toMinorUnits("-.05", "USD")).toBe(BigInt(-5))
+    expect(toMinorUnits("", "USD")).toBe(BigInt(0))
     expect(fromMinorUnits(1280, "JPY")).toBe("1280")
     expect(fromMinorUnits(BigInt("123456789012345678901"), "USD")).toBe("1234567890123456789.01")
   })

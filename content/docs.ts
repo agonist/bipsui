@@ -253,6 +253,97 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
     ],
   },
   {
+    slug: "allocation-bar",
+    group: "Crypto",
+    usage: `import { AllocationBar, type Allocation } from "@/components/ui/allocation-bar"
+
+const holdings: Allocation[] = [
+  { id: "eth", label: "ETH", value: "8469.74", color: "#627EEA", logo: "/tokens/eth.svg" },
+  { id: "wbtc", label: "WBTC", value: "4092.56", color: "#F09242", logo: "/tokens/wbtc.svg" },
+  { id: "usdc", label: "USDC", value: "1250.50", color: "#2775CA", logo: "/tokens/usdc.svg" },
+]
+
+<AllocationBar items={holdings} label="Wallet value" />`,
+    notes: [
+      "Holdings are sorted by value, largest first. Ones worth nothing are left out.",
+      "Past maxSegments, and under minPercent, the smallest holdings join Other, which comes last and says how many it holds. Other needs two: a lone small holding keeps its own name.",
+      "Percentages are worked out exactly from the decimal strings and split by largest remainder, so they add up to exactly 100 as shown and none is more than a step off. A holding that rounds to 0.0% reads <0.1% instead, and adds nothing to the 100.",
+      "Hovering or focusing a legend row lights up its segment and dims the others; hovering the bar, or sliding a finger along it, lights up the row. The legend is a list for screen readers, and the bar a picture whose text gives the split.",
+      "When values change, the segments slide to their new places. Each is two layers that only translate, so the round ends and the 2px gaps stay crisp at any width. With reduced motion they move at once, and a highlight from the keyboard shows without a fade.",
+      "Without a color, segments take greys from the theme, darkest for the largest. Other is always the lightest. A sliver too thin to see is drawn a little wider; the legend keeps the true number.",
+      "splitAllocation is exported, for a table or a chart of your own that needs the same split.",
+    ],
+    api: [
+      {
+        title: "AllocationBar",
+        props: [
+          {
+            name: "items",
+            type: "Allocation[]",
+            description: "Holdings with id, label and value (decimal string); color and logo optional.",
+          },
+          {
+            name: "maxSegments",
+            type: "number",
+            default: "5",
+            description: "Most segments drawn, Other included. At least 2.",
+          },
+          {
+            name: "minPercent",
+            type: "number",
+            default: "1",
+            description: "Holdings under this share, in percent, join Other.",
+          },
+          {
+            name: "percentDecimals",
+            type: "number",
+            default: "1",
+            description: "Decimals in the percentages, from 0 to 3.",
+          },
+          { name: "showTotal", type: "boolean", default: "true", description: "Shows the total above the bar." },
+          { name: "label", type: "ReactNode", default: '"Total"', description: "Shown above the total." },
+          {
+            name: "format",
+            type: "(value: string) => string",
+            default: "US dollars",
+            description: "Formats values and the total; it gets the exact decimal string.",
+          },
+          {
+            name: "locale",
+            type: "string",
+            default: '"en-US"',
+            description: "Locale for the percentages and the default format.",
+          },
+          {
+            name: "emptyMessage",
+            type: "ReactNode",
+            default: '"Nothing held yet."',
+            description: "Shown when nothing is held.",
+          },
+        ],
+      },
+      {
+        title: "Allocation",
+        props: [
+          { name: "id", type: "string", description: "Stable id: segments are matched by it when values change." },
+          { name: "label", type: "string", description: 'What the holding is called, such as "ETH" or "Cash".' },
+          {
+            name: "value",
+            type: "string",
+            description: 'What it is worth, as a decimal string: "8469.74". Zero leaves it out.',
+          },
+          {
+            name: "color",
+            type: "string",
+            default: "a theme grey",
+            description: "Segment colour, such as a brand colour.",
+          },
+          { name: "logo", type: "string", description: "Logo URL for the legend; a lettered disc if it fails." },
+        ],
+      },
+    ],
+  },
+  {
     slug: "network-select",
     group: "Crypto",
     usage: `import { NetworkSelect } from "@/components/ui/network-select"
@@ -394,6 +485,59 @@ const { switchChainAsync } = useSwitchChain()
             description: "Characters kept at each end of the short form.",
           },
           { name: "hideAvatar", type: "boolean", default: "false", description: "Hides the generated avatar." },
+          { name: "onCopy", type: "(address: string) => void", description: "Called after the address is copied." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "receive-card",
+    group: "Crypto",
+    usage: `import { ReceiveCard } from "@/components/ui/receive-card"
+
+<ReceiveCard
+  address="0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d"
+  name="mara.eth"
+  network={{ name: "Base", logo: "/chains/base.svg" }}
+  token={{ symbol: "USDC", logo: "/tokens/usdc.svg" }}
+/>
+
+// A payment request: the code holds an EIP-681 link for 25 USDC on Base.
+<ReceiveCard
+  address={address}
+  value={\`ethereum:\${usdcOnBase}@8453/transfer?address=\${address}&uint256=\${parseUnits("25", 6)}\`}
+  network={base}
+/>`,
+    notes: [
+      "The QR code is drawn as one SVG path, so it stays sharp at any size and grows with the card. It is dark on a white plate in both themes: scanners need the contrast.",
+      "With a logo in the middle, error correction goes up to the highest level and the modules behind the logo are left out, so the code still scans.",
+      "The address is never shortened. It breaks into groups of four, and the first and last groups, what people check, stand out. One click selects all of it, without the spaces.",
+      "With a network, the card says to send only on it. The address is the same on every EVM network, so this line is what stops funds going to the wrong one.",
+      "Share appears only where the browser has a share sheet, mostly phones. It is decided after the page loads, so server and browser render the same card.",
+    ],
+    api: [
+      {
+        title: "ReceiveCard",
+        props: [
+          { name: "address", type: "string", description: "The full address. It is shown in full, copied and shared." },
+          {
+            name: "value",
+            type: "string",
+            default: "address",
+            description: "What the QR code holds, such as an EIP-681 or BIP-21 link with an amount.",
+          },
+          {
+            name: "network",
+            type: "{ name, logo?, color? }",
+            description: "The network the address is for. A Network from Network Select fits.",
+          },
+          {
+            name: "token",
+            type: "{ symbol, logo?, color? }",
+            default: "the network's logo",
+            description: "Logo in the middle of the QR code.",
+          },
+          { name: "name", type: "string", description: "A readable name, such as an ENS name, above the address." },
           { name: "onCopy", type: "(address: string) => void", description: "Called after the address is copied." },
         ],
       },
@@ -679,6 +823,194 @@ const [leverage, setLeverage] = React.useState(10)
     ],
   },
   {
+    slug: "order-book",
+    group: "Crypto",
+    usage: `import { OrderBook } from "@/components/ui/order-book"
+
+// Levels as decimal strings, straight from the feed: { price: "3412.10", size: "1.2846" }.
+<OrderBook
+  bids={book.bids}
+  asks={book.asks}
+  baseSymbol="ETH"
+  quoteSymbol="USDC"
+  lastPrice={lastTrade?.price}
+  tickSizes={["0.01", "0.1", "1", "10"]}
+  onPriceClick={(price) => setLimitPrice(price)}
+/>`,
+    notes: [
+      "Pass levels in any order: the book sorts them, merges equal prices, and leaves out sizes of 0, which is how most feeds remove a level.",
+      "Grouping works in exact integers. Bids round down to the step and asks round up, so a grouped price is never better than the orders in it, and prices show the step's decimals.",
+      "The spread comes from the best bid and ask as given, before grouping: grouping changes what the rows show, not what crossing costs. Its percent is of the mid price.",
+      "Each bar is the total up to that price against the deeper side, so the two sides compare at a glance. A size that changes flashes briefly; rows keep fixed heights and nothing moves.",
+      "With onPriceClick each row is a button that passes its price as shown, such as 3412.10, to fill an order form. Up and down arrows move between rows, across the spread.",
+      "Sizes and totals are cut to four decimals or fewer, never rounded, and shorten from a million: 1.28B. In a narrow card the total column gives way; the bars still show it.",
+      "The book is not a live region: at several updates a second it would talk over everything. Each row reads as one sentence instead: price, size and total, with their tokens.",
+      "groupLevels is exported, for a depth chart or anything else that needs the same grouping.",
+    ],
+    api: [
+      {
+        title: "OrderBook",
+        props: [
+          {
+            name: "bids",
+            type: "OrderBookLevel[]",
+            description: "Buy orders as { price, size } decimal strings, in any order.",
+          },
+          {
+            name: "asks",
+            type: "OrderBookLevel[]",
+            description: "Sell orders as { price, size } decimal strings, in any order.",
+          },
+          {
+            name: "rows",
+            type: "number",
+            default: "8",
+            description: "Levels shown on each side. Fewer leave empty rows, so the height never changes.",
+          },
+          { name: "baseSymbol", type: "string", description: "The token traded, such as ETH: names the size column." },
+          { name: "quoteSymbol", type: "string", description: "The token prices are in, such as USDC." },
+          {
+            name: "lastPrice",
+            type: "string",
+            description: "The latest trade price, shown between the sides, green after a rise and red after a fall.",
+          },
+          {
+            name: "tickSizes",
+            type: "string[]",
+            description: "Steps to group prices by, finest first. Two or more show a picker.",
+          },
+          {
+            name: "tickSize",
+            type: "string",
+            description: "The step in use. Pass it with onTickSizeChange to control the grouping.",
+          },
+          {
+            name: "defaultTickSize",
+            type: "string",
+            default: "first of tickSizes",
+            description: "The starting step when the book keeps its own grouping.",
+          },
+          { name: "onTickSizeChange", type: "(tickSize: string) => void", description: "Called with the step picked." },
+          {
+            name: "onPriceClick",
+            type: '(price: string, side: "bid" | "ask") => void',
+            description: "Makes each row a button. Gets the price as shown, as a decimal string.",
+          },
+          {
+            name: "sizeDecimals",
+            type: "number",
+            default: "up to 4",
+            description: "Fraction digits for sizes and totals. By default, as many as the sizes have, up to 4.",
+          },
+          { name: "loading", type: "boolean", default: "false", description: "Shows placeholder rows." },
+          {
+            name: "label",
+            type: "ReactNode",
+            default: '"Order book"',
+            description: "Shown above the book, and its name for screen readers.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "vesting-schedule",
+    group: "Crypto",
+    usage: `import { VestingSchedule } from "@/components/ui/vesting-schedule"
+
+// Contracts count in seconds; dates here are milliseconds.
+<VestingSchedule
+  token={arb}
+  total={formatUnits(grant.total, 18)}
+  claimed={formatUnits(grant.released, 18)}
+  start={Number(grant.start) * 1000}
+  cliff={Number(grant.cliff) * 1000}
+  end={Number(grant.end) * 1000}
+  unlock={{ every: "month" }}
+  onClaim={async () => {
+    const hash = await writeContract(release(grant.id))
+    await waitForReceipt(hash)
+    await refetchGrant() // claimed moves up before the button says Claimed
+  }}
+/>`,
+    notes: [
+      "Amounts are worked out in base units, as bigints: vested and claimable are cut to the base unit, never rounded up, and never more than the total. Claimable is vested less claimed, and never below zero, even when more was claimed than has vested.",
+      "A linear grant unlocks every moment. A stepped one unlocks equal parts every day, week, month or quarter, counted from the start in UTC, with the end as the last step. At the cliff, everything accrued since the start unlocks at once.",
+      "What comes next is said in words: Cliff in 3 months, Next unlock in 4d 6h, Fully vested on 1 Mar 2028. Under a day the countdown ticks every second; otherwise the schedule wakes only when its text changes, and once fully vested it stops.",
+      "The bar runs from start to end: solid where tokens have unlocked, faded where time has passed but its tokens wait for the cliff or the next step. Up to 24 steps show as segments.",
+      "Without now, the server renders a placeholder and the browser fills in its own time and time zone, so server rendering never mismatches. Pass now, such as the request's time, to render the schedule on the server; it moves on from there.",
+      "Claim says Claiming… until onClaim settles, then Claimed for a moment. Update claimed before it resolves. Throw, for a rejected request or a reverted transaction, and the button comes back with a message.",
+      "getVesting is exported for tables and other places that only need the numbers.",
+    ],
+    api: [
+      {
+        title: "VestingSchedule",
+        props: [
+          { name: "token", type: "Token", description: "symbol, name and decimals; logo and color optional." },
+          { name: "total", type: "string", description: "Everything the grant unlocks, as a decimal string." },
+          { name: "claimed", type: "string", default: '"0"', description: "What has been claimed so far." },
+          {
+            name: "start",
+            type: "Date | string | number",
+            description: "When vesting starts: a Date, an ISO string or milliseconds.",
+          },
+          { name: "end", type: "Date | string | number", description: "When everything has vested." },
+          {
+            name: "cliff",
+            type: "Date | string | number",
+            description: "Nothing unlocks before it; then everything accrued unlocks at once.",
+          },
+          {
+            name: "unlock",
+            type: '"linear" | { every: "day" | "week" | "month" | "quarter" }',
+            default: '"linear"',
+            description: "Continuously, or in equal steps.",
+          },
+          {
+            name: "onClaim",
+            type: "() => Promise<void>",
+            description: "Claims what has vested; throw if it fails. Without it there is no button.",
+          },
+          {
+            name: "now",
+            type: "Date",
+            description: "The moment to show, for tests and server rendering. The schedule moves on from it.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for amounts and dates." },
+          { name: "timeZone", type: "string", default: "the viewer's", description: "IANA zone for dates." },
+          {
+            name: "fractionDigits",
+            type: "number",
+            default: "4",
+            description: "Most decimals shown. A linear grant shows all of them while it unlocks.",
+          },
+          { name: "loading", type: "boolean", default: "false", description: "Shows a placeholder." },
+          {
+            name: "label",
+            type: "ReactNode",
+            default: '"Claimable"',
+            description: "Shown above the claimable amount.",
+          },
+        ],
+      },
+      {
+        title: "getVesting(terms, now)",
+        props: [
+          {
+            name: "terms",
+            type: "VestingTerms",
+            description: "total, decimals, start and end; claimed, cliff and unlock optional.",
+          },
+          {
+            name: "returns",
+            type: "Vesting",
+            description: "vested, claimable, locked, total and claimed in base units, and next: when and how much.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "token-icon",
     group: "Crypto",
     usage: `import { TokenIcon } from "@/components/ui/token-icon"
@@ -881,6 +1213,83 @@ const transactions: Transaction[] = [
     ],
   },
   {
+    slug: "spending-limit",
+    group: "Payments",
+    usage: `import { SpendingLimit } from "@/components/ui/spending-limit"
+
+<SpendingLimit
+  label="Monthly limit"
+  spent="1137.10"
+  pending="42.40"
+  limit="1500.00"
+  currency="EUR"
+  resetsAt="2027-01-01T00:00:00+01:00"
+  onEdit={() => setEditing(true)}
+/>`,
+    notes: [
+      "The headline is what is left: €320.50 left of €1,500.00. At the limit it reads Limit reached, and past it €12.40 over your limit.",
+      "Pending card payments count against the limit, as they do for the card. They show as stripes after the money spent, and a pending hold can take the card over the limit on its own.",
+      "Amounts are decimal strings, worked out exactly in the currency's own precision: no decimals for yen, three for dinars. Extra digits are cut, never rounded, so spent, pending and left add up to the limit.",
+      "The bar is neutral, amber from warnAt (80% of the limit by default) and red once the limit is reached. Past the limit it is full rather than overflowing.",
+      "The reset reads today at a time, tomorrow or in 12 days, then a date such as 1 January. Days are counted in the viewer's time zone, or the one you pass. Without now, the server renders the date and the browser then switches to the words, so server rendering never mismatches.",
+      "Screen readers get a meter with the amounts in words. Getting close to the limit, reaching it or going over is announced once, not at every payment.",
+      "The bar moves on a spring without bounce, and at once under reduced motion.",
+    ],
+    api: [
+      {
+        title: "SpendingLimit",
+        props: [
+          {
+            name: "spent",
+            type: "string",
+            description: 'Money spent this period and settled, as a decimal string: "1137.10".',
+          },
+          {
+            name: "limit",
+            type: "string",
+            description: "The most that can be spent this period. A zero limit reads as reached.",
+          },
+          { name: "currency", type: "string", description: 'ISO 4217 code, such as "EUR".' },
+          {
+            name: "pending",
+            type: "string",
+            description: "Card payments authorised but not settled yet. They count against the limit.",
+          },
+          {
+            name: "resetsAt",
+            type: "Date | string | number",
+            description: "When the limit starts over. Left out once it has passed.",
+          },
+          { name: "label", type: "ReactNode", default: '"Spending limit"', description: "Shown above the amount." },
+          {
+            name: "warnAt",
+            type: "number",
+            default: "0.8",
+            description: "Share of the limit, spent and pending, from which the bar turns amber.",
+          },
+          {
+            name: "onEdit",
+            type: "() => void",
+            description: "Adds an Edit button next to the label, to change the limit.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for amounts and dates." },
+          {
+            name: "timeZone",
+            type: "string",
+            default: "the viewer's",
+            description: "IANA zone the reset day is counted in.",
+          },
+          {
+            name: "now",
+            type: "Date",
+            default: "the viewer's clock",
+            description: "The time to word the reset from, for tests and server rendering.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "iban-input",
     group: "Payments",
     usage: `import { IbanInput } from "@/components/ui/iban-input"
@@ -1076,6 +1485,11 @@ checkIban("DE89 3704 0044 0532 0130 00").status // "complete"`,
           },
           { name: "sumMoney(values)", type: "→ string", description: "Adds decimal strings exactly." },
           { name: "fromMinorUnits(minor, currency)", type: "→ string", description: "4250, USD → 42.50." },
+          {
+            name: "toMinorUnits(value, currency)",
+            type: "→ bigint",
+            description: "42.5, EUR → 4250n. Extra digits are cut, as formatMoney cuts them.",
+          },
           {
             name: "detectCardBrand(number)",
             type: "→ CardBrand?",

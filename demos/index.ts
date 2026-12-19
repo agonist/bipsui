@@ -1,5 +1,6 @@
 import type { ComponentType } from "react"
 
+import AllocationBarDemo from "./allocation-bar-demo"
 import AmountInputDemo from "./amount-input-demo"
 import ApproveButtonDemo from "./approve-button-demo"
 import CardBrandIconDemo from "./card-brand-icon-demo"
@@ -12,16 +13,20 @@ import IbanInputDemo from "./iban-input-demo"
 import LeverageSliderDemo from "./leverage-slider-demo"
 import MiniChartDemo from "./mini-chart-demo"
 import NetworkSelectDemo from "./network-select-demo"
+import OrderBookDemo from "./order-book-demo"
 import PaymentCardDemo from "./payment-card-demo"
 import PaymentFormatDemo from "./payment-format-demo"
+import ReceiveCardDemo from "./receive-card-demo"
 import RollingNumberDemo from "./rolling-number-demo"
 import SlippageSettingsDemo from "./slippage-settings-demo"
+import SpendingLimitDemo from "./spending-limit-demo"
 import SwapWidgetDemo from "./swap-widget-demo"
 import TokenBalancesDemo from "./token-balances-demo"
 import TokenIconDemo from "./token-icon-demo"
 import TokenSelectDemo from "./token-select-demo"
 import TransactionListDemo from "./transaction-list-demo"
 import TxStatusDemo from "./tx-status-demo"
+import VestingScheduleDemo from "./vesting-schedule-demo"
 import WalletAddressDemo from "./wallet-address-demo"
 
 /** The live example for each docs page, and the file its Code tab shows. */
@@ -49,4 +54,9 @@ export const DEMOS: Record<string, { component: ComponentType; file: string }> =
   "card-brand-icon": { component: CardBrandIconDemo, file: "demos/card-brand-icon-demo.tsx" },
   "crypto-format": { component: CryptoFormatDemo, file: "demos/crypto-format-demo.tsx" },
   "payment-format": { component: PaymentFormatDemo, file: "demos/payment-format-demo.tsx" },
+  "receive-card": { component: ReceiveCardDemo, file: "demos/receive-card-demo.tsx" },
+  "allocation-bar": { component: AllocationBarDemo, file: "demos/allocation-bar-demo.tsx" },
+  "order-book": { component: OrderBookDemo, file: "demos/order-book-demo.tsx" },
+  "vesting-schedule": { component: VestingScheduleDemo, file: "demos/vesting-schedule-demo.tsx" },
+  "spending-limit": { component: SpendingLimitDemo, file: "demos/spending-limit-demo.tsx" },
 }

@@ -154,6 +154,39 @@
       ]
     },
     {
+      "name": "order-book",
+      "type": "registry:ui",
+      "title": "Order Book",
+      "description": "Live bids and asks with the depth behind each price and the spread, grouped into price steps exactly; a size that changes flashes without moving anything.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/order-book.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "vesting-schedule",
+      "type": "registry:ui",
+      "title": "Vesting Schedule",
+      "description": "A token grant's vesting: what can be claimed now, a timeline from start to cliff to end, and a live countdown to the next unlock, worked out exactly in bigints.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/motion-presets",
+        "@bipsui/rolling-number",
+        "@bipsui/token-icon"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/vesting-schedule.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "token-icon",
       "type": "registry:ui",
       "title": "Token Icon",
@@ -175,6 +208,20 @@
       "files": [
         {
           "path": "registry/bips/ui/wallet-address.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "receive-card",
+      "type": "registry:ui",
+      "title": "Receive Card",
+      "description": "A wallet's receive card: a sharp QR code of the address with an optional logo, the full address grouped to check by eye, the network to send on, and copy and share.",
+      "dependencies": ["motion", "uqr"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/token-icon"],
+      "files": [
+        {
+          "path": "registry/bips/ui/receive-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -212,6 +259,26 @@
       "files": [
         {
           "path": "registry/bips/ui/token-balances.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "allocation-bar",
+      "type": "registry:ui",
+      "title": "Allocation Bar",
+      "description": "A portfolio's split as one bar and a legend, with small holdings grouped into Other and percentages that add up to exactly 100.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/motion-presets",
+        "@bipsui/rolling-number",
+        "@bipsui/token-icon"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/allocation-bar.tsx",
           "type": "registry:ui"
         }
       ]
@@ -346,6 +413,20 @@
       "files": [
         {
           "path": "registry/bips/ui/transaction-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "spending-limit",
+      "type": "registry:ui",
+      "title": "Spending Limit",
+      "description": "A card's spending limit or a budget: what is left, spent and still pending as an exact bar that turns amber near the limit and red past it, and when it resets.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/payment-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/spending-limit.tsx",
           "type": "registry:ui"
         }
       ]
