@@ -26,11 +26,15 @@ export function readSource(file: string) {
 }
 
 export function toInstalledImports(source: string) {
-  return source.replaceAll("@/registry/bips/ui/", "@/components/ui/").replaceAll("@/registry/bips/lib/", "@/lib/")
+  return source
+    .replaceAll("@/registry/bips/ui/", "@/components/ui/")
+    .replaceAll("@/registry/bips/lib/", "@/lib/")
+    .replaceAll("@/registry/bips/pages/", "@/components/")
 }
 
 /** Where a registry file lands in the installer's project. */
 export function installedPath(file: { path: string; type: string }) {
   const name = path.basename(file.path)
-  return file.type === "registry:lib" ? `lib/${name}` : `components/ui/${name}`
+  if (file.type === "registry:lib") return `lib/${name}`
+  return file.type === "registry:component" ? `components/${name}` : `components/ui/${name}`
 }

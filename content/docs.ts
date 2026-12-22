@@ -321,6 +321,12 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
           { name: "pageSize", type: "number", default: "8", description: "Rows shown before Show more." },
           { name: "loading", type: "boolean", default: "false", description: "Shows placeholder rows." },
           { name: "onTokenClick", type: "(token) => void", description: "Makes each row a button." },
+          {
+            name: "showTotal",
+            type: "boolean",
+            default: "true",
+            description: "The total and its change above the list. Turn it off when the page already says it.",
+          },
           { name: "label", type: "ReactNode", default: '"Total balance"', description: "Shown above the total." },
         ],
       },
@@ -625,6 +631,76 @@ const { switchChainAsync } = useSwitchChain()
         props: [
           { name: "address", type: "string", description: "The address the colours are worked out from." },
           { name: "size", type: "number", default: "24", description: "Diameter in pixels." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "wallet-picker",
+    group: "Crypto",
+    usage: `import { WalletPicker } from "@/components/ui/wallet-picker"
+
+// With wagmi, which finds the wallets in this browser (EIP-6963):
+const { connectors, connectAsync } = useConnect()
+
+<WalletPicker
+  wallets={connectors.map(({ id, name, icon, type }) => ({
+    id,
+    name,
+    icon,
+    detected: type === "injected",
+  }))}
+  recent={lastWalletId}
+  onConnect={({ id }) => connectAsync({ connector: connectors.find((connector) => connector.id === id)! })}
+/>`,
+    notes: [
+      "The wallet used last time comes first, then the ones in this browser, then the rest in the order you give them.",
+      "Everything happens on the wallet's own row: Approve in MetaMask while it waits, the reason when it fails, a check once connected. There is no second screen to come back from.",
+      "Closing the request is a choice, so it reads You closed the request (EIP-1193 code 4001). A request already waiting (code -32002) says to open the wallet. Anything else says the wallet didn't answer; the error itself is yours to log.",
+      "Picking another wallet aborts the first one's signal, and its answer is ignored if it comes in late. A second press on a wallet that is waiting does nothing, so requests don't queue up behind its window.",
+      "A wallet with an installUrl that isn't in this browser links there instead, in a new tab.",
+      "It brings no wallet library: onConnect is any promise, so it works with wagmi, a plain EIP-1193 provider or a wallet of another chain.",
+    ],
+    api: [
+      {
+        title: "WalletPicker",
+        props: [
+          { name: "wallets", type: "WalletOption[]", description: "The wallets to offer." },
+          {
+            name: "onConnect",
+            type: "(wallet: WalletOption, options: { signal: AbortSignal }) => Promise<unknown>",
+            description: "Connects a wallet. Its row waits until the promise settles, and says so when it rejects.",
+          },
+          {
+            name: "recent",
+            type: "string",
+            description: "Id of the wallet used last time. It comes first, marked Recent.",
+          },
+          {
+            name: "children",
+            type: "ReactNode",
+            description: "Under the list, such as a link for people without a wallet.",
+          },
+        ],
+      },
+      {
+        title: "WalletOption",
+        props: [
+          { name: "id", type: "string", description: "Stable id, such as a connector's id or an EIP-6963 rdns." },
+          { name: "name", type: "string", description: "The wallet's name." },
+          {
+            name: "icon",
+            type: "string",
+            description: "URL or data URI of its icon. Without one, or if it fails to load, its first letter.",
+          },
+          { name: "color", type: "string", description: "CSS colour behind the letter." },
+          { name: "detected", type: "boolean", description: "Found in this browser." },
+          {
+            name: "installUrl",
+            type: "string",
+            description: "Where to get it, offered when it isn't detected.",
+          },
+          { name: "description", type: "string", description: "A second line, such as Scan with your phone." },
         ],
       },
     ],
@@ -1023,6 +1099,121 @@ const tooMuch = amount !== "" && compareAmounts(amount, eth.balance) > 0
     ],
   },
   {
+    slug: "price-chart",
+    group: "Crypto",
+    usage: `import { PriceChart } from "@/components/ui/price-chart"
+
+const [range, setRange] = React.useState("1D")
+const { data, isFetching } = usePrices("ETH", range)
+
+<PriceChart
+  label="Ether"
+  data={data ?? []} // [{ time: 1797244800000, value: 3412.55 }, …]
+  loading={isFetching}
+  ranges={[
+    { id: "1D", label: "past day" },
+    { id: "1W", label: "past week" },
+    { id: "1Y", label: "past year" },
+  ]}
+  range={range}
+  onRangeChange={setRange}
+/>`,
+    notes: [
+      "Hover, drag a finger sideways or use the arrow keys to read any moment: the price and the change above follow it, and the line after it fades back. A finger moving up or down still scrolls the page.",
+      "The change is counted from the first price in the range, or from baseline when you pass one, such as the previous close. The baseline is drawn as a dashed line and always fits in the plot.",
+      "Changing the range bends the line on screen into the new one in 300ms. A live price that comes in meanwhile joins in; a feed quicker than that redraws at once, and so does everything under reduced motion or from the keyboard.",
+      "Keep the old prices in data while the next ones load and set loading: they dim instead of leaving a hole. With no prices yet, a placeholder holds the height.",
+      "Points can be unevenly spaced: each one sits at its own time. Past 400 points the line is drawn from a sample that keeps every high and low, and reading it still stops at every point.",
+      "Prices are plain numbers here, since they are only drawn and read. Never add them up: keep amounts as strings, as the rest of the library does.",
+      "Screen readers get a slider that reads the price and the time, with the change, the high and the low as its description.",
+    ],
+    api: [
+      {
+        title: "PriceChart",
+        props: [
+          {
+            name: "data",
+            type: "PricePoint[]",
+            description: "The prices for the chosen range, as { time, value }, oldest first.",
+          },
+          { name: "label", type: "ReactNode", description: "What the price is of, above it." },
+          { name: "ranges", type: "PriceRange[]", description: "The ranges to choose from. Without any, no buttons." },
+          {
+            name: "range",
+            type: "string",
+            description: "Id of the chosen range. Pass it with onRangeChange to control it.",
+          },
+          {
+            name: "defaultRange",
+            type: "string",
+            default: "the first",
+            description: "The range chosen at first when the chart keeps its own state.",
+          },
+          {
+            name: "onRangeChange",
+            type: "(range: string) => void",
+            description: "Called when a range is picked: load its prices and pass them as data.",
+          },
+          {
+            name: "baseline",
+            type: "number",
+            default: "the first price",
+            description: "What the change is counted from, drawn as a dashed line.",
+          },
+          {
+            name: "loading",
+            type: "boolean",
+            default: "false",
+            description: "Dims the prices on screen, or shows a placeholder when there are none.",
+          },
+          { name: "currency", type: "string", default: '"USD"', description: "ISO 4217 currency of the prices." },
+          {
+            name: "format",
+            type: "(value: number) => string",
+            description: "Turns a price into text. Default: formatPrice in the currency and locale.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for prices and times." },
+          {
+            name: "timeZone",
+            type: "string",
+            default: "the viewer's",
+            description: 'IANA zone for the times, such as "America/New_York".',
+          },
+          {
+            name: "onScrub",
+            type: "(point: PricePoint | null) => void",
+            description: "Called with the point being read, and null once it lets go.",
+          },
+          {
+            name: "plotClassName",
+            type: "string",
+            default: '"h-48"',
+            description: "Classes for the plot itself, mostly its height.",
+          },
+          { name: "emptyMessage", type: "ReactNode", description: "Shown when there are no prices." },
+        ],
+      },
+      {
+        title: "PricePoint",
+        props: [
+          { name: "time", type: "Date | string | number", description: "When. A number is in milliseconds." },
+          { name: "value", type: "number", description: "The price then." },
+        ],
+      },
+      {
+        title: "PriceRange",
+        props: [
+          { name: "id", type: "string", description: 'Shown on the button: "1D".' },
+          {
+            name: "label",
+            type: "string",
+            description: 'Said next to the change and to screen readers: "past day".',
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "health-factor",
     group: "Crypto",
     usage: `import { HealthFactor } from "@/components/ui/health-factor"
@@ -1123,6 +1314,141 @@ const [leverage, setLeverage] = React.useState(10)
             default: "US dollars",
             description: "Turns the liquidation price into text.",
           },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "segmented-control",
+    group: "Crypto",
+    usage: `import { SegmentedControl } from "@/components/ui/segmented-control"
+
+const SIDES = [
+  { value: "buy", label: "Buy", tone: "positive" },
+  { value: "sell", label: "Sell", tone: "negative" },
+] as const
+
+<SegmentedControl options={SIDES} value={side} onValueChange={setSide} aria-label="Side" />`,
+    notes: [
+      "They are radio buttons: one Tab stop, the arrow keys move the choice, and with a name it goes along with a form.",
+      "The highlight slides to where you clicked. From the keyboard it jumps, so holding an arrow key never leaves it behind.",
+      "Segments share the width evenly. Keep labels to a word or two: a longer one wraps, and with very large text segments move to a second row, so nothing is cut.",
+      "Use it for a choice that takes effect at once. For steps, or views with their own address, use tabs or links.",
+    ],
+    api: [
+      {
+        title: "SegmentedControl",
+        props: [
+          { name: "options", type: "SegmentedOption[]", description: "Two to five options, each with a short label." },
+          { name: "value", type: "string", description: "The chosen option." },
+          { name: "onValueChange", type: "(value) => void", description: "Called with the option picked." },
+          {
+            name: "size",
+            type: '"sm" | "md"',
+            default: '"md"',
+            description: '"sm" sits in a header or above a chart.',
+          },
+          { name: "disabled", type: "boolean", default: "false", description: "Stops the choice." },
+          { name: "name", type: "string", description: "Submits the choice with a form under this name." },
+          { name: "aria-label", type: "string", description: 'What is being chosen: "Side", "Order type".' },
+        ],
+      },
+      {
+        title: "SegmentedOption",
+        props: [
+          { name: "value", type: "string", description: "What onValueChange gets." },
+          { name: "label", type: "ReactNode", description: 'Text on the segment, such as "Buy".' },
+          {
+            name: "tone",
+            type: '"positive" | "negative"',
+            description: "Tints the segment while it is chosen: green for buying or long, red for selling or short.",
+          },
+          { name: "disabled", type: "boolean", description: "Stops this one from being picked." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "position-card",
+    group: "Crypto",
+    usage: `import { PositionCard } from "@/components/ui/position-card"
+
+<PositionCard
+  position={{
+    market: "ETH-PERP",
+    side: "long",
+    leverage: 10,
+    size: "1.25",
+    baseSymbol: "ETH",
+    entryPrice: "3351.20",
+    markPrice: mark, // from your feed
+    margin: "418.90",
+    liquidationPrice: "3049.60",
+    funding: "-1.84",
+  }}
+  onClose={(share, size) => closePosition(id, size)}
+/>`,
+    notes: [
+      "Profit is (mark − entry) × size, the other way round for a short, plus funding. It is worked out exactly from the decimal strings, with no float in between.",
+      "The percentage is profit over margin, which is what traders compare, not the move in price.",
+      "The bar is the way left to liquidation: full at the entry price or better, empty at liquidation, amber under half, and red under a fifth or when liquidation is less than 1% away. It empties the same way for a long and a short.",
+      "Your protocol decides the liquidation price: fees and maintenance margin differ, so it is passed in rather than guessed. Leave it out when nothing can be liquidated.",
+      "Close opens a choice of 25, 50, 75 or 100%, says what that comes to, and passes the exact share of the size. If the promise rejects, the card says the position is as it was.",
+      "positionPnl is exported, to add up several positions the same way.",
+    ],
+    api: [
+      {
+        title: "PositionCard",
+        props: [
+          { name: "position", type: "Position", description: "The open position. Pass a new markPrice as it moves." },
+          {
+            name: "token",
+            type: 'Pick<Token, "symbol" | "logo" | "color">',
+            description: "Logo and colour of the base token.",
+          },
+          {
+            name: "onClose",
+            type: "(share: number, size: string) => void | Promise<unknown>",
+            description:
+              "Adds a Close button. Gets the share in percent and that share of the size, and waits until the promise settles.",
+          },
+          {
+            name: "currency",
+            type: "string",
+            default: '"USD"',
+            description: "ISO 4217 currency for prices and profit.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for every number." },
+        ],
+      },
+      {
+        title: "Position",
+        props: [
+          { name: "market", type: "string", description: 'What is traded: "ETH-PERP".' },
+          { name: "side", type: '"long" | "short"', description: "Which way it bets." },
+          { name: "leverage", type: "number", description: "The leverage it was opened with." },
+          { name: "size", type: "string", description: 'Size in the base token, as a decimal string: "1.25".' },
+          { name: "baseSymbol", type: "string", description: 'Symbol of the base token: "ETH".' },
+          { name: "entryPrice", type: "string", description: "Average price it was opened at." },
+          { name: "markPrice", type: "string", description: "The price it is valued at now." },
+          { name: "margin", type: "string", description: "Collateral behind it, in the quote currency." },
+          {
+            name: "liquidationPrice",
+            type: "string",
+            description: "Where it gets closed by force. Without it there is no bar.",
+          },
+          {
+            name: "funding",
+            type: "string",
+            description: "Funding since it was opened, below zero when paid. Counted in the profit.",
+          },
+        ],
+      },
+      {
+        title: "positionPnl(position)",
+        props: [
+          { name: "pnl", type: "string", description: "Profit or loss in the quote currency, exactly." },
+          { name: "roe", type: "number", description: "The same, in percent of the margin." },
         ],
       },
     ],
@@ -1622,6 +1948,119 @@ const [method, setMethod] = React.useState("visa")
     ],
   },
   {
+    slug: "payment-summary",
+    group: "Payments",
+    usage: `import { PaymentSummary } from "@/components/ui/payment-summary"
+
+<PaymentSummary
+  currency="EUR"
+  lines={[
+    { id: "oil", label: "2 × Olive oil, 500 ml", amount: "23.80" },
+    { id: "delivery", label: "Delivery", description: "Tomorrow before noon", amount: "7.90" },
+    { id: "promo", label: "WELCOME5", amount: "-5.00" },
+    { id: "vat", label: "Includes VAT of", amount: "4.45", included: true },
+  ]}
+/>`,
+    notes: [
+      "The total is added up from the lines in whole cents, as they are shown, so it can't disagree with them. totalOf does the same sum for your Pay button.",
+      "It is for people to check, not for your server to trust: charge the total your backend works out.",
+      "A line that costs nothing reads Free, and a discount is green with its minus sign.",
+      "Mark a line included when it is already part of the others, such as VAT in shop prices: it goes under the total and isn't added.",
+      "Lines that come and go open and close in place, and the total rolls to its new value.",
+      "Put a promo code field in children: it sits between the lines and the total.",
+    ],
+    api: [
+      {
+        title: "PaymentSummary",
+        props: [
+          { name: "lines", type: "PaymentLine[]", description: "What makes up the total, in the order to list it." },
+          { name: "currency", type: "string", description: 'ISO 4217 code, such as "EUR".' },
+          { name: "totalLabel", type: "ReactNode", default: '"Total"', description: "In front of the total." },
+          {
+            name: "freeLabel",
+            type: "string",
+            default: '"Free"',
+            description: "What a line that costs nothing says.",
+          },
+          {
+            name: "children",
+            type: "ReactNode",
+            description: "Between the lines and the total, such as a field for a promo code.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for the amounts." },
+        ],
+      },
+      {
+        title: "PaymentLine",
+        props: [
+          { name: "id", type: "string", description: "Stable id, so the other lines move along when it goes." },
+          { name: "label", type: "ReactNode", description: "What it is for." },
+          { name: "amount", type: "string", description: 'Decimal string. Below zero for a discount: "-5.00".' },
+          { name: "description", type: "ReactNode", description: "A second line under the label." },
+          {
+            name: "included",
+            type: "boolean",
+            description: "Already part of the other amounts: shown under the total, not added to it.",
+          },
+        ],
+      },
+      {
+        title: "totalOf(lines, currency)",
+        props: [{ name: "returns", type: "string", description: "What the lines come to, as a decimal string." }],
+      },
+    ],
+  },
+  {
+    slug: "hold-button",
+    group: "Payments",
+    usage: `import { HoldButton } from "@/components/ui/hold-button"
+
+<HoldButton onConfirm={() => sendMoney(transfer)} doneLabel="Sent">
+  Hold to send €500
+</HoldButton>`,
+    notes: [
+      "It fills evenly while held, since it shows time passing, and empties at once when let go. Sliding off cancels, as with any button.",
+      "Holding isn't possible for everyone. A short press asks for a second one, Press again, or hold, and two presses do the same as a hold. Screen readers and voice control work that way too. A nervous double-click doesn't count as two presses.",
+      "Space and Enter work like a finger: hold them, or press twice.",
+      "onConfirm runs once. While its promise is pending the button waits, then says it's done; if it rejects, a line under the button says so and it is ready again.",
+      "Use it where a mistake costs money or can't be undone, once per flow. On an everyday action it is only slow.",
+    ],
+    api: [
+      {
+        title: "HoldButton",
+        props: [
+          {
+            name: "onConfirm",
+            type: "() => void | Promise<unknown>",
+            description: "Runs once the button is held to the end, or pressed twice.",
+          },
+          { name: "children", type: "ReactNode", description: 'What holding does, such as "Hold to send €500".' },
+          { name: "duration", type: "number", default: "1200", description: "How long to hold, in milliseconds." },
+          {
+            name: "againLabel",
+            type: "string",
+            default: '"Press again, or hold"',
+            description: "Shown after a short press, for a few seconds.",
+          },
+          {
+            name: "pendingLabel",
+            type: "string",
+            default: '"Sending"',
+            description: "Shown while onConfirm runs.",
+          },
+          { name: "doneLabel", type: "string", default: '"Done"', description: "Shown for a moment afterwards." },
+          { name: "errorMessage", type: "string", description: "Shown under the button when onConfirm fails." },
+          {
+            name: "tone",
+            type: '"default" | "danger"',
+            default: '"default"',
+            description: '"danger" for what can\'t be undone, such as closing an account.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "transaction-list",
     group: "Payments",
     usage: `import { TransactionList, type Transaction } from "@/components/ui/transaction-list"
@@ -1796,6 +2235,79 @@ const transactions: Transaction[] = [
             type: "Date",
             default: "the viewer's clock",
             description: "The time to word the reset from, for tests and server rendering.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cash-flow-chart",
+    group: "Payments",
+    usage: `import { CashFlowChart } from "@/components/ui/cash-flow-chart"
+
+<CashFlowChart
+  currency="EUR"
+  months={[
+    { month: "2026-10", in: "4180.00", out: "3121.64" },
+    { month: "2026-11", in: "3264.50", out: "2688.09" },
+    { month: "2026-12", in: "3240.00", out: "3350.00", projected: true },
+  ]}
+/>`,
+    notes: [
+      "The amounts above the bars are the chosen month's, to the cent, and double as the legend. Net is worked out exactly from the two strings.",
+      "Click a month, or use the arrow keys, to choose it. A mouse can look at the others by passing over them; the choice comes back when it leaves.",
+      "Both bars share one scale that starts at zero, with one line at a round number for size. A month with any money in it always shows at least a sliver, so small isn't read as none.",
+      "A projected month is drawn in stripes and marked Expected, and isn't the one chosen at first.",
+      "The chart runs left to right in every language, as its dates do. Month names shorten to a letter where a column is too narrow for them.",
+    ],
+    api: [
+      {
+        title: "CashFlowChart",
+        props: [
+          {
+            name: "months",
+            type: "CashFlowMonth[]",
+            description: "The months to compare, oldest first. Six to twelve read best.",
+          },
+          {
+            name: "month",
+            type: "string",
+            description: 'The month shown: "2026-11". Pass it with onMonthChange to control it.',
+          },
+          {
+            name: "defaultMonth",
+            type: "string",
+            default: "the latest",
+            description: "The month shown at first when the chart keeps its own state.",
+          },
+          { name: "onMonthChange", type: "(month: string) => void", description: "Called with the month picked." },
+          {
+            name: "loading",
+            type: "boolean",
+            default: "false",
+            description: "Shows a placeholder, or dims the months already there.",
+          },
+          { name: "currency", type: "string", default: '"USD"', description: "ISO 4217 currency of the amounts." },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for amounts and month names." },
+          {
+            name: "plotClassName",
+            type: "string",
+            default: '"h-36"',
+            description: "Classes for the bars' box, mostly its height.",
+          },
+          { name: "emptyMessage", type: "ReactNode", description: "Shown when there are no months." },
+        ],
+      },
+      {
+        title: "CashFlowMonth",
+        props: [
+          { name: "month", type: "string", description: 'The month, as "2026-11".' },
+          { name: "in", type: "string", description: 'Money in, as a decimal string: "4850.00".' },
+          { name: "out", type: "string", description: "Money out, as a decimal string without a sign." },
+          {
+            name: "projected",
+            type: "boolean",
+            description: "Not over yet, or an estimate: drawn in stripes and marked Expected.",
           },
         ],
       },
@@ -2254,6 +2766,79 @@ const [currency, setCurrency] = React.useState("EUR")
             type: "ConversionQuote | null",
             description: "The quote behind these amounts, or null while there is none for exactly them.",
           },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "transfer-tracker",
+    group: "Payments",
+    usage: `import { TransferTracker } from "@/components/ui/transfer-tracker"
+
+<TransferTracker
+  done={2}
+  steps={[
+    { id: "sent", title: "You sent €500.00", time: transfer.sentAt },
+    { id: "converted", title: "Converted to £417.44", time: transfer.convertedAt },
+    { id: "paid", title: "On its way to Jo's bank", description: "Usually within two hours", time: "Today" },
+    { id: "arrived", title: "Jo has £417.44", time: transfer.expectedOn },
+  ]}
+/>`,
+    notes: [
+      "done is how many steps are over: the next one is in progress, and the number of steps means the money is there.",
+      "When a step completes, its check draws first and the line then runs on to the next, so the eye is led there.",
+      "A problem shows on the step it holds up, in place of its description, with the button that solves it. Amber is a delay or something to do; red means the transfer stopped, so say what happens to the money.",
+      "A time can be a moment, a day such as 2026-12-14, or words such as Tomorrow. A day without an hour stays that day in every time zone.",
+      "It is an ordered list for screen readers, each step with where it stands, and a change is announced once.",
+    ],
+    api: [
+      {
+        title: "TransferTracker",
+        props: [
+          { name: "steps", type: "TransferStep[]", description: "The steps, first to last." },
+          { name: "done", type: "number", description: "How many steps are done. The next one is in progress." },
+          {
+            name: "problem",
+            type: "TransferProblem",
+            description: "Something that holds the current step up.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for the times." },
+          {
+            name: "timeZone",
+            type: "string",
+            default: "the viewer's",
+            description: 'IANA zone for the times, such as "Europe/Paris".',
+          },
+        ],
+      },
+      {
+        title: "TransferStep",
+        props: [
+          { name: "id", type: "string", description: "Stable id." },
+          { name: "title", type: "ReactNode", description: "What happens in this step." },
+          {
+            name: "description",
+            type: "ReactNode",
+            description: "More about it. Shown from the start, so that nothing moves as steps complete.",
+          },
+          {
+            name: "time",
+            type: "Date | string | number",
+            description: "When it happened or is expected: a moment, a day, or words.",
+          },
+        ],
+      },
+      {
+        title: "TransferProblem",
+        props: [
+          { name: "message", type: "ReactNode", description: "What is wrong and what to do." },
+          {
+            name: "tone",
+            type: '"warning" | "error"',
+            default: '"warning"',
+            description: '"error" when the transfer stopped.',
+          },
+          { name: "action", type: "ReactNode", description: "A button or a link that solves it." },
         ],
       },
     ],

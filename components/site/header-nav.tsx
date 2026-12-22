@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils"
 
 const LINKS = [
   { href: "/components", label: "Components", section: "/components", className: "" },
-  // On a phone the docs carry their own row of links, so the header keeps only the first.
+  { href: "/pages", label: "Pages", section: "/pages", className: "max-[22rem]:hidden" },
+  // On a phone the docs carry their own row of links, so the header does without this one.
   { href: "/docs/installation", label: "Docs", section: "/docs", className: "hidden sm:block" },
 ]
 
 export function HeaderNav() {
   const pathname = usePathname()
   return (
-    <nav aria-label="Main" className="flex items-center gap-5 text-sm">
+    <nav aria-label="Main" className="flex items-center gap-4 text-sm sm:gap-5">
       {LINKS.map((link) => {
         const current = pathname === link.section || pathname.startsWith(`${link.section}/`)
         return (

@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest"
 import fs from "node:fs"
 
 import { DOCS } from "@/content/docs"
+import { PAGE_DOCS } from "@/content/pages"
 import { DEMOS } from "@/demos"
+import { PAGE_DEMOS } from "@/demos/pages"
 import { getItem, ITEMS, type RegistryItem } from "@/lib/registry"
 import { readExports } from "@/lib/source-types"
 
@@ -91,6 +93,22 @@ describe("the docs", () => {
     const documented = doc.api[0].props.map((prop) => prop.name.replace(/\(.*/, ""))
     const { functions } = readExports(`registry/bips/lib/${slug}.ts`)
     expect(documented.toSorted()).toEqual(functions.filter((name) => !INTERNAL.has(name)).toSorted())
+  })
+})
+
+describe("the example pages", () => {
+  const slugs = PAGE_DOCS.map((page) => page.slug)
+
+  it("are the registry's blocks, each with a demo and a description", () => {
+    const blocks = ITEMS.filter((item) => item.type === "registry:block")
+    expect(blocks.map((item) => item.name).toSorted()).toEqual(slugs.toSorted())
+    expect(Object.keys(PAGE_DEMOS).toSorted()).toEqual(slugs.toSorted())
+    expect(blocks.filter((item) => !item.description)).toEqual([])
+  })
+
+  it("have a picture in both themes", () => {
+    const pictures = slugs.flatMap((slug) => [`${slug}-dark.webp`, `${slug}-light.webp`])
+    expect(fs.readdirSync("public/pages").toSorted()).toEqual(pictures.toSorted())
   })
 })
 

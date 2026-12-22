@@ -4,31 +4,47 @@ import * as React from "react"
 
 import AddressInputWorstCase from "@/components/site/worst-case/address-input"
 import AllocationBarWorstCase from "@/components/site/worst-case/allocation-bar"
+import CashFlowChartWorstCase from "@/components/site/worst-case/cash-flow-chart"
 import CurrencyConverterWorstCase from "@/components/site/worst-case/currency-converter"
+import HoldButtonWorstCase from "@/components/site/worst-case/hold-button"
 import MoneyInputWorstCase from "@/components/site/worst-case/money-input"
 import OrderBookWorstCase from "@/components/site/worst-case/order-book"
 import PaymentMethodSelectWorstCase from "@/components/site/worst-case/payment-method-select"
+import PaymentSummaryWorstCase from "@/components/site/worst-case/payment-summary"
+import PositionCardWorstCase from "@/components/site/worst-case/position-card"
+import PriceChartWorstCase from "@/components/site/worst-case/price-chart"
 import ReceiveCardWorstCase from "@/components/site/worst-case/receive-card"
+import SegmentedControlWorstCase from "@/components/site/worst-case/segmented-control"
 import SpendingLimitWorstCase from "@/components/site/worst-case/spending-limit"
+import TransferTrackerWorstCase from "@/components/site/worst-case/transfer-tracker"
 import VestingScheduleWorstCase from "@/components/site/worst-case/vesting-schedule"
+import WalletPickerWorstCase from "@/components/site/worst-case/wallet-picker"
 import AddressInputDemo from "@/demos/address-input-demo"
 import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import CardInputDemo from "@/demos/card-input-demo"
+import CashFlowChartDemo from "@/demos/cash-flow-chart-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
 import CurrencyConverterDemo from "@/demos/currency-converter-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
+import HoldButtonDemo from "@/demos/hold-button-demo"
 import IbanInputDemo from "@/demos/iban-input-demo"
 import MiniChartDemo from "@/demos/mini-chart-demo"
 import MoneyInputDemo from "@/demos/money-input-demo"
 import OrderBookDemo from "@/demos/order-book-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
 import PaymentMethodSelectDemo from "@/demos/payment-method-select-demo"
+import PaymentSummaryDemo from "@/demos/payment-summary-demo"
+import PositionCardDemo from "@/demos/position-card-demo"
+import PriceChartDemo from "@/demos/price-chart-demo"
 import ReceiveCardDemo from "@/demos/receive-card-demo"
+import SegmentedControlDemo from "@/demos/segmented-control-demo"
 import SpendingLimitDemo from "@/demos/spending-limit-demo"
 import TokenBalancesDemo from "@/demos/token-balances-demo"
 import { DEMO_ADDRESS, DEMO_HASH, DEMO_NETWORKS, DEMO_TOKENS } from "@/demos/tokens"
 import TransactionListDemo from "@/demos/transaction-list-demo"
+import TransferTrackerDemo from "@/demos/transfer-tracker-demo"
 import VestingScheduleDemo from "@/demos/vesting-schedule-demo"
+import WalletPickerDemo from "@/demos/wallet-picker-demo"
 import {
   HUGE_BALANCES,
   HUGE_NETWORKS,
@@ -319,6 +335,38 @@ export function WorstCaseLab() {
             </>
           )}
         </div>
+      </Section>
+
+      <Section title="Price chart">
+        <div key={mode}>{mode === "demo" ? <PriceChartDemo /> : <PriceChartWorstCase />}</div>
+      </Section>
+
+      <Section title="Position card">
+        <div key={mode}>{mode === "demo" ? <PositionCardDemo /> : <PositionCardWorstCase />}</div>
+      </Section>
+
+      <Section title="Wallet picker">
+        <div key={mode}>{mode === "demo" ? <WalletPickerDemo /> : <WalletPickerWorstCase />}</div>
+      </Section>
+
+      <Section title="Cash flow chart">
+        <div key={mode}>{mode === "demo" ? <CashFlowChartDemo /> : <CashFlowChartWorstCase />}</div>
+      </Section>
+
+      <Section title="Payment summary">
+        <div key={mode}>{mode === "demo" ? <PaymentSummaryDemo /> : <PaymentSummaryWorstCase />}</div>
+      </Section>
+
+      <Section title="Transfer tracker">
+        <div key={mode}>{mode === "demo" ? <TransferTrackerDemo /> : <TransferTrackerWorstCase />}</div>
+      </Section>
+
+      <Section title="Hold button">
+        <div key={mode}>{mode === "demo" ? <HoldButtonDemo /> : <HoldButtonWorstCase />}</div>
+      </Section>
+
+      <Section title="Segmented control">
+        <div key={mode}>{mode === "demo" ? <SegmentedControlDemo /> : <SegmentedControlWorstCase />}</div>
       </Section>
 
       <Section title="Order book">

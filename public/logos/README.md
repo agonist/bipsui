@@ -1,6 +1,6 @@
 # Logos
 
-The token, network and currency images here are for the demos on this site only;
+The token, network, wallet and currency images here are for the demos on this site only;
 they are not part of the registry. Each logo is a trademark of its project.
 
 The Base mark (networks/8453.svg) is drawn from Base's brand kit. The other
@@ -34,3 +34,7 @@ SOFTWARE.
 The flags in currencies/ come from HatScripts/circle-flags
 (https://github.com/HatScripts/circle-flags), under the same MIT License:
 Copyright (c) 2026 HatScripts.
+
+The wallet icons in wallets/ come from 0xa3k5/web3icons
+(https://github.com/0xa3k5/web3icons), under the same MIT License:
+Copyright (c) 2024 0xa3k5.

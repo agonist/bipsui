@@ -1,18 +1,25 @@
 import { DOCS, type ComponentDoc } from "@/content/docs"
+import { PAGE_DOCS } from "@/content/pages"
 import { getItem } from "@/lib/registry"
 import { GITHUB_URL, SITE_NAME, SITE_URL } from "@/lib/site"
 
 export const dynamic = "force-static"
 
-/** A group's components, a line each. */
-function list(group: ComponentDoc["group"]) {
-  return DOCS.filter((doc) => doc.group === group)
-    .map((doc) => {
-      const item = getItem(doc.slug)
-      return `- [${item?.title}](${SITE_URL}/components/${doc.slug}): ${item?.description} Add: \`@bipsui/${doc.slug}\``
+/** Registry items, a line each, with the part of the site their pages are in. */
+function list(slugs: string[], section: "components" | "pages") {
+  return slugs
+    .map((slug) => {
+      const item = getItem(slug)
+      return `- [${item?.title}](${SITE_URL}/${section}/${slug}): ${item?.description} Add: \`@bipsui/${slug}\``
     })
     .join("\n")
 }
+
+const components = (group: ComponentDoc["group"]) =>
+  list(
+    DOCS.filter((doc) => doc.group === group).map((doc) => doc.slug),
+    "components"
+  )
 
 /** The site in one plain text file, for coding agents (llmstxt.org): what there is and how to add it. */
 export function GET() {
@@ -37,17 +44,26 @@ Amounts are decimal strings or bigints, never floats. Each page has the props, a
 - [Customising](${SITE_URL}/docs/customising): words, languages, colours, motion, forms and updates.
 - [Source on GitHub](${GITHUB_URL})
 
+## Pages
+
+Whole screens made of the components below, with sample data to replace. Each lands in \`components/\` as one file.
+
+${list(
+  PAGE_DOCS.map((page) => page.slug),
+  "pages"
+)}
+
 ## Crypto
 
-${list("Crypto")}
+${components("Crypto")}
 
 ## Payments
 
-${list("Payments")}
+${components("Payments")}
 
 ## Utilities
 
-${list("Utilities")}
+${components("Utilities")}
 `,
     { headers: { "Content-Type": "text/plain; charset=utf-8" } }
   )

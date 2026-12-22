@@ -9,7 +9,7 @@ export const OG_SIZE = { width: 1200, height: 630 }
 const INK = "#0a0a0a"
 const MUTED = "#6b6b6b"
 const LINE = "#e8e8e8"
-const POSITIVE = "#1f9d62"
+const POSITIVE = "#008045"
 
 /** The social card every page shares: an eyebrow, a title and a line of description. */
 export function ogImage({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {

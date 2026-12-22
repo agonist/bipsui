@@ -77,8 +77,8 @@ export default function CustomisingPage() {
           <CodeBlock
             title="globals.css"
             code={`:root {
-  --positive: oklch(0.6 0.15 155); /* money in, a rise, done */
-  --negative: oklch(0.6 0.21 25);  /* a fall, a problem */
+  --positive: oklch(0.525 0.14 155); /* money in, a rise, done */
+  --negative: oklch(0.56 0.2 25);  /* a fall, a problem */
   --warning: oklch(0.72 0.16 70);  /* worth a second look */
 }`}
           />

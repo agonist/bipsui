@@ -1,5 +1,6 @@
 import type { NavSection } from "@/components/site/sidebar"
 import { DOCS, type ComponentDoc } from "@/content/docs"
+import { PAGE_DOCS } from "@/content/pages"
 import { getItem } from "@/lib/registry"
 
 function linksFor(group: ComponentDoc["group"]) {
@@ -24,5 +25,14 @@ export const NAV: NavSection[] = [
   { title: "Utilities", links: linksFor("Utilities") },
 ]
 
+/** The example pages. They have a layout of their own, so the docs sidebar leaves them out. */
+export const PAGES_NAV: NavSection = {
+  title: "Pages",
+  links: [
+    { href: "/pages", label: "All pages" },
+    ...PAGE_DOCS.map((page) => ({ href: `/pages/${page.slug}`, label: getItem(page.slug)?.title ?? page.slug })),
+  ],
+}
+
 /** Every docs page in reading order, for previous and next links. */
-export const PAGES = NAV.flatMap((section) => section.links)
+export const READING_ORDER = NAV.flatMap((section) => section.links)

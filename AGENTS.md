@@ -54,10 +54,33 @@ the site deploys.
 - A field that formats what is typed (card, IBAN, money, address) sends its clean
   value from a hidden input under `name`, and clears with its form through
   `useFormReset`.
+- An amount in large type shrinks with its length instead of wrapping or being cut:
+  `min(2.25rem, ${(165 / text.length).toFixed(1)}cqi)` inside a `@container`.
+- `positive` and `negative` read at 4.5:1 or more on card, background and muted, in both
+  themes; `test/theme.test.ts` checks. On their own tint they don't: mix the text
+  towards `var(--foreground)`, as Segmented Control does.
+- Focus never falls to the page's body. When a view replaces another, `flushSync` the
+  change and focus the new view's title (`tabIndex={-1}`) or the button that opened
+  it. A button that turns itself off uses `aria-disabled` and a guard, as `disabled`
+  drops the focus.
+- What was asked for can arrive after the person has cancelled or moved on: check
+  before acting on it.
+- While something is being sent, whatever it depends on holds still (`inert`, or
+  `aria-disabled` with a guard), so what arrives is what was on the screen. A pointer
+  block alone isn't enough: Enter still reaches a button that kept its focus.
+- A late answer moves the focus only if it is still where it was asked from. It never
+  takes it from a field someone went on typing in.
+- Nothing moves under a finger by itself: new rows from a feed go after the ones
+  already there, and text that comes later has its room kept.
+- A page (`registry/bips/pages/`) is one file that runs with no props. Sample data and
+  the fake requests come last, under a comment that says what to swap. Dates are made
+  in the browser, with `loading` until then, as the site is rendered ahead of time.
 - Motion: animate transform and opacity, use springs for things people can
   interrupt, skip animation for keyboard-triggered changes, and honour reduced
   motion with `usePrefersReducedMotion()` from `motion-presets` (Motion's own
   `useReducedMotion()` breaks hydration when reduced motion is on).
+- A panel that opens by its height uses `revealMotion()`. Where a change arrives without
+  its event, `fromKeyboard()` says whether to skip the motion.
 - `pnpm typecheck` also checks registry code with `tsconfig.registry.json`:
   ES2017 target, ES2022 lib, no Node types, the floor of the app templates it
   installs into. Write `BigInt(0)`, not `0n`, and declare any newer `Intl` or
@@ -72,7 +95,9 @@ the site deploys.
 - URLs come from `lib/site.ts` (`SITE_URL`, `GITHUB_URL`), never typed out.
 - Pages that exist only for development end in `.dev.tsx`; `next.config.ts` makes
   them pages under `next dev` only.
-- A new component also gets a `Tile` in the homepage gallery (`app/page.tsx`);
+- `app/(site)/` has the header and footer. `app/view/<page>` is a page alone, for the
+  frame on `/pages/<page>` and the Full page link.
+- A new component also gets a `Tile` in the homepage gallery (`app/(site)/page.tsx`);
   the swap widget is the exception, as the showcase above the gallery opens on it.
   The gallery is two columns of rows, and a tile stretches to its row, so pair it
   with a demo of about the same height, or stack two short tiles beside a tall
@@ -94,6 +119,8 @@ the site deploys.
   ticks on a timer waits until it is on screen (`demos/use-in-view.ts`).
 
 ## Before calling work done
+
+When an example page's look changes, take its pictures again (`scripts/page-shots.mjs`).
 
 Run `pnpm test`, `pnpm lint` (oxlint), `pnpm format:check` (oxfmt; `pnpm format`
 fixes it), `pnpm typecheck` and `pnpm build`. When a component changes, look at

@@ -43,6 +43,27 @@ export const REVEAL: Transition = { duration: 0.25, ease: EASE_OUT }
 /** A height reveal closing, quicker than it opened. */
 export const REVEAL_OUT: Transition = { duration: 0.18, ease: EASE_OUT }
 
+/**
+ * A panel opening and closing by its height. Opened or closed from the keyboard it does so at once, and under
+ * reduced motion it only fades. Give AnimatePresence the same `instant` as `custom`: a panel on its way out
+ * reads it from there.
+ */
+export function revealMotion(reduceMotion: boolean, instant: boolean) {
+  const closed = reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
+  return {
+    initial: instant ? (false as const) : closed,
+    animate: { opacity: 1, height: "auto", transition: REVEAL },
+    exit: "gone",
+    variants: {
+      gone: (skip: boolean) => ({
+        ...(skip ? { opacity: 0, height: 0 } : closed),
+        pointerEvents: "none" as const,
+        transition: skip ? { duration: 0 } : reduceMotion ? FADE_OUT : REVEAL_OUT,
+      }),
+    } satisfies Variants,
+  }
+}
+
 /** One turn of a spinner. A quick spinner makes waiting feel shorter. */
 export const SPIN_DURATION = "0.7s"
 
@@ -154,6 +175,14 @@ export function placePopover(popover: HTMLElement | null) {
     Object.assign(popover.style, { top: "auto", bottom: "100%", marginTop: "0", marginBottom: `${POPOVER_GAP}px` })
   popover.style.translate = `${shift}px`
   popover.style.transformOrigin = `${trigger.left + trigger.width / 2 - left - shift}px ${above ? "100%" : "0"}`
+}
+
+/**
+ * Whether the person is using the keyboard: what has focus shows its ring. For a change that arrives
+ * without its event. With the event at hand, a click made with a key has `event.detail === 0`.
+ */
+export function fromKeyboard() {
+  return document.activeElement?.matches(":focus-visible") ?? false
 }
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"

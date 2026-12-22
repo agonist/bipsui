@@ -15,8 +15,8 @@
           "color-warning": "var(--warning)"
         },
         "light": {
-          "positive": "oklch(0.6 0.15 155)",
-          "negative": "oklch(0.6 0.21 25)",
+          "positive": "oklch(0.525 0.14 155)",
+          "negative": "oklch(0.56 0.2 25)",
           "warning": "oklch(0.72 0.16 70)"
         },
         "dark": {
@@ -559,6 +559,260 @@
         {
           "path": "registry/bips/ui/currency-converter.tsx",
           "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "price-chart",
+      "type": "registry:ui",
+      "title": "Price Chart",
+      "description": "A price over time you can read with a finger, a mouse or the arrow keys: the price above follows, and one line bends into the next when the range changes.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/motion-presets",
+        "@bipsui/rolling-number"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/price-chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "position-card",
+      "type": "registry:ui",
+      "title": "Position Card",
+      "description": "An open leveraged position: exact profit and loss, how much room is left before liquidation, and closing all or part of it.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/crypto-format",
+        "@bipsui/motion-presets",
+        "@bipsui/rolling-number",
+        "@bipsui/token-icon"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/position-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "wallet-picker",
+      "type": "registry:ui",
+      "title": "Wallet Picker",
+      "description": "The wallets someone can connect with, the likeliest first. Waiting, refused and connected all happen on the wallet's own row.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/wallet-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "cash-flow-chart",
+      "type": "registry:ui",
+      "title": "Cash Flow Chart",
+      "description": "Money in against money out, month by month, with the chosen month's exact amounts above the bars.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/payment-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/cash-flow-chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "payment-summary",
+      "type": "registry:ui",
+      "title": "Payment Summary",
+      "description": "What a payment is made of and what it comes to: lines, discounts and VAT, with a total added up to the cent.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/motion-presets",
+        "@bipsui/payment-format",
+        "@bipsui/rolling-number"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/payment-summary.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "transfer-tracker",
+      "type": "registry:ui",
+      "title": "Transfer Tracker",
+      "description": "Where a transfer is, step by step: checks draw, the line runs on, and a problem shows on the step it holds up.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/transfer-tracker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "hold-button",
+      "type": "registry:ui",
+      "title": "Hold Button",
+      "description": "A button to hold for what shouldn't happen by accident, such as sending money. Two presses do the same for anyone who can't hold.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/hold-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "type": "registry:ui",
+      "title": "Segmented Control",
+      "description": "Buy or sell, market or limit: a choice between a few things that takes effect at once, green or red where the side matters.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/segmented-control.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "wallet-page",
+      "type": "registry:block",
+      "title": "Wallet",
+      "description": "A crypto wallet: the balance over time, tokens and activity, with swapping, sending and receiving beside them.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/address-input",
+        "@bipsui/amount-input",
+        "@bipsui/crypto-format",
+        "@bipsui/gas-selector",
+        "@bipsui/hold-button",
+        "@bipsui/motion-presets",
+        "@bipsui/network-select",
+        "@bipsui/price-chart",
+        "@bipsui/receive-card",
+        "@bipsui/segmented-control",
+        "@bipsui/swap-widget",
+        "@bipsui/token-balances",
+        "@bipsui/token-icon",
+        "@bipsui/token-select",
+        "@bipsui/tx-status",
+        "@bipsui/wallet-address"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/pages/wallet-page.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "bank-page",
+      "type": "registry:block",
+      "title": "Bank account",
+      "description": "A current account: balance, money in and out, transactions, and the card with its limit, all counted from one list.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/cash-flow-chart",
+        "@bipsui/money-input",
+        "@bipsui/motion-presets",
+        "@bipsui/payment-card",
+        "@bipsui/payment-format",
+        "@bipsui/rolling-number",
+        "@bipsui/spending-limit",
+        "@bipsui/transaction-list"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/pages/bank-page.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "transfer-page",
+      "type": "registry:block",
+      "title": "International transfer",
+      "description": "Sending money abroad, start to finish: the amount and its rate, who it is for, one last look, then where it is.",
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/currency-converter",
+        "@bipsui/currency-select",
+        "@bipsui/hold-button",
+        "@bipsui/iban-input",
+        "@bipsui/motion-presets",
+        "@bipsui/payment-format",
+        "@bipsui/payment-summary",
+        "@bipsui/transfer-tracker"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/pages/transfer-page.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "checkout-page",
+      "type": "registry:block",
+      "title": "Checkout",
+      "description": "A shop's checkout: delivery, saved cards or a new one, a promo code, the bank's one-time code and the receipt.",
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/card-input",
+        "@bipsui/code-input",
+        "@bipsui/motion-presets",
+        "@bipsui/payment-format",
+        "@bipsui/payment-method-select",
+        "@bipsui/payment-summary"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/pages/checkout-page.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "trade-page",
+      "type": "registry:block",
+      "title": "Trading",
+      "description": "A perpetuals exchange: live chart and order book, an order ticket with leverage, waiting orders and open positions.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/amount-input",
+        "@bipsui/crypto-format",
+        "@bipsui/leverage-slider",
+        "@bipsui/money-input",
+        "@bipsui/motion-presets",
+        "@bipsui/order-book",
+        "@bipsui/position-card",
+        "@bipsui/price-chart",
+        "@bipsui/segmented-control",
+        "@bipsui/token-icon"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/pages/trade-page.tsx",
+          "type": "registry:component"
         }
       ]
     }

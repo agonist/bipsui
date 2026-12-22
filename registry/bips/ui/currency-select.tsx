@@ -199,7 +199,7 @@ export function CurrencySelect({
           open ? close({ restoreFocus: false, instant: event.detail === 0 }) : openList(event.detail === 0)
         }
         className={cn(
-          "inline-flex h-10 shrink-0 touch-manipulation items-center gap-2 rounded-full border bg-card ps-1.5 pe-3 text-base font-semibold whitespace-nowrap text-card-foreground shadow-xs select-none",
+          "inline-flex h-10 shrink-0 touch-manipulation items-center gap-[8px] rounded-full border bg-card ps-[6px] pe-[12px] text-base font-semibold whitespace-nowrap text-card-foreground shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           !selected && "ps-4",
@@ -216,7 +216,7 @@ export function CurrencySelect({
         )}
         <svg
           className={cn(
-            "size-4 opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+            "size-[16px] opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
             (open ? openInstant : closeInstant) && "transition-none",
             open && "rotate-180"
           )}

@@ -86,7 +86,7 @@ export function TxStatus({
       )}
       {...props}
     >
-      <div className="relative grid size-10 shrink-0 place-items-center">
+      <div className="relative grid size-[40px] shrink-0 place-items-center">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div key={status} className="absolute inset-0 grid place-items-center" {...iconSwap(reduceMotion)}>
             {status === "pending" && (
@@ -174,8 +174,8 @@ function PendingRing({ progress, reduceMotion }: { progress: number; reduceMotio
   // On the first confirmation the spinner fades out, still turning, as the ring fades in over it.
   // The grey track sits underneath both, so it stays steady through the crossfade.
   return (
-    <div className="relative size-10">
-      <svg viewBox="0 0 40 40" className="absolute inset-0 size-10" aria-hidden>
+    <div className="relative size-[40px]">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 size-[40px]" aria-hidden>
         <circle cx="20" cy="20" r={radius} fill="none" strokeWidth="3" className="stroke-muted" />
       </svg>
       <AnimatePresence initial={false}>
@@ -185,7 +185,7 @@ function PendingRing({ progress, reduceMotion }: { progress: number; reduceMotio
             key="spinner"
             data-ring
             viewBox="0 0 40 40"
-            className={cn("absolute inset-0 size-10 -rotate-90", !reduceMotion && "animate-spin")}
+            className={cn("absolute inset-0 size-[40px] -rotate-90", !reduceMotion && "animate-spin")}
             style={reduceMotion ? undefined : { animationDuration: SPIN_DURATION }}
             exit={{ opacity: 0, transition: FADE_OUT }}
             aria-hidden
@@ -206,7 +206,7 @@ function PendingRing({ progress, reduceMotion }: { progress: number; reduceMotio
             key="progress"
             data-ring
             viewBox="0 0 40 40"
-            className="absolute inset-0 size-10 -rotate-90"
+            className="absolute inset-0 size-[40px] -rotate-90"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={FADE}
@@ -238,7 +238,7 @@ function ResultMark({ kind, reduceMotion }: { kind: "confirmed" | "failed"; redu
   return (
     <span
       className={cn(
-        "grid size-10 place-items-center rounded-full",
+        "grid size-[40px] place-items-center rounded-full",
         kind === "confirmed" ? "bg-positive/15 text-positive" : "bg-negative/15 text-negative"
       )}
     >

@@ -7,10 +7,13 @@ import AmountInputError from "./amount-input-error"
 import AmountInputMinimal from "./amount-input-minimal"
 import ApproveButtonStates from "./approve-button-states"
 import CardInputBrands from "./card-input-brands"
+import CashFlowChartStates from "./cash-flow-chart-states"
+import CashFlowChartYear from "./cash-flow-chart-year"
 import CodeInputBackup from "./code-input-backup"
 import CurrencyConverterSimple from "./currency-converter-simple"
 import CurrencySelectShort from "./currency-select-short"
 import HealthFactorLevels from "./health-factor-levels"
+import HoldButtonDanger from "./hold-button-danger"
 import IbanInputCountries from "./iban-input-countries"
 import LeverageSliderRange from "./leverage-slider-range"
 import MiniChartOptions from "./mini-chart-options"
@@ -20,9 +23,14 @@ import OrderBookMemecoin from "./order-book-memecoin"
 import OrderBookStates from "./order-book-states"
 import PaymentCardLight from "./payment-card-light"
 import PaymentMethodSelectForm from "./payment-method-select-form"
+import PaymentSummaryTransfer from "./payment-summary-transfer"
+import PositionCardStates from "./position-card-states"
+import PriceChartBaseline from "./price-chart-baseline"
+import PriceChartStates from "./price-chart-states"
 import ReceiveCardBare from "./receive-card-bare"
 import ReceiveCardRequest from "./receive-card-request"
 import RollingNumberLocale from "./rolling-number-locale"
+import SegmentedControlOptions from "./segmented-control-options"
 import SlippageSettingsStablecoins from "./slippage-settings-stablecoins"
 import SpendingLimitStates from "./spending-limit-states"
 import SpendingLimitWeekly from "./spending-limit-weekly"
@@ -31,9 +39,11 @@ import SwapWidgetStates from "./swap-widget-states"
 import TokenBalancesStates from "./token-balances-states"
 import TokenSelectEmpty from "./token-select-empty"
 import TransactionListStates from "./transaction-list-states"
+import TransferTrackerStates from "./transfer-tracker-states"
 import TxStatusStates from "./tx-status-states"
 import VestingScheduleLinear from "./vesting-schedule-linear"
 import VestingScheduleStates from "./vesting-schedule-states"
+import WalletPickerStates from "./wallet-picker-states"
 
 export interface Example {
   /** Anchor on the page, unique within it. */
@@ -347,6 +357,99 @@ export const EXAMPLES: Record<string, Example[]> = {
       description: "No decimals, warnAt at 0.9, a reset every Monday, and an Edit button that picks a new budget.",
       component: SpendingLimitWeekly,
       file: "demos/examples/spending-limit-weekly.tsx",
+    },
+  ],
+  "price-chart": [
+    {
+      id: "states",
+      title: "Loading, refreshing, empty",
+      description:
+        "A placeholder holds the height on the first load. Later loads keep the old line, faded, until the new prices are in.",
+      component: PriceChartStates,
+      file: "demos/examples/price-chart-states.tsx",
+    },
+    {
+      id: "baseline",
+      title: "Against yesterday's close, in euros",
+      description:
+        "A baseline sets what the change is measured from. onScrub hands over the point being read, here to value twelve shares.",
+      component: PriceChartBaseline,
+      file: "demos/examples/price-chart-baseline.tsx",
+    },
+  ],
+  "position-card": [
+    {
+      id: "states",
+      title: "A short near liquidation, and no leverage",
+      description:
+        "A short loses as the price rises, and its bar turns red as liquidation gets close. Without a liquidation price there is no bar; without onClose, no button.",
+      component: PositionCardStates,
+      file: "demos/examples/position-card-states.tsx",
+    },
+  ],
+  "wallet-picker": [
+    {
+      id: "states",
+      title: "When it doesn't work",
+      description:
+        "A request already waiting in the wallet, and one that never answers. Each says so on its own row, ready to try again.",
+      component: WalletPickerStates,
+      file: "demos/examples/wallet-picker-states.tsx",
+    },
+  ],
+  "cash-flow-chart": [
+    {
+      id: "year",
+      title: "A year in yen",
+      description:
+        "Twelve months, controlled from outside, with a month nothing came in. Where a column is too narrow for a month's name, its short form stands in.",
+      component: CashFlowChartYear,
+      file: "demos/examples/cash-flow-chart-year.tsx",
+    },
+    {
+      id: "states",
+      title: "Loading, a new account, empty",
+      description: "The bars grow from the line only when they replace the placeholder.",
+      component: CashFlowChartStates,
+      file: "demos/examples/cash-flow-chart-states.tsx",
+    },
+  ],
+  "payment-summary": [
+    {
+      id: "transfer",
+      title: "A transfer in yen",
+      description: "A fee and a discount that cancel out, in a currency without cents.",
+      component: PaymentSummaryTransfer,
+      file: "demos/examples/payment-summary-transfer.tsx",
+    },
+  ],
+  "transfer-tracker": [
+    {
+      id: "states",
+      title: "Stopped, and arrived",
+      description:
+        "A transfer that can't go on says why and what happens to the money. One that arrived is all checks.",
+      component: TransferTrackerStates,
+      file: "demos/examples/transfer-tracker-states.tsx",
+    },
+  ],
+  "hold-button": [
+    {
+      id: "danger",
+      title: "Something that can't be undone",
+      description: "The danger tone with a longer hold, and a button that can't be used yet.",
+      component: HoldButtonDanger,
+      file: "demos/examples/hold-button-danger.tsx",
+    },
+  ],
+  "segmented-control": [
+    {
+      id: "options",
+      title: "Five in a row, one that's off, and right to left",
+      description:
+        "Five short labels fit at the small size. An option that can't be picked stays in view, and is skipped by the arrow keys.",
+      component: SegmentedControlOptions,
+      file: "demos/examples/segmented-control-options.tsx",
     },
   ],
 }

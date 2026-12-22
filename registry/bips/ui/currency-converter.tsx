@@ -277,7 +277,7 @@ export function CurrencyConverter({
       </MoneyInput>
 
       {/* From one amount to the other, along a line: what comes off, what is left, at which rate. */}
-      <div className="@container relative px-4 py-1.5">
+      <div className="@container relative px-[16px] py-1.5">
         <span aria-hidden className="absolute inset-y-0 start-[29px] w-px bg-border" />
         <dl className="relative text-[0.8125rem] leading-5 text-muted-foreground tabular-nums">
           {showsFee && (
@@ -290,14 +290,14 @@ export function CurrencyConverter({
               </Step>
             </>
           )}
-          <div className="flex min-h-9 flex-wrap items-center gap-x-2.5">
+          <div className="flex min-h-9 flex-wrap items-center gap-x-[10px]">
             <button
               type="button"
               onClick={flip}
               aria-label={`Switch to sending ${to}`}
               title="Switch currencies"
               className={cn(
-                "relative grid size-7 shrink-0 touch-manipulation place-items-center rounded-full border bg-card text-foreground shadow-xs select-none hover:bg-accent",
+                "relative grid size-[28px] shrink-0 touch-manipulation place-items-center rounded-full border bg-card text-foreground shadow-xs select-none hover:bg-accent",
                 "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95]",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                 // A finger gets 44px.
@@ -328,7 +328,9 @@ export function CurrencyConverter({
                   Rate
                   {settled && quote.expiresAt !== undefined && <TimeLeft until={quote.expiresAt} />}
                 </dt>
-                <dd className={cn("ms-auto text-foreground", following && "opacity-60")}>
+                <dd
+                  className={cn("ms-auto max-w-[calc(100%-38px)] text-end text-foreground", following && "opacity-60")}
+                >
                   {quote ? (
                     <bdi>
                       1 {from} = {formatRate(quote.rate, latinLocale)} {to}
@@ -347,10 +349,10 @@ export function CurrencyConverter({
 
       <MoneyInput
         label={
-          <span className="flex justify-between gap-3">
-            <span className="shrink-0">{receiveLabel}</span>
+          <span className="flex flex-wrap justify-between gap-x-3">
+            <span>{receiveLabel}</span>
             {/* On a line that is always there, so its arrival moves nothing. */}
-            {quote?.arrival && <span className="min-w-0 text-end">{quote.arrival}</span>}
+            {quote?.arrival && <span className="ms-auto min-w-0 text-end">{quote.arrival}</span>}
           </span>
         }
         aria-label={receiveLabel}
@@ -440,7 +442,7 @@ function Step({
 }) {
   return (
     <div className="flex min-h-7 flex-wrap items-center gap-x-2.5">
-      <dt className="flex flex-auto items-center gap-2.5">
+      <dt className="flex flex-auto items-center gap-[10px]">
         <svg
           aria-hidden
           viewBox="0 0 16 16"
@@ -448,7 +450,7 @@ function Step({
           stroke="currentColor"
           strokeWidth="1.5"
           strokeLinecap="round"
-          className="mx-1 size-5 shrink-0 rounded-full bg-muted"
+          className="mx-[4px] size-[20px] shrink-0 rounded-full bg-muted"
         >
           <path d={sign} />
         </svg>
@@ -547,7 +549,7 @@ function FlipIcon() {
       strokeWidth="2.25"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-3.5"
+      className="size-[14px]"
     >
       <path d="M8 4v16m0 0-4-4m4 4 4-4M16 20V4m0 0-4 4m4-4 4 4" />
     </svg>

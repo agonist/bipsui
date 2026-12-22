@@ -125,7 +125,7 @@ export function SpendingLimit({
   const transition: Transition = reduceMotion ? { duration: 0, opacity: FADE } : BAR
 
   return (
-    <div {...props} data-status={status} className={cn("w-full", className)}>
+    <div {...props} data-status={status} className={cn("@container w-full", className)}>
       <div className="flex items-start justify-between gap-3">
         {/* Beside Edit, the label takes the button's height so their first lines line up. */}
         <span id={labelId} className={cn("min-w-0 text-sm text-muted-foreground", onEdit && "py-1")}>
@@ -152,10 +152,16 @@ export function SpendingLimit({
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span
           className={cn(
-            "min-w-0 font-semibold tracking-tight [overflow-wrap:anywhere] tabular-nums transition-colors duration-300",
-            headlineSize(words.headline, status),
+            "min-w-0 font-semibold tracking-tight tabular-nums transition-colors duration-300",
+            status === "reached" ? "text-2xl" : "leading-9 whitespace-nowrap",
             TEXT[status]
           )}
+          // An amount shrinks until it fits, so it never breaks between two digits.
+          style={
+            status === "reached"
+              ? undefined
+              : { fontSize: `min(1.875rem, ${(165 / words.headline.length).toFixed(1)}cqi)` }
+          }
         >
           {words.headline}
         </span>{" "}
@@ -192,19 +198,23 @@ export function SpendingLimit({
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem] leading-5 text-muted-foreground tabular-nums">
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
             {summary.pending !== BigInt(0) && <Swatch className={FILL[status]} />}
             {money(summary.spent)} spent
           </span>
           {summary.pending !== BigInt(0) && (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
               <Swatch className={STRIPE[status]} style={{ backgroundImage: STRIPES }} />
               {money(summary.pending)} pending
             </span>
           )}
         </span>
         {reset && (
-          <span aria-hidden={resetHidden || undefined} className={cn("whitespace-nowrap", resetHidden && "invisible")}>
+          <span
+            aria-hidden={resetHidden || undefined}
+            // On its own line where all three don't fit, so it stays there when a pending payment settles.
+            className={cn("w-full min-w-0 @min-[21rem]:w-auto", resetHidden && "invisible")}
+          >
             {reset}
           </span>
         )}
@@ -331,17 +341,6 @@ function describe(summary: Summary, money: (minor: bigint) => string) {
         announcement: "Within your limit",
       }
   }
-}
-
-/**
- * Long amounts step down a size before they would wrap: a phone still shows ¥1,000,000,000,000
- * whole. "Limit reached" is always a size down, so the words beside it still fit on its line.
- */
-function headlineSize(text: string, status: SpendingLimitStatus) {
-  if (status === "reached") return "text-2xl"
-  if (text.length > 18) return "text-xl"
-  if (text.length > 13) return "text-2xl"
-  return "text-3xl"
 }
 
 /** Four decimals: longer floats would not match after hydration. */

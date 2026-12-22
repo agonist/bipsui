@@ -286,7 +286,7 @@ export function OrderBook({
       className={cn("@container w-full", className)}
     >
       {(label || showTicks) && (
-        <div className="flex h-9 items-center justify-between gap-3 ps-2 pe-1">
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 ps-2 pe-1">
           {label ? (
             <div id={labelId} className="min-w-0 truncate text-sm font-medium">
               {label}
@@ -345,8 +345,9 @@ export function OrderBook({
               ) : (
                 <span className="shrink-0 text-xs text-muted-foreground">{empty ? "No orders yet" : "Spread"}</span>
               )}
-              {/* Without room beside the spread, the percent wraps onto a second line that is clipped away. */}
-              <span className="flex h-9 min-w-0 flex-1 flex-wrap justify-end overflow-hidden text-xs leading-9 whitespace-nowrap text-muted-foreground">
+              {/* Without room beside the spread, the percent wraps onto a second line that is clipped away.
+                  Narrower still, as with large text on a phone, the last price stands alone. */}
+              <span className="hidden h-9 min-w-0 flex-1 flex-wrap justify-end overflow-hidden text-xs leading-9 whitespace-nowrap text-muted-foreground @min-[10rem]:flex">
                 {/* Short of room, the word gives way before the value does. */}
                 <span className="flex max-w-full min-w-0">
                   {last !== undefined && <span className="min-w-0 truncate">{"Spread "}</span>}

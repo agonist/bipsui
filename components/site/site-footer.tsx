@@ -12,6 +12,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/docs/installation", label: "Installation" },
       { href: "/docs/customising", label: "Customising" },
       { href: "/components", label: "All components" },
+      { href: "/pages", label: "Example pages" },
     ],
   },
   {

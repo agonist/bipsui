@@ -315,7 +315,7 @@ export function LeverageSlider({
         }}
         className={cn(
           // The before: box makes a 36×44 target for a finger without spacing the buttons out.
-          "relative grid size-7 shrink-0 touch-manipulation place-items-center rounded-lg text-muted-foreground select-none [-webkit-touch-callout:none]",
+          "relative grid size-[28px] shrink-0 touch-manipulation place-items-center rounded-lg text-muted-foreground select-none [-webkit-touch-callout:none]",
           "before:absolute before:-inset-x-1 before:-inset-y-2",
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
           "hover:bg-background hover:text-foreground active:scale-95",
@@ -324,7 +324,7 @@ export function LeverageSlider({
         )}
       >
         <svg
-          className="size-3.5"
+          className="size-[14px]"
           viewBox="0 0 16 16"
           fill="none"
           stroke="currentColor"

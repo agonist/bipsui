@@ -5,13 +5,19 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { formatFiat, formatPrice } from "@/registry/bips/lib/crypto-format"
 import { LeverageSlider } from "@/registry/bips/ui/leverage-slider"
+import { SegmentedControl } from "@/registry/bips/ui/segmented-control"
 
 const MARK_PRICE = 3418.57
 const MARGIN = 1000
 // Share of the position the margin must keep covering, as on most perp exchanges.
 const MAINTENANCE = 0.005
 
-type Side = "long" | "short"
+const SIDES = [
+  { value: "long", label: "Long", tone: "positive" },
+  { value: "short", label: "Short", tone: "negative" },
+] as const
+
+type Side = (typeof SIDES)[number]["value"]
 
 /** Isolated margin: where the margin left falls to the maintenance requirement. */
 function liquidationPrice(side: Side, leverage: number) {
@@ -30,25 +36,14 @@ export default function LeverageSliderDemo() {
           <h3 className="text-base font-semibold">ETH-PERP</h3>
           <p className="text-xs text-muted-foreground tabular-nums">Mark {formatPrice(MARK_PRICE)}</p>
         </div>
-        <div className="flex rounded-full bg-muted p-0.5 text-sm font-medium">
-          {(["long", "short"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={side === option}
-              onClick={() => setSide(option)}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 capitalize transition-colors duration-150",
-                "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                side === option
-                  ? cn("bg-card shadow-sm", option === "long" ? "text-positive" : "text-negative")
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={SIDES}
+          value={side}
+          onValueChange={setSide}
+          size="sm"
+          aria-label="Side"
+          className="w-36"
+        />
       </div>
       <div className="rounded-2xl bg-muted/60 px-4 pt-3.5 pb-3">
         <LeverageSlider
@@ -67,7 +62,7 @@ export default function LeverageSliderDemo() {
       <button
         type="button"
         className={cn(
-          "h-14 w-full rounded-2xl px-4 text-base font-semibold text-white dark:text-background",
+          "h-14 w-full rounded-2xl px-4 text-base font-semibold text-background",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           side === "long" ? "bg-positive hover:bg-positive/90" : "bg-negative hover:bg-negative/90"

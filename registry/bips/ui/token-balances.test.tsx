@@ -27,6 +27,16 @@ describe("TokenBalances", () => {
     expect(screen.queryByText(/in 24h/)).toBeNull()
   })
 
+  it("leaves the total out when the page already says it", () => {
+    const tokens = [token("ETH", "1", 3000, 50), token("USDC", "1000", 1, 0), token("SPAM", "5")]
+    render(<TokenBalances tokens={tokens} showTotal={false} />)
+    expect(screen.queryByText(/The total leaves out/)).toBeNull()
+    expect(screen.queryByText("Total balance")).toBeNull()
+    expect(screen.queryByText("$4,000.00")).toBeNull()
+    expect(screen.queryByText(/in 24h/)).toBeNull()
+    expect(rows()).toHaveLength(2)
+  })
+
   it("offers small balances once the larger ones are all listed, and shows every one", async () => {
     const user = userEvent.setup()
     const large = Array.from({ length: 20 }, (_, index) => token(`L${index}`, "100", 1))

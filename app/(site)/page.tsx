@@ -2,19 +2,23 @@ import Link from "next/link"
 
 import { HeroShowcase } from "@/components/site/hero-showcase"
 import { InstallCommand } from "@/components/site/install-command"
+import { PageCard } from "@/components/site/page-card"
 import { GrowingBalance } from "@/components/site/principle-visuals"
 import { DOCS } from "@/content/docs"
+import { PAGE_DOCS } from "@/content/pages"
 import AddressInputDemo from "@/demos/address-input-demo"
 import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import AmountInputDemo from "@/demos/amount-input-demo"
 import ApproveButtonDemo from "@/demos/approve-button-demo"
 import CardBrandIconDemo from "@/demos/card-brand-icon-demo"
 import CardInputDemo from "@/demos/card-input-demo"
+import CashFlowChartDemo from "@/demos/cash-flow-chart-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
 import CurrencyConverterDemo from "@/demos/currency-converter-demo"
 import CurrencySelectDemo from "@/demos/currency-select-demo"
 import GasSelectorDemo from "@/demos/gas-selector-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
+import HoldButtonDemo from "@/demos/hold-button-demo"
 import IbanInputDemo from "@/demos/iban-input-demo"
 import LeverageSliderDemo from "@/demos/leverage-slider-demo"
 import MiniChartDemo from "@/demos/mini-chart-demo"
@@ -23,17 +27,23 @@ import NetworkSelectDemo from "@/demos/network-select-demo"
 import OrderBookDemo from "@/demos/order-book-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
 import PaymentMethodSelectDemo from "@/demos/payment-method-select-demo"
+import PaymentSummaryDemo from "@/demos/payment-summary-demo"
+import PositionCardDemo from "@/demos/position-card-demo"
+import PriceChartDemo from "@/demos/price-chart-demo"
 import ReceiveCardDemo from "@/demos/receive-card-demo"
 import RollingNumberDemo from "@/demos/rolling-number-demo"
+import SegmentedControlDemo from "@/demos/segmented-control-demo"
 import SlippageSettingsDemo from "@/demos/slippage-settings-demo"
 import SpendingLimitDemo from "@/demos/spending-limit-demo"
 import TokenBalancesDemo from "@/demos/token-balances-demo"
 import TokenIconDemo from "@/demos/token-icon-demo"
 import TokenSelectDemo from "@/demos/token-select-demo"
 import TransactionListDemo from "@/demos/transaction-list-demo"
+import TransferTrackerDemo from "@/demos/transfer-tracker-demo"
 import TxStatusDemo from "@/demos/tx-status-demo"
 import VestingScheduleDemo from "@/demos/vesting-schedule-demo"
 import WalletAddressDemo from "@/demos/wallet-address-demo"
+import WalletPickerDemo from "@/demos/wallet-picker-demo"
 import { getItem } from "@/lib/registry"
 import { cn } from "@/lib/utils"
 import { formatAmount, formatFiat } from "@/registry/bips/lib/crypto-format"
@@ -100,6 +110,21 @@ export default function Home() {
         <HeroShowcase />
       </section>
 
+      <section aria-labelledby="pages-heading" className="mx-auto mt-24 max-w-6xl px-4 sm:mt-32 sm:px-6">
+        <SectionHeading
+          id="pages-heading"
+          eyebrow={`Pages · ${PAGE_DOCS.length} to start from`}
+          title="Whole screens, working end to end."
+          href="/pages"
+          linkLabel="All pages"
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          {PAGE_DOCS.slice(0, 2).map((page) => (
+            <PageCard key={page.slug} slug={page.slug} />
+          ))}
+        </div>
+      </section>
+
       <section aria-labelledby="crypto-heading" className="mx-auto mt-24 max-w-6xl px-4 sm:mt-32 sm:px-6">
         <SectionHeading
           id="crypto-heading"
@@ -110,6 +135,12 @@ export default function Home() {
         />
         {/* The swap widget's tile is the showcase above. */}
         <div className="grid gap-4 lg:grid-cols-2">
+          <Tile slug="price-chart">
+            <PriceChartDemo />
+          </Tile>
+          <Tile slug="position-card">
+            <PositionCardDemo />
+          </Tile>
           <Tile slug="approve-button">
             <ApproveButtonDemo />
           </Tile>
@@ -142,6 +173,9 @@ export default function Home() {
           <Tile slug="token-balances">
             <TokenBalancesDemo />
           </Tile>
+          <Tile slug="wallet-picker">
+            <WalletPickerDemo />
+          </Tile>
           <div className="grid gap-4">
             <Tile slug="rolling-number">
               <RollingNumberDemo />
@@ -156,22 +190,25 @@ export default function Home() {
           <Tile slug="order-book">
             <OrderBookDemo />
           </Tile>
-          <Tile slug="address-input">
-            <AddressInputDemo />
-          </Tile>
           <div className="grid gap-4">
-            <Tile slug="wallet-address">
-              <WalletAddressDemo />
+            <Tile slug="address-input">
+              <AddressInputDemo />
             </Tile>
-            <Tile slug="token-select">
-              <TokenSelectDemo />
+            <Tile slug="slippage-settings">
+              <SlippageSettingsDemo />
             </Tile>
           </div>
-          <Tile slug="slippage-settings">
-            <SlippageSettingsDemo />
+          <Tile slug="segmented-control">
+            <SegmentedControlDemo />
           </Tile>
           <Tile slug="token-icon">
             <TokenIconDemo />
+          </Tile>
+          <Tile slug="wallet-address">
+            <WalletAddressDemo />
+          </Tile>
+          <Tile slug="token-select">
+            <TokenSelectDemo />
           </Tile>
         </div>
       </section>
@@ -208,6 +245,18 @@ export default function Home() {
               <CodeInputDemo />
             </Tile>
           </div>
+          <Tile slug="cash-flow-chart">
+            <CashFlowChartDemo />
+          </Tile>
+          <Tile slug="transfer-tracker">
+            <TransferTrackerDemo />
+          </Tile>
+          <Tile slug="payment-summary">
+            <PaymentSummaryDemo />
+          </Tile>
+          <Tile slug="hold-button">
+            <HoldButtonDemo />
+          </Tile>
           <Tile slug="money-input">
             <MoneyInputDemo />
           </Tile>

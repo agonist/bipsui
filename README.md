@@ -17,6 +17,20 @@ Two ideas run through every component:
   Springs can be interrupted, keyboard actions skip the animation, and reduced motion
   is respected.
 
+## Pages
+
+Whole screens made of the components, working from the first tap to the receipt, on a phone and a
+wide screen. Each is one file with sample data at the end to replace. See them running at
+[bipsui.dev/pages](https://bipsui.dev/pages).
+
+| Item            | What it is                                                               |
+| --------------- | ------------------------------------------------------------------------ |
+| `wallet-page`   | A crypto wallet: balance, tokens and activity, with swap, send, receive  |
+| `trade-page`    | A perpetuals exchange: chart, order book, order ticket, open positions   |
+| `bank-page`     | A current account: balance, money in and out, transactions, card, limit  |
+| `transfer-page` | Money sent abroad in four steps, from the amount to where it is          |
+| `checkout-page` | A shop's checkout: delivery, cards, promo code, the bank's code, receipt |
+
 ## Components
 
 | Item                    | What it is                                                               |
@@ -30,27 +44,35 @@ Two ideas run through every component:
 | `gas-selector`          | Network fee picker with live, rolling fees                               |
 | `tx-status`             | Pending → confirmed or failed, with a confirmation ring                  |
 | `wallet-address`        | Address pill with generated avatar and copy                              |
+| `wallet-picker`         | Wallets to connect with; waiting and refusals stay on the row            |
 | `address-input`         | Recipient field: checks the checksum, resolves ENS, warns of lookalikes  |
 | `receive-card`          | Receive screen: a QR code, the full address grouped, the network to use  |
+| `segmented-control`     | Buy or sell, market or limit: a few choices, green or red                |
 | `slippage-settings`     | Auto, presets or custom slippage, with warnings when risky               |
 | `amount-input`          | Amount field for one token; exact paste, USD value, Max that keeps gas   |
 | `approve-button`        | Approve, then act: a step track, and wallet and chain states             |
 | `mini-chart`            | Small price line for watchlists; slides when a live feed moves along     |
+| `price-chart`           | A price over time to read by finger, mouse or keys, with ranges          |
 | `health-factor`         | How close a loan is to liquidation, with a now → after preview           |
 | `leverage-slider`       | Leverage by drag, mark, − and + or typing; warns near liquidation        |
+| `position-card`         | A leveraged position: exact profit, room before liquidation, close       |
 | `order-book`            | Live bids and asks with depth, spread and exact price grouping           |
 | `vesting-schedule`      | A token grant: claimable now, cliff and end on a timeline, next unlock   |
 | `token-icon`            | Token logo or coloured fallback disc                                     |
 | `card-input`            | Card number, expiry and code in one field, grouped as printed            |
 | `payment-card`          | A card face: details reveal and copy, freeze, a tilt that catches light  |
 | `payment-method-select` | Saved cards, banks and wallets to pick from; expired ones say so         |
+| `payment-summary`       | Lines, discounts and VAT, with a total added up to the cent              |
+| `hold-button`           | Hold to send money; two presses do the same                              |
 | `transaction-list`      | A statement grouped by day, with exact day totals and live arrivals      |
 | `spending-limit`        | A card limit or budget: left, spent and pending, and when it resets      |
+| `cash-flow-chart`       | Money in against money out, month by month                               |
 | `iban-input`            | IBAN field: groups in fours, names the country, checks the digits        |
 | `code-input`            | One-time code cells: fill from a text message, shake when wrong          |
 | `money-input`           | Amount in any currency, typed and pasted in the person's own format      |
 | `currency-select`       | Currency picker with flags, balances and search by name or country       |
 | `currency-converter`    | Send one currency, get another: the fee, the rate and its countdown      |
+| `transfer-tracker`      | Where a transfer is, step by step, and what holds it up                  |
 | `card-brand-icon`       | Card network logos, as a tile or a bare mark                             |
 | `crypto-format`         | The token formatting library the crypto components share                 |
 | `payment-format`        | Money, card numbers, expiry dates, IBANs and caret-safe regrouping       |
@@ -79,6 +101,8 @@ Then add components; each brings the BipsUI pieces it builds on and the colour t
 pnpm dlx shadcn@latest add @bipsui/swap-widget
 ```
 
+A component lands in `components/ui/`, a page in `components/`.
+
 ## Developing
 
 ```bash
@@ -100,11 +124,14 @@ It is a page only under `next dev` (`page.dev.tsx`), so it never ships.
 
 ```
 registry/bips/ui/     components, installed to components/ui/
+registry/bips/pages/  whole pages made of them, installed to components/
 registry/bips/lib/    shared code, installed to lib/
 registry.json         the registry manifest: files, dependencies, theme tokens
 demos/                live examples for the docs, one per item
 content/docs.ts       usage snippets, notes and API tables
-app/                  the docs site
+content/pages.ts      the pages' order and notes
+app/(site)/           the docs site
+app/view/             each page on its own, which the previews frame
 ```
 
 ### Adding a component
@@ -117,6 +144,14 @@ app/                  the docs site
 3. Add `demos/<name>-demo.tsx` and register it in `demos/index.ts`.
 4. Add its docs entry to `content/docs.ts`. `content/docs.test.ts` fails when the
    prop tables, the registry's dependencies or the demos don't match the code.
+
+### Adding a page
+
+1. Write `registry/bips/pages/<name>-page.tsx`, with its sample data last in the file, and add it
+   to `registry.json` as a `registry:block` with one `registry:component` file.
+2. Add it to `demos/pages/index.ts` and `content/pages.ts`, and its main flow to
+   `registry/bips/pages/pages.test.tsx`.
+3. Take its pictures for the cards with `scripts/page-shots.mjs`, which says how.
 
 ## Deploying
 

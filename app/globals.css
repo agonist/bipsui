@@ -24,8 +24,8 @@
   --ring: oklch(0.55 0 0);
 
   /* BipsUI tokens: shipped to installers through the @bipsui/theme registry item. */
-  --positive: oklch(0.6 0.15 155);
-  --negative: oklch(0.6 0.21 25);
+  --positive: oklch(0.525 0.14 155);
+  --negative: oklch(0.56 0.2 25);
   --warning: oklch(0.72 0.16 70);
 }
 

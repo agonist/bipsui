@@ -1,7 +1,6 @@
 import Link from "next/link"
 
-import { DOCS } from "@/content/docs"
-import { NAV } from "@/lib/nav"
+import { NAV, PAGES_NAV } from "@/lib/nav"
 import { getItem } from "@/lib/registry"
 import { GITHUB_URL, SITE_NAME } from "@/lib/site"
 
@@ -9,15 +8,10 @@ import { CommandMenu, type SearchItem } from "./command-menu"
 import { HeaderNav } from "./header-nav"
 import { ThemeToggle } from "./theme-toggle"
 
-const SEARCH_ITEMS: SearchItem[] = NAV.flatMap((section) =>
+const SEARCH_ITEMS: SearchItem[] = [...NAV, PAGES_NAV].flatMap((section) =>
   section.links.map((link) => {
-    const slug = link.href.startsWith("/components/") ? link.href.slice("/components/".length) : undefined
-    const doc = slug ? DOCS.find((entry) => entry.slug === slug) : undefined
-    return {
-      ...link,
-      group: section.title,
-      description: doc ? getItem(doc.slug)?.description : undefined,
-    }
+    const slug = /^\/(?:components|pages)\/(.+)/.exec(link.href)?.[1]
+    return { ...link, group: section.title, description: slug && getItem(slug)?.description }
   })
 )
 
@@ -69,7 +63,9 @@ export function SiteHeader() {
           <div className="mr-1">
             <CommandMenu items={SEARCH_ITEMS} />
           </div>
-          <GitHubLink />
+          <div className="hidden sm:block">
+            <GitHubLink />
+          </div>
           <ThemeToggle />
         </div>
       </div>

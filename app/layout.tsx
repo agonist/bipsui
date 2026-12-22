@@ -1,8 +1,6 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
-import { SiteFooter } from "@/components/site/site-footer"
-import { SiteHeader } from "@/components/site/site-header"
 import { socialMetadata } from "@/lib/og"
 import { SITE_NAME, SITE_URL } from "@/lib/site"
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme-script"
@@ -45,17 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <meta name="theme-color" content={THEME_COLORS.light} suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-dvh">
-        <a
-          href="#content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-sm"
-        >
-          Skip to content
-        </a>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
-      </body>
+      <body className="min-h-dvh">{children}</body>
     </html>
   )
 }

@@ -58,7 +58,7 @@ export default function CardInputDemo() {
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:pointer-events-none",
           phase === "paid"
-            ? "bg-positive text-white dark:text-background"
+            ? "bg-positive text-background"
             : ready || phase === "paying"
               ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "bg-muted text-muted-foreground"

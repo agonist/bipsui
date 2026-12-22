@@ -22,7 +22,7 @@ export default function CardBrandIconDemo() {
           <CardBrandIcon key={brand ?? "unknown"} brand={brand} size={48} />
         ))}
       </div>
-      <div className="flex items-center gap-4 rounded-2xl bg-neutral-900 px-5 py-3 text-white">
+      <div className="flex flex-wrap items-center justify-center gap-4 rounded-2xl bg-neutral-900 px-5 py-3 text-white">
         {(["visa", "mastercard", "amex", "unionpay"] as const).map((brand) => (
           <CardBrandIcon key={brand} brand={brand} variant="mark" size={56} />
         ))}

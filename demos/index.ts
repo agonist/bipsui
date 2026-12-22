@@ -6,12 +6,14 @@ import AmountInputDemo from "./amount-input-demo"
 import ApproveButtonDemo from "./approve-button-demo"
 import CardBrandIconDemo from "./card-brand-icon-demo"
 import CardInputDemo from "./card-input-demo"
+import CashFlowChartDemo from "./cash-flow-chart-demo"
 import CodeInputDemo from "./code-input-demo"
 import CryptoFormatDemo from "./crypto-format-demo"
 import CurrencyConverterDemo from "./currency-converter-demo"
 import CurrencySelectDemo from "./currency-select-demo"
 import GasSelectorDemo from "./gas-selector-demo"
 import HealthFactorDemo from "./health-factor-demo"
+import HoldButtonDemo from "./hold-button-demo"
 import IbanInputDemo from "./iban-input-demo"
 import LeverageSliderDemo from "./leverage-slider-demo"
 import MiniChartDemo from "./mini-chart-demo"
@@ -21,8 +23,12 @@ import OrderBookDemo from "./order-book-demo"
 import PaymentCardDemo from "./payment-card-demo"
 import PaymentFormatDemo from "./payment-format-demo"
 import PaymentMethodSelectDemo from "./payment-method-select-demo"
+import PaymentSummaryDemo from "./payment-summary-demo"
+import PositionCardDemo from "./position-card-demo"
+import PriceChartDemo from "./price-chart-demo"
 import ReceiveCardDemo from "./receive-card-demo"
 import RollingNumberDemo from "./rolling-number-demo"
+import SegmentedControlDemo from "./segmented-control-demo"
 import SlippageSettingsDemo from "./slippage-settings-demo"
 import SpendingLimitDemo from "./spending-limit-demo"
 import SwapWidgetDemo from "./swap-widget-demo"
@@ -30,9 +36,11 @@ import TokenBalancesDemo from "./token-balances-demo"
 import TokenIconDemo from "./token-icon-demo"
 import TokenSelectDemo from "./token-select-demo"
 import TransactionListDemo from "./transaction-list-demo"
+import TransferTrackerDemo from "./transfer-tracker-demo"
 import TxStatusDemo from "./tx-status-demo"
 import VestingScheduleDemo from "./vesting-schedule-demo"
 import WalletAddressDemo from "./wallet-address-demo"
+import WalletPickerDemo from "./wallet-picker-demo"
 
 /** The live example for each docs page, and the file its Code tab shows. */
 export const DEMOS: Record<string, { component: ComponentType; file: string }> = {
@@ -69,4 +77,12 @@ export const DEMOS: Record<string, { component: ComponentType; file: string }> =
   "currency-select": { component: CurrencySelectDemo, file: "demos/currency-select-demo.tsx" },
   "money-input": { component: MoneyInputDemo, file: "demos/money-input-demo.tsx" },
   "payment-method-select": { component: PaymentMethodSelectDemo, file: "demos/payment-method-select-demo.tsx" },
+  "price-chart": { component: PriceChartDemo, file: "demos/price-chart-demo.tsx" },
+  "position-card": { component: PositionCardDemo, file: "demos/position-card-demo.tsx" },
+  "wallet-picker": { component: WalletPickerDemo, file: "demos/wallet-picker-demo.tsx" },
+  "cash-flow-chart": { component: CashFlowChartDemo, file: "demos/cash-flow-chart-demo.tsx" },
+  "payment-summary": { component: PaymentSummaryDemo, file: "demos/payment-summary-demo.tsx" },
+  "transfer-tracker": { component: TransferTrackerDemo, file: "demos/transfer-tracker-demo.tsx" },
+  "segmented-control": { component: SegmentedControlDemo, file: "demos/segmented-control-demo.tsx" },
+  "hold-button": { component: HoldButtonDemo, file: "demos/hold-button-demo.tsx" },
 }

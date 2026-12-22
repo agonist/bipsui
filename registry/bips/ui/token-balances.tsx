@@ -36,7 +36,9 @@ export interface TokenBalancesProps extends Omit<React.ComponentProps<"div">, "c
   loading?: boolean
   /** Makes each row a button, to open a token's page or start a swap. */
   onTokenClick?: (token: TokenBalance) => void
-  /** Default "Total balance". */
+  /** Shows the total and its change above the list. Turn it off when the page already says it. Default true. */
+  showTotal?: boolean
+  /** Shown above the total. Default "Total balance". */
   label?: React.ReactNode
 }
 
@@ -61,6 +63,7 @@ export function TokenBalances({
   pageSize = 8,
   loading = false,
   onTokenClick,
+  showTotal = true,
   label = "Total balance",
   className,
   ...props
@@ -93,48 +96,50 @@ export function TokenBalances({
 
   return (
     <div {...props} className={cn("w-full", className)}>
-      <div className="@container px-2">
-        <div className="text-sm text-muted-foreground">{label}</div>
-        {loading ? (
-          // The same heights as the total and the change line, so nothing moves when they arrive.
-          <>
-            <div className="flex h-9 items-center">
-              <Bar className="h-8 w-40" />
-            </div>
-            <div className="mt-0.5 flex h-5 items-center">
-              <Bar className="h-4 w-28" />
-            </div>
-          </>
-        ) : (
-          <>
-            <RollingNumber
-              value={total}
-              format={(value) => formatFiat(Number(value), { compact: Number(value) >= 1e9 })}
-              className="text-[length:min(1.875rem,12cqi)] leading-9 font-semibold tracking-tight"
-            />
-            {/* Left out when no token says how it moved: that isn't the same as no change. */}
-            {change !== undefined && (
-              <div
-                className={cn(
-                  "mt-0.5 text-sm tabular-nums",
-                  change > 0 ? "text-positive" : change < 0 ? "text-negative" : "text-muted-foreground"
-                )}
-              >
-                {/* On its own, so the signs stay in front of the numbers on a right-to-left page. */}
-                <bdi>
-                  {change === 0
-                    ? "No change"
-                    : `${change > 0 ? "+" : "-"}${formatFiat(Math.abs(change))} (${formatPercent(changePercent)})`}
-                </bdi>
-                <span className="text-muted-foreground"> in 24h</span>
+      {showTotal && (
+        <div className="@container px-2">
+          <div className="text-sm text-muted-foreground">{label}</div>
+          {loading ? (
+            // The same heights as the total and the change line, so nothing moves when they arrive.
+            <>
+              <div className="flex h-9 items-center">
+                <Bar className="h-8 w-40" />
               </div>
-            )}
-          </>
-        )}
-      </div>
+              <div className="mt-0.5 flex h-5 items-center">
+                <Bar className="h-4 w-28" />
+              </div>
+            </>
+          ) : (
+            <>
+              <RollingNumber
+                value={total}
+                format={(value) => formatFiat(Number(value), { compact: Number(value) >= 1e9 })}
+                className="text-[length:min(1.875rem,12cqi)] leading-9 font-semibold tracking-tight"
+              />
+              {/* Left out when no token says how it moved: that isn't the same as no change. */}
+              {change !== undefined && (
+                <div
+                  className={cn(
+                    "mt-0.5 text-sm tabular-nums",
+                    change > 0 ? "text-positive" : change < 0 ? "text-negative" : "text-muted-foreground"
+                  )}
+                >
+                  {/* On its own, so the signs stay in front of the numbers on a right-to-left page. */}
+                  <bdi>
+                    {change === 0
+                      ? "No change"
+                      : `${change > 0 ? "+" : "-"}${formatFiat(Math.abs(change))} (${formatPercent(changePercent)})`}
+                  </bdi>
+                  <span className="text-muted-foreground"> in 24h</span>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {loading ? (
-        <ul aria-label="Loading tokens" className="mt-3">
+        <ul aria-label="Loading tokens" className={cn(showTotal && "mt-3")}>
           {Array.from({ length: 4 }, (_, index) => (
             <li key={index} className="flex items-center gap-3 px-2 py-2.5">
               <Bar className="size-9 rounded-full" />
@@ -150,15 +155,17 @@ export function TokenBalances({
           ))}
         </ul>
       ) : rows.length === 0 ? (
-        <p className="mt-3 px-2 py-6 text-center text-sm text-muted-foreground">No tokens in this wallet yet.</p>
+        <p className={cn("px-2 py-6 text-center text-sm text-muted-foreground", showTotal && "mt-3")}>
+          No tokens in this wallet yet.
+        </p>
       ) : (
         <>
           {page.length === 0 ? (
-            <p className="mt-3 px-2 py-4 text-center text-sm text-muted-foreground">
+            <p className={cn("px-2 py-4 text-center text-sm text-muted-foreground", showTotal && "mt-3")}>
               Every token here is worth less than {formatFiat(smallBelow)}.
             </p>
           ) : (
-            <ul ref={listRef} className="mt-3">
+            <ul ref={listRef} className={cn(showTotal && "mt-3")}>
               {page.map((row) => (
                 <li
                   key={tokenKey(row.token)}
@@ -204,7 +211,7 @@ export function TokenBalances({
               )}
             </div>
           )}
-          {unpriced > 0 && (
+          {showTotal && unpriced > 0 && (
             <p className="mt-2 px-2 text-xs text-muted-foreground">
               The total leaves out {unpriced.toLocaleString("en-US")} {unpriced === 1 ? "token" : "tokens"} without a
               price.
