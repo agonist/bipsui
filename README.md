@@ -6,7 +6,7 @@ side. Built with Tailwind CSS v4 and Motion, distributed as a
 [shadcn registry](https://ui.shadcn.com/docs/registry), so the source lands in your
 project and is yours to change.
 
-Docs and live demos: [bipsui.ifnotempty.workers.dev](https://bipsui.ifnotempty.workers.dev).
+Docs and live demos: [bipsui.dev](https://bipsui.dev).
 
 Two ideas run through every component:
 
@@ -68,7 +68,7 @@ Add the registry to your `components.json` once:
 ```json
 {
   "registries": {
-    "@bipsui": "https://bipsui.ifnotempty.workers.dev/r/{name}.json"
+    "@bipsui": "https://bipsui.dev/r/{name}.json"
   }
 }
 ```

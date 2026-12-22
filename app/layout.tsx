@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   title: { default: `${SITE_NAME}: fintech components for React`, template: `%s · ${SITE_NAME}` },
   description: DESCRIPTION,
   applicationName: SITE_NAME,
+  // Each page's own address at SITE_URL: the site answers on its workers.dev address too.
+  alternates: { canonical: "./" },
   ...socialMetadata("/og.png", `${SITE_NAME}: fintech components for React`),
 }
 
