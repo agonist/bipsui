@@ -161,14 +161,14 @@ export default function TransactionListDemo() {
 
   return (
     <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-3 text-card-foreground shadow-sm">
-      <div className="mb-1 flex items-center justify-between gap-3 px-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-3 px-2">
         <h3 className="text-base font-semibold">Transactions</h3>
         <button
           type="button"
           onClick={simulate}
           disabled={!transactions}
           className={cn(
-            "inline-flex h-8 items-center rounded-full border px-3 text-[13px] font-medium",
+            "inline-flex h-8 items-center rounded-full border px-3 text-[0.8125rem] font-medium",
             "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
           )}

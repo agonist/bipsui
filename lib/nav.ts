@@ -15,6 +15,7 @@ export const NAV: NavSection[] = [
     links: [
       { href: "/", label: "Introduction" },
       { href: "/docs/installation", label: "Installation" },
+      { href: "/docs/customising", label: "Customising" },
       { href: "/components", label: "All components" },
     ],
   },

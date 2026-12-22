@@ -24,7 +24,7 @@ export interface AmountToken extends Token {
 }
 
 export interface AmountInputProps extends Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
+  React.ComponentProps<"input">,
   "value" | "defaultValue" | "onChange" | "type" | "children" | "size"
 > {
   /** The token being entered. Its decimals cap what can be typed. */
@@ -163,7 +163,7 @@ export function AmountInput({
             />
           </div>
         </div>
-        <div className="ml-auto shrink-0">
+        <div className="ms-auto shrink-0">
           {children ?? (
             <span className="inline-flex items-center gap-2 text-base font-semibold">
               <TokenIcon token={token} size={28} />
@@ -175,7 +175,7 @@ export function AmountInput({
         </div>
       </div>
       {/* A long message takes the whole row and the balance moves under it, instead of both squeezing. */}
-      <div className="mt-1.5 flex min-h-5 flex-wrap items-start justify-between gap-x-3 text-[13px] leading-5 text-muted-foreground tabular-nums">
+      <div className="mt-1.5 flex min-h-5 flex-wrap items-start justify-between gap-x-3 text-[0.8125rem] leading-5 text-muted-foreground tabular-nums">
         <span id={messageId} className={cn("min-w-0", problem ? "text-negative" : !warning && "truncate")}>
           {problem ??
             (warning ? (
@@ -184,15 +184,15 @@ export function AmountInput({
                 {warning}
               </span>
             ) : worth !== undefined ? (
-              formatFiat(worth, { compact: worth >= 1e9 })
+              <bdi>{formatFiat(worth, { compact: worth >= 1e9 })}</bdi>
             ) : (
               ""
             ))}
         </span>
         {balance !== undefined && (
-          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          <span className="ms-auto flex shrink-0 items-center gap-1.5">
             <span className={cn(exceeds && "text-negative")}>
-              {balanceLabel} {formatAmount(balance, { maximumFractionDigits: 4, compact: true })}
+              {balanceLabel} <bdi>{formatAmount(balance, { maximumFractionDigits: 4, compact: true })}</bdi>
             </span>
             {max !== undefined && !isZeroAmount(balance) && (
               <button

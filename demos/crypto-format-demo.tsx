@@ -7,7 +7,7 @@ const EXAMPLES: { call: string; result: string }[] = [
   { call: 'formatAmount("1234.5", { locale: "de-DE" })', result: formatAmount("1234.5", { locale: "de-DE" }) },
   { call: 'formatAmount("1250000", { compact: true })', result: formatAmount("1250000", { compact: true }) },
   { call: "formatFiat(0.004)", result: formatFiat(0.004) },
-  { call: 'shortenAddress("0x8a3F…B19d")', result: shortenAddress("0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d") },
+  { call: 'shortenAddress("0x8a3f…B19d")', result: shortenAddress("0x8a3f1e7c29B04D6C5e0A91bf7d24C6E3A5F0B19d") },
 ]
 
 export default function CryptoFormatDemo() {

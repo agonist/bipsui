@@ -247,4 +247,25 @@ describe("SlippageSettings", () => {
     rerender(<SlippageSettings value={7.5} onValueChange={() => {}} autoValue={0.5} />)
     expect(live?.textContent).toBe("You could receive up to 7.5% less than quoted.")
   })
+
+  it("keeps Auto while what it picks isn't known yet", async () => {
+    const { user } = renderControlled({ initial: "auto", autoValue: null })
+    expect(checked()).toEqual(["Auto"])
+    expect(message()).toBe("Auto picks the slippage once the swap has a price.")
+    await user.click(radio("0.5%"))
+    expect(radio("Auto")).toBeDefined()
+  })
+
+  it("can edit a saved value with more decimals than it takes", async () => {
+    const { user } = renderControlled({ initial: 0.1234 })
+    await user.type(customField(), "{Backspace}")
+    expect(customField().value).toBe("0.12")
+  })
+
+  it("can be switched off", async () => {
+    const { user, onValueChange } = renderControlled({ initial: 0.5, disabled: true })
+    await user.click(radio("1%"))
+    await user.type(customField(), "3")
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
 })

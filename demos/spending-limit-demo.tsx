@@ -56,7 +56,7 @@ export default function SpendingLimitDemo() {
         >
           Settle pending
         </DemoButton>
-        <DemoButton onClick={() => setSpent(Math.max(spent - PAYMENT, 0))}>Refund €42.80</DemoButton>
+        <DemoButton onClick={() => setSpent(Math.max(spent - PAYMENT, 0))}>Refund</DemoButton>
       </DemoControls>
     </div>
   )

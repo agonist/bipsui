@@ -84,7 +84,7 @@ export const DEMO_TOKENS: TokenOption[] = [
   },
 ]
 
-export const DEMO_ADDRESS = "0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d"
+export const DEMO_ADDRESS = "0x8a3f1e7c29B04D6C5e0A91bf7d24C6E3A5F0B19d"
 export const DEMO_HASH = "0x5c4e1f0a9b7d3e2c8f6a1b0d9e7c5a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b"
 
 /** Chain ids are the real ones. The testnets have no logo, so the coloured fallback disc stands in. */

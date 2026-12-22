@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import * as React from "react"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { CodeInput, type CodeInputProps } from "./code-input"
 
@@ -39,6 +40,11 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+/** A check or a resend still on its way when the test ends. */
+function neverSettles() {
+  return new Promise<never>(() => {})
+}
+
 // One second at a time, under fake timers: each tick schedules the next once React has rendered it.
 function elapse(seconds: number) {
   for (let second = 0; second < seconds; second++) {
@@ -48,9 +54,40 @@ function elapse(seconds: number) {
   }
 }
 
+/** Until the test ends, the browser answers that the person asked for reduced motion. */
+function preferReducedMotion() {
+  const spy = vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        onchange: null,
+        addEventListener() {},
+        removeEventListener() {},
+        addListener() {},
+        removeListener() {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList
+  )
+  onTestFinished(() => spy.mockRestore())
+}
+
 function resendButton() {
   // Matches the label, not the whole name: jsdom has no CSS, so the hidden "Sending" label counts too.
   return screen.getByRole("button", { name: /resend code/i })
+}
+
+/** An app that holds the code, with a button to clear it. */
+function App({ right }: { right: boolean }) {
+  const [code, setCode] = React.useState("")
+  return (
+    <>
+      <CodeInput value={code} onValueChange={setCode} onComplete={() => right} />
+      <button type="button" onClick={() => setCode("")}>
+        Clear
+      </button>
+    </>
+  )
 }
 
 describe("CodeInput", () => {
@@ -168,6 +205,22 @@ describe("CodeInput", () => {
     expect(announced(container)).toBe("Code accepted")
   })
 
+  it("pulses its spinners instead of turning them under reduced motion", () => {
+    preferReducedMotion()
+    render(<CodeInput onComplete={neverSettles} onResend={neverSettles} resendAfter={0} />)
+
+    fireEvent.click(resendButton())
+    const sending = resendButton().querySelector("svg")
+    expect(sending?.getAttribute("class")).toContain("animate-pulse")
+    expect(sending?.getAttribute("class")).not.toContain("animate-spin")
+
+    fireEvent.change(field(), { target: { value: "424242" } })
+    expect(description(field())).toBe("Checking…")
+    const checking = document.getElementById(field().getAttribute("aria-describedby") ?? "")?.querySelector("svg")
+    expect(checking?.getAttribute("class")).toContain("animate-pulse")
+    expect(checking?.getAttribute("class")).not.toContain("animate-spin")
+  })
+
   it.each([
     ["returns false", () => false],
     ["resolves false", async () => false],
@@ -279,5 +332,89 @@ describe("CodeInput", () => {
       await act(async () => sent.resolve())
       expect(screen.getByText("Resend in 0:05")).toBeTruthy()
     })
+
+    it("says when a new code couldn't be sent, keeps what was typed and offers it again", async () => {
+      const onResend = vi.fn<OnResend>(() => Promise.reject(new Error("offline")))
+      render(<CodeInput defaultValue="424" onResend={onResend} resendAfter={5} />)
+      elapse(5)
+      fireEvent.click(resendButton())
+      await act(async () => {})
+      expect(description(field())).toBe("Couldn't send a new code. Try again.")
+      expect(field().value).toBe("424")
+      expect(resendButton().getAttribute("aria-disabled")).toBeNull()
+    })
+
+    it("keeps a code typed while the new one was on its way", async () => {
+      const sent = deferred<void>()
+      render(<CodeInput defaultValue="424" onResend={() => sent.promise} resendAfter={5} />)
+      elapse(5)
+      fireEvent.click(resendButton())
+      fireEvent.change(field(), { target: { value: "4829" } })
+      await act(async () => sent.resolve())
+      expect(field().value).toBe("4829")
+    })
+
+    it("counts by the clock, so a phone that was locked doesn't add to the wait", () => {
+      render(<CodeInput onResend={vi.fn<OnResend>()} resendAfter={30} />)
+      // Twenty seconds pass without a single timer firing.
+      vi.setSystemTime(Date.now() + 20_000)
+      fireEvent(document, new Event("visibilitychange"))
+      expect(screen.getByText("Resend in 0:10")).toBeTruthy()
+    })
+  })
+
+  it("checks a refused code again when it is pasted again", async () => {
+    const onComplete = vi.fn<OnComplete>(() => false)
+    const user = userEvent.setup()
+    render(<CodeInput onComplete={onComplete} />)
+    await user.click(field())
+    await user.paste("482913")
+    expect(description(field())).toBe(ERROR)
+    await user.paste("482913")
+    expect(onComplete).toHaveBeenCalledTimes(2)
+  })
+
+  it("takes Code accepted away when the app clears the code, and keeps the message for a wrong one", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<App right />)
+    await user.click(field())
+    await user.keyboard("482913")
+    expect(description(field())).toBe("Code accepted")
+    await user.click(screen.getByRole("button", { name: "Clear" }))
+    expect(description(field())).toBe("")
+
+    rerender(<App right={false} />)
+    await user.click(field())
+    await user.keyboard("482913")
+    await user.click(screen.getByRole("button", { name: "Clear" }))
+    expect(description(field())).toBe(ERROR)
+  })
+
+  it("reads the digits of other keyboards", async () => {
+    const onComplete = vi.fn<OnComplete>()
+    const user = userEvent.setup()
+    render(<CodeInput onComplete={onComplete} />)
+    await user.click(field())
+    await user.paste("رمزك هو ٤٨٢٩١٣")
+    expect(onComplete).toHaveBeenCalledWith("482913")
+  })
+
+  it("is a form field like any other: name, required, ref, and back to its start on reset", async () => {
+    const ref = React.createRef<HTMLInputElement>()
+    const user = userEvent.setup()
+    render(
+      <form>
+        <CodeInput ref={ref} name="code" required id="otp" />
+        <button type="reset">Reset</button>
+      </form>
+    )
+    expect(ref.current).toBe(field())
+    expect(field().id).toBe("otp")
+    expect(field().validity.valueMissing).toBe(true)
+    await user.type(field(), "482")
+    // Half a code doesn't submit.
+    expect(field().validity.patternMismatch).toBe(true)
+    await user.click(screen.getByRole("button", { name: "Reset" }))
+    expect(field().value).toBe("")
   })
 })

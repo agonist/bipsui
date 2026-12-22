@@ -5,9 +5,9 @@ import { AnimatePresence, motion, type Variants } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import { formatAmount, formatUnits, parseUnits } from "@/registry/bips/lib/crypto-format"
-import { DRAW, FADE, FADE_OUT, SPIN_DURATION, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { DRAW_INLINE, SPIN_DURATION, labelSwap, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
-import { TokenIcon, type Token } from "@/registry/bips/ui/token-icon"
+import { TokenIcon, tokenKey, type Token } from "@/registry/bips/ui/token-icon"
 
 /** A moment: a Date, an ISO string or a timestamp in milliseconds (on-chain seconds × 1000). */
 export type DateLike = Date | string | number
@@ -30,11 +30,13 @@ export interface VestingTerms {
   claimed?: string
   /** Decimals of the token's base unit. */
   decimals: number
+  /** When vesting starts: a Date, an ISO string or milliseconds. */
   start: DateLike
+  /** When everything has vested. */
   end: DateLike
   /** Nothing unlocks before it; at the cliff, everything accrued since the start unlocks at once. */
   cliff?: DateLike
-  /** Default "linear". */
+  /** Continuously, or in equal steps: every day, week, month or quarter. Default "linear". */
   unlock?: VestingUnlock
 }
 
@@ -46,7 +48,8 @@ export interface VestingNext {
   amount: bigint
   /**
    * `"start"`: linear unlocking begins. `"cliff"`: what accrued so far unlocks at once.
-   * `"unlock"`: the next step. `"end"`: linear unlocking completes.
+   * `"unlock"`: the next step. `"end"`: linear unlocking completes, or, for an end at or
+   * before the start, everything unlocks at once.
    */
   kind: "start" | "cliff" | "unlock" | "end"
   /** Nothing unlocks after this. */
@@ -66,7 +69,7 @@ export interface Vesting {
   next?: VestingNext
 }
 
-export interface VestingScheduleProps {
+export interface VestingScheduleProps extends Omit<React.ComponentProps<"div">, "children"> {
   token: Token
   /** Everything the grant unlocks, as a decimal string. */
   total: string
@@ -86,13 +89,17 @@ export interface VestingScheduleProps {
    */
   onClaim?: () => Promise<void>
   /**
-   * The moment to show, for tests and server rendering. The schedule moves on from it as time
-   * passes. Without it the server renders a placeholder and the browser fills in its own time.
+   * The moment to show. The schedule moves on from it as time passes, not from the real time,
+   * so pass it only for tests or a page rendered per request; on a cached or static page leave
+   * it out. Without it the server renders a placeholder and the browser fills in its own time.
    */
   now?: Date
   /** BCP 47 locale for amounts and dates. Default "en-US". */
   locale?: string
-  /** IANA time zone for dates, such as "Europe/Paris". Default: the viewer's own. */
+  /**
+   * IANA time zone for dates, such as "Europe/Paris". Default: the viewer's own, or UTC when every
+   * date is a day without a time ("2025-01-15"), so it reads as that day everywhere.
+   */
   timeZone?: string
   /** Most decimals shown in amounts, cut rather than rounded. A linear schedule shows all of them while it unlocks. Default 4. */
   fractionDigits?: number
@@ -100,7 +107,6 @@ export interface VestingScheduleProps {
   loading?: boolean
   /** Shown above the claimable amount. Default "Claimable". */
   label?: React.ReactNode
-  className?: string
 }
 
 const ZERO = BigInt(0)
@@ -140,9 +146,10 @@ export function VestingSchedule({
   loading = false,
   label = "Claimable",
   className,
+  ...props
 }: VestingScheduleProps) {
   const viewerZone = useViewerTimeZone()
-  const timeZone = timeZoneProp ?? viewerZone
+  const timeZone = timeZoneProp ?? ([start, end, cliff].every(isDayOrMissing) ? "UTC" : viewerZone)
   const reduceMotion = usePrefersReducedMotion()
   const [time, sync] = useClock(now)
 
@@ -150,7 +157,7 @@ export function VestingSchedule({
   const vesting = time === null ? null : vestingOf(plan, time)
   const linear = plan.period === undefined
   // A linear grant between its cliff and its end: the amounts move every moment.
-  const live = linear && vesting?.next?.kind === "end"
+  const live = linear && plan.end > plan.start && vesting?.next?.kind === "end"
   const digits = Math.max(0, Math.floor(fractionDigits))
   const amount = (units: bigint, options: { live?: boolean; compact?: boolean } = {}) =>
     formatAmount(formatUnits(units, token.decimals), {
@@ -179,37 +186,12 @@ export function VestingSchedule({
     }
   }, [time, wakeAt, sync])
 
-  // ─── Claim ───
-  const [phase, setPhase] = React.useState<ClaimPhase>("idle")
-  const [failed, setFailed] = React.useState(false)
-  // A claim started from the keyboard swaps the label at once; what follows still fades.
-  const [instant, setInstant] = React.useState(false)
-  const [claimedText, setClaimedText] = React.useState("")
-  const resetTimer = React.useRef<number | undefined>(undefined)
-  React.useEffect(() => () => window.clearTimeout(resetTimer.current), [])
-
-  const canClaim = vesting !== null && vesting.claimable > ZERO
-  const busy = phase !== "idle"
-
-  async function claim(fromKeyboard: boolean) {
-    if (!onClaim || busy || !canClaim || !vesting) return
-    window.clearTimeout(resetTimer.current)
-    setClaimedText(`${amount(vesting.claimable, { compact: true })} ${token.symbol}`)
-    setInstant(fromKeyboard)
-    setFailed(false)
-    setPhase("claiming")
-    try {
-      await onClaim()
-    } catch {
-      setInstant(false)
-      setFailed(true)
-      setPhase("idle")
-      return
-    }
-    setInstant(false)
-    setPhase("claimed")
-    resetTimer.current = window.setTimeout(() => setPhase("idle"), 1800)
-  }
+  // The placeholder stops the clock: when it goes, catch up before paint.
+  const wasLoading = React.useRef(loading)
+  React.useLayoutEffect(() => {
+    if (wasLoading.current && !loading) sync()
+    wasLoading.current = loading
+  }, [loading, sync])
 
   // ─── Unlocks, announced as they happen ───
   const upcoming =
@@ -221,17 +203,77 @@ export function VestingSchedule({
   if (upcoming?.at !== watching?.at || upcoming?.kind !== watching?.kind) {
     // Only an unlock this page saw happen: a schedule that moved (new props, a new `now`) says nothing.
     if (watching && time !== null && time >= watching.at && time - watching.at < MAX_WAIT) {
+      // The date keeps two unlocks of the same amount from reading the same, so both are announced.
       setUnlockMessage(
         watching.kind === "end"
           ? "Fully vested"
-          : `${amount(watching.amount, { compact: true })} ${token.symbol} unlocked`
+          : `${amount(watching.amount, { compact: true })} ${token.symbol} unlocked on ${date(watching.at)}`
       )
     }
     setWatching(upcoming)
   }
 
+  // ─── Claim ───
+  const [phase, setPhase] = React.useState<ClaimPhase>("idle")
+  const [failed, setFailed] = React.useState(false)
+  // A claim started from the keyboard swaps the label at once; what follows still fades.
+  const [instant, setInstant] = React.useState(false)
+  const [claimedText, setClaimedText] = React.useState("")
+  const resetTimer = React.useRef<number | undefined>(undefined)
+  // What a claim was for. Another grant in its place drops the claim: neither its progress nor how
+  // it ends belongs to the new one.
+  const grant = [tokenKey(token), toTime(start), toTime(end), total].join("|")
+  const [claimFor, setClaimFor] = React.useState(grant)
+  if (claimFor !== grant) {
+    setClaimFor(grant)
+    setPhase("idle")
+    setFailed(false)
+    setUnlockMessage("")
+  }
+  const shownGrant = React.useRef(grant)
+  React.useLayoutEffect(() => {
+    shownGrant.current = grant
+  }, [grant])
+  // A claim that settles after the schedule has gone neither sets state nor starts a timer.
+  const mounted = React.useRef(false)
+  React.useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      window.clearTimeout(resetTimer.current)
+    }
+  }, [])
+
+  const canClaim = vesting !== null && vesting.claimable > ZERO
+  const busy = phase !== "idle"
+
+  async function claim(fromKeyboard: boolean) {
+    if (!onClaim || busy || !canClaim || !vesting) return
+    window.clearTimeout(resetTimer.current)
+    setClaimedText(`${amount(vesting.claimable, { compact: true })} ${token.symbol}`)
+    setInstant(fromKeyboard)
+    setFailed(false)
+    // An unlock already announced is not announced again once the claim is over.
+    setUnlockMessage("")
+    setPhase("claiming")
+    try {
+      await onClaim()
+    } catch {
+      if (!mounted.current || shownGrant.current !== grant) return
+      setInstant(false)
+      setFailed(true)
+      setPhase("idle")
+      return
+    }
+    if (!mounted.current || shownGrant.current !== grant) return
+    setInstant(false)
+    setPhase("claimed")
+    resetTimer.current = window.setTimeout(() => setPhase("idle"), 1800)
+  }
+
+  const hasCliff = plan.cliff !== undefined && plan.valid
   if (loading || vesting === null || time === null) {
-    return <Placeholder hasCliff={cliff !== undefined} hasButton={Boolean(onClaim)} className={className} />
+    return <Placeholder {...props} hasCliff={hasCliff} hasButton={Boolean(onClaim)} className={className} />
   }
 
   const claimableText = amount(vesting.claimable, { live })
@@ -244,7 +286,8 @@ export function VestingSchedule({
     date,
   })
 
-  const fullyClaimed = vesting.next === undefined && vesting.claimed >= vesting.total
+  const fullyVested = plan.valid && vesting.next === undefined
+  const fullyClaimed = fullyVested && vesting.claimed >= vesting.total
   const buttonLabel =
     phase === "claiming"
       ? "Claiming…"
@@ -259,25 +302,22 @@ export function VestingSchedule({
             ? "All claimed"
             : "Nothing to claim yet"
   const labelKey = phase === "idle" ? `idle-${canClaim}` : phase
+  const swap = labelSwap(reduceMotion)
   const variants: Variants = {
-    exit: (skip: boolean) =>
-      skip
-        ? { opacity: 0, transition: { duration: 0 } }
-        : reduceMotion
-          ? { opacity: 0, transition: FADE_OUT }
-          : { opacity: 0, y: -10, filter: "blur(3px)", transition: FADE_OUT },
+    exit: (skip: boolean) => (skip ? { opacity: 0, transition: { duration: 0 } } : swap.exit),
   }
   const announcement =
     phase === "claiming" ? "Claiming" : phase === "claimed" ? `Claimed ${claimedText}` : unlockMessage
 
   return (
-    <div className={cn("w-full", className)}>
+    <div {...props} className={cn("w-full", className)}>
       <div className="rounded-2xl bg-muted/60 px-4 py-3.5">
         <div className="text-sm text-muted-foreground">{label}</div>
-        <div className="mt-1 flex items-center gap-3">
-          {/* Amounts are never cut: the type shrinks until the digits fit, as in Amount Input. */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {/* Amounts are never cut: the type shrinks until the digits fit, as in Amount Input, and when
+              even that is too wide the token moves under them. 0.45rem is a digit at 0.75rem. */}
           <div
-            className="@container min-w-0 flex-1"
+            className="@container min-w-[min(100%,calc(var(--chars)*0.45rem))] flex-1"
             style={{ "--chars": digitWidths(claimableText) } as React.CSSProperties}
           >
             <div className="h-10 text-[length:clamp(0.75rem,calc(100cqi/var(--chars)*1.6),1.875rem)] leading-10 font-semibold tracking-tight">
@@ -288,14 +328,14 @@ export function VestingSchedule({
               />
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-2 text-base font-semibold">
+          <span className="ms-auto inline-flex shrink-0 items-center gap-2 text-base font-semibold">
             <TokenIcon token={token} size={28} />
             <span title={token.symbol} className="max-w-[5.5rem] truncate">
               {token.symbol}
             </span>
           </span>
         </div>
-        <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[13px] leading-5 text-muted-foreground tabular-nums">
+        <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[0.8125rem] leading-5 text-muted-foreground tabular-nums">
           <span>
             {amount(vesting.vested, { compact: true })} of {amount(vesting.total, { compact: true })} vested
           </span>
@@ -316,6 +356,7 @@ export function VestingSchedule({
           aria-valuemax={100}
           aria-valuenow={progress}
           aria-valuetext={`${progress}% of the way from ${date(plan.start)} to ${date(plan.end)}`}
+          dir="ltr"
           className="relative"
         >
           <Track plan={plan} solid={solid} reached={reached} reduceMotion={reduceMotion} />
@@ -330,28 +371,31 @@ export function VestingSchedule({
             />
           )}
         </div>
-        <div className="mt-2 flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
-          <time dateTime={isoDate(plan.start)}>{date(plan.start)}</time>
-          <time dateTime={isoDate(plan.end)} className="text-right">
+        <div dir="ltr" className="mt-2 flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
+          <time dir="auto" dateTime={isoDate(plan.start)}>
+            {date(plan.start)}
+          </time>
+          <time dir="auto" dateTime={isoDate(plan.end)} className="text-right">
             {date(plan.end)}
           </time>
         </div>
 
         <div className="mt-4 mb-3.5 flex items-start gap-2.5">
-          <ClockIcon done={vesting.next === undefined} />
+          <ClockIcon done={fullyVested} />
           <div className="min-w-0 text-sm leading-5">
             <div className="font-medium tabular-nums">{next.title}</div>
-            <div className="text-[13px] text-muted-foreground tabular-nums">{next.detail}</div>
+            <div className="text-[0.8125rem] text-muted-foreground tabular-nums">{next.detail}</div>
           </div>
         </div>
       </div>
 
       {onClaim && (
         <>
+          {/* Never `disabled`: a disabled button drops focus to the page once a keyboard claim is done.
+              `claim` ignores presses while there is nothing to claim or a claim is running. */}
           <button
             type="button"
-            disabled={!canClaim && !busy}
-            aria-disabled={busy || undefined}
+            aria-disabled={busy || !canClaim || undefined}
             // One name for screen readers, even while the old and new labels crossfade.
             aria-label={buttonLabel}
             title={buttonLabel}
@@ -359,7 +403,8 @@ export function VestingSchedule({
             className={cn(
               // One column that can shrink, so a long label truncates instead of spilling past the edges.
               "grid h-14 w-full touch-manipulation grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none",
-              "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+              "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+              canClaim && !busy && "active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
               phase === "claimed"
                 ? "bg-positive/15 text-positive"
@@ -373,11 +418,11 @@ export function VestingSchedule({
               <motion.span
                 key={labelKey}
                 className="col-start-1 row-start-1 flex max-w-full min-w-0 items-center gap-2"
-                initial={instant ? false : reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, filter: "blur(3px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                initial={instant ? false : swap.initial}
+                animate={swap.animate}
                 exit="exit"
                 variants={variants}
-                transition={FADE}
+                transition={swap.transition}
               >
                 {phase === "claiming" && <Spinner reduceMotion={reduceMotion} />}
                 {phase === "claimed" && <Check reduceMotion={reduceMotion} />}
@@ -385,7 +430,7 @@ export function VestingSchedule({
               </motion.span>
             </AnimatePresence>
           </button>
-          <p role="status" className={cn("px-1 text-[13px] leading-5 text-negative", failed && "mt-2")}>
+          <p role="status" className={cn("px-1 text-[0.8125rem] leading-5 text-negative", failed && "mt-2")}>
             {failed ? "The claim didn't go through." : ""}
           </p>
         </>
@@ -456,7 +501,7 @@ function vestingOf(plan: Plan, time: number): Vesting {
 }
 
 function vestedAt(plan: Plan, time: number): bigint {
-  if (!plan.valid || plan.total === ZERO) return ZERO
+  if (!plan.valid || Number.isNaN(time) || plan.total === ZERO) return ZERO
   if (time < plan.start || (plan.cliff !== undefined && time < plan.cliff)) return ZERO
   if (time >= plan.end) return plan.total
   if (plan.period === undefined) {
@@ -466,19 +511,30 @@ function vestedAt(plan: Plan, time: number): bigint {
 }
 
 function nextUnlock(plan: Plan, time: number, vested: bigint): VestingNext | undefined {
-  if (!plan.valid || time >= plan.end) return undefined
-  if (plan.cliff !== undefined && time < plan.cliff) {
-    const atCliff = vestedAt(plan, plan.cliff)
-    // A cliff before the first step unlocks nothing: the first step is what comes next.
+  if (!plan.valid || Number.isNaN(time) || time >= plan.end) return undefined
+  // An end at or before the start: everything unlocks at once, then.
+  if (plan.end <= plan.start) return { at: plan.end, amount: plan.total, kind: "end", last: true }
+  const cliff = plan.cliff !== undefined && time < plan.cliff ? plan.cliff : undefined
+  if (cliff !== undefined) {
+    const atCliff = vestedAt(plan, cliff)
+    // A stepped cliff that unlocks nothing gives way to the first step that does.
     if (atCliff > ZERO || plan.period === undefined) {
-      return { at: plan.cliff, amount: atCliff, kind: "cliff", last: plan.cliff >= plan.end }
+      return { at: cliff, amount: atCliff, kind: "cliff", last: cliff >= plan.end }
     }
   }
   if (plan.period === undefined) {
     if (time < plan.start) return { at: plan.start, amount: ZERO, kind: "start", last: false }
     return { at: plan.end, amount: plan.total - vested, kind: "end", last: true }
   }
-  const step = stepsDone(plan, time) + 1
+  // The next step that adds at least one base unit, after the cliff if it is still to come:
+  // a grant too small to split evenly skips the steps whose share rounds down to nothing.
+  const from = cliff ?? time
+  const unlocked = vestedAt(plan, from)
+  // The first step k where total × k / steps comes to one more base unit than has unlocked.
+  const steps = BigInt(plan.steps)
+  const nextUnit =
+    plan.total === ZERO ? plan.steps : Number(((unlocked + BigInt(1)) * steps + plan.total - BigInt(1)) / plan.total)
+  const step = Math.min(Math.max(stepsDone(plan, from) + 1, nextUnit), plan.steps)
   const at = stepTime(plan, step)
   return { at, amount: vestedAt(plan, at) - vested, kind: "unlock", last: step >= plan.steps }
 }
@@ -538,7 +594,8 @@ function unlockedUntil(plan: Plan, time: number) {
   if (time >= plan.end) return plan.end
   if (time < plan.start || (plan.cliff !== undefined && time < plan.cliff)) return plan.start
   if (plan.period === undefined) return time
-  return Math.max(stepTime(plan, stepsDone(plan, time)), plan.cliff ?? plan.start)
+  // Up to the last step done: a cliff between two steps unlocks only the steps before it.
+  return stepTime(plan, stepsDone(plan, time))
 }
 
 /** Where a moment sits on the bar, from 0 (start) to 1 (end). */
@@ -553,9 +610,18 @@ function ratePerDay(plan: Plan) {
   return (plan.total * BigInt(DAY)) / BigInt(plan.end - plan.start)
 }
 
+// The furthest a JavaScript date reaches either side of 1970. Past it, dates can't be shown.
+const MAX_TIME = 8.64e15
+
+/** Milliseconds, or NaN for a moment that can't be read or shown. */
 function toTime(value: DateLike) {
   const time = value instanceof Date ? value.getTime() : typeof value === "number" ? value : new Date(value).getTime()
-  return Math.floor(time)
+  return Math.abs(time) <= MAX_TIME ? Math.floor(time) : Number.NaN
+}
+
+/** "2025-01-15": a day, with no time or time zone. JavaScript reads it as midnight in UTC. */
+function isDayOrMissing(value: DateLike | undefined) {
+  return value === undefined || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim()))
 }
 
 function atLeastZero(value: bigint) {
@@ -572,8 +638,9 @@ function nextChange(plan: Plan, vesting: Vesting, time: number, digits: number, 
   const next = vesting.next
   if (!next) return undefined
   let at = next.at
-  if (next.kind !== "end") at = Math.min(at, countdownChange(time, next.at))
-  if (next.kind === "end" && plan.total > ZERO) {
+  const spread = next.kind === "end" && plan.end > plan.start
+  if (!spread) at = Math.min(at, countdownChange(time, next.at))
+  if (spread && plan.total > ZERO) {
     // The claimable amount shows `digits` decimals: wake when it reaches the next one.
     const unit = digits >= decimals ? BigInt(1) : BigInt(10) ** BigInt(decimals - digits)
     const target = plan.claimed + (vesting.claimable / unit + BigInt(1)) * unit
@@ -696,6 +763,8 @@ function describeNext(
   time: number,
   format: { amount: (units: bigint) => string; rate: () => string; date: (at: number) => string }
 ) {
+  if (!plan.valid) return { title: "Schedule unavailable", detail: "Its start or end date isn't a valid date" }
+  if (plan.total === ZERO) return { title: "Nothing to unlock", detail: `This grant holds ${format.amount(ZERO)}` }
   const next = vesting.next
   if (!next) {
     return { title: "Fully vested", detail: `All ${format.amount(plan.total)} unlocked on ${format.date(plan.end)}` }
@@ -707,6 +776,10 @@ function describeNext(
     case "cliff":
       return { title: `Cliff in ${until}`, detail: `${format.amount(next.amount)} unlocks on ${format.date(next.at)}` }
     case "end":
+      // An end at or before the start unlocks everything at once.
+      if (plan.end <= plan.start) {
+        return { title: `Unlocks in ${until}`, detail: `${format.amount(next.amount)} on ${format.date(next.at)}` }
+      }
       return { title: `Fully vested on ${format.date(next.at)}`, detail: `Unlocking ${format.rate()} a day` }
     default: {
       const which =
@@ -805,7 +878,8 @@ function Segment({
   const local = (at: number) => (span <= 0 ? (at >= to ? 1 : 0) : Math.min(Math.max((at - from) / span, 0), 1))
   const fill = cn(
     "absolute inset-0 origin-left",
-    !reduceMotion && "transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]"
+    // BAR from motion-presets, typed out: Tailwind only sees whole class names.
+    !reduceMotion && "transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)]"
   )
   return (
     <div className="relative min-w-px overflow-hidden bg-muted" style={{ flex: `${round(span)} 1 0%` }}>
@@ -819,8 +893,9 @@ function Segment({
 function CliffLabel({ at, passed, children }: { at: number; passed: boolean; children: React.ReactNode }) {
   const percent = round(at * 100)
   return (
-    <div className="relative mb-2 h-4 text-xs leading-4 tabular-nums">
+    <div dir="ltr" className="relative mb-2 h-4 text-xs leading-4 tabular-nums">
       <span
+        dir="auto"
         className={cn("absolute whitespace-nowrap", passed ? "text-muted-foreground" : "font-medium text-foreground")}
         style={{ left: `${percent}%`, transform: `translateX(-${percent}%)` }}
       >
@@ -835,13 +910,10 @@ function Placeholder({
   hasCliff,
   hasButton,
   className,
-}: {
-  hasCliff: boolean
-  hasButton: boolean
-  className?: string
-}) {
+  ...props
+}: Omit<React.ComponentProps<"div">, "children"> & { hasCliff: boolean; hasButton: boolean }) {
   return (
-    <div aria-busy className={cn("w-full", className)}>
+    <div {...props} aria-busy className={cn("w-full", className)}>
       <span className="sr-only">Loading vesting schedule</span>
       <div aria-hidden>
         <div className="rounded-2xl bg-muted/60 px-4 py-3.5">
@@ -858,7 +930,8 @@ function Placeholder({
         </div>
         <div className="px-4 pt-4">
           {hasCliff && (
-            <div className="mb-2 flex h-4 items-center">
+            // On the left in every language, like the cliff's label.
+            <div dir="ltr" className="mb-2 flex h-4 items-center">
               <Bar className="ml-[20%] h-3 w-24" />
             </div>
           )}
@@ -887,7 +960,7 @@ function Placeholder({
 
 /** A placeholder bar. It pulses only for people who haven't asked for less motion. */
 function Bar({ className }: { className?: string }) {
-  return <div className={cn("rounded-md bg-muted motion-safe:animate-pulse", className)} />
+  return <div className={cn("rounded-md bg-foreground/[0.07] motion-safe:animate-pulse", className)} />
 }
 
 function ClockIcon({ done }: { done: boolean }) {
@@ -924,7 +997,7 @@ function Check({ reduceMotion }: { reduceMotion: boolean }) {
         d="M5 12.5l4.5 4.5L19 7.5"
         initial={reduceMotion ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={DRAW}
+        transition={DRAW_INLINE}
       />
     </svg>
   )

@@ -4,20 +4,25 @@ import { HeroShowcase } from "@/components/site/hero-showcase"
 import { InstallCommand } from "@/components/site/install-command"
 import { GrowingBalance } from "@/components/site/principle-visuals"
 import { DOCS } from "@/content/docs"
+import AddressInputDemo from "@/demos/address-input-demo"
 import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import AmountInputDemo from "@/demos/amount-input-demo"
 import ApproveButtonDemo from "@/demos/approve-button-demo"
 import CardBrandIconDemo from "@/demos/card-brand-icon-demo"
 import CardInputDemo from "@/demos/card-input-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
+import CurrencyConverterDemo from "@/demos/currency-converter-demo"
+import CurrencySelectDemo from "@/demos/currency-select-demo"
 import GasSelectorDemo from "@/demos/gas-selector-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
 import IbanInputDemo from "@/demos/iban-input-demo"
 import LeverageSliderDemo from "@/demos/leverage-slider-demo"
 import MiniChartDemo from "@/demos/mini-chart-demo"
+import MoneyInputDemo from "@/demos/money-input-demo"
 import NetworkSelectDemo from "@/demos/network-select-demo"
 import OrderBookDemo from "@/demos/order-book-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
+import PaymentMethodSelectDemo from "@/demos/payment-method-select-demo"
 import ReceiveCardDemo from "@/demos/receive-card-demo"
 import RollingNumberDemo from "@/demos/rolling-number-demo"
 import SlippageSettingsDemo from "@/demos/slippage-settings-demo"
@@ -141,7 +146,7 @@ export default function Home() {
             <Tile slug="rolling-number">
               <RollingNumberDemo />
             </Tile>
-            <Tile slug="network-select" fit>
+            <Tile slug="network-select">
               <NetworkSelectDemo />
             </Tile>
           </div>
@@ -151,17 +156,22 @@ export default function Home() {
           <Tile slug="order-book">
             <OrderBookDemo />
           </Tile>
-          <Tile slug="wallet-address">
-            <WalletAddressDemo />
+          <Tile slug="address-input">
+            <AddressInputDemo />
           </Tile>
+          <div className="grid gap-4">
+            <Tile slug="wallet-address">
+              <WalletAddressDemo />
+            </Tile>
+            <Tile slug="token-select">
+              <TokenSelectDemo />
+            </Tile>
+          </div>
           <Tile slug="slippage-settings">
             <SlippageSettingsDemo />
           </Tile>
           <Tile slug="token-icon">
             <TokenIconDemo />
-          </Tile>
-          <Tile slug="token-select" fit>
-            <TokenSelectDemo />
           </Tile>
         </div>
       </section>
@@ -170,7 +180,7 @@ export default function Home() {
         <SectionHeading
           id="payments-heading"
           eyebrow={`Payments · ${groupCount("Payments")} components`}
-          title="Cards, bank transfers and the statement after."
+          title="Cards, transfers and the statement after."
           href="/components#payments"
           linkLabel="All payments"
         />
@@ -180,6 +190,12 @@ export default function Home() {
           </Tile>
           <Tile slug="card-input">
             <CardInputDemo />
+          </Tile>
+          <Tile slug="currency-converter">
+            <CurrencyConverterDemo />
+          </Tile>
+          <Tile slug="payment-method-select">
+            <PaymentMethodSelectDemo />
           </Tile>
           <Tile slug="transaction-list">
             <TransactionListDemo />
@@ -192,8 +208,14 @@ export default function Home() {
               <CodeInputDemo />
             </Tile>
           </div>
+          <Tile slug="money-input">
+            <MoneyInputDemo />
+          </Tile>
           <Tile slug="spending-limit">
             <SpendingLimitDemo />
+          </Tile>
+          <Tile slug="currency-select">
+            <CurrencySelectDemo />
           </Tile>
           <Tile slug="card-brand-icon">
             <CardBrandIconDemo />
@@ -231,7 +253,6 @@ export default function Home() {
                 <FileRow depth={0} folder name="components/ui" />
                 <FileRow depth={1} name="swap-widget.tsx" highlight />
                 <FileRow depth={1} name="token-select.tsx" />
-                <FileRow depth={1} name="rolling-number.tsx" />
                 <FileRow depth={0} folder name="lib" />
                 <FileRow depth={1} name="crypto-format.ts" />
               </div>
@@ -296,24 +317,11 @@ function SectionHeading({
   )
 }
 
-/**
- * A live demo on the dotted canvas, with the component's name and a link to its docs.
- * `fit` drops the room a demo keeps free for its popover: here the popover may cover the next tile.
- */
-function Tile({
-  slug,
-  fit = false,
-  className,
-  children,
-}: {
-  slug: string
-  fit?: boolean
-  className?: string
-  children: React.ReactNode
-}) {
+/** A live demo on the dotted canvas, with the component's name and a link to its docs. */
+function Tile({ slug, children }: { slug: string; children: React.ReactNode }) {
   const title = getItem(slug)?.title ?? slug
   return (
-    <article className={cn("preview-canvas relative flex flex-col rounded-3xl border bg-card/60", className)}>
+    <article className="preview-canvas relative flex flex-col rounded-3xl border bg-card/60">
       <div className="flex items-center justify-between px-5 pt-4">
         <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
         <Link
@@ -324,9 +332,7 @@ function Tile({
           Docs →
         </Link>
       </div>
-      <div className={cn("flex flex-1 items-center justify-center px-4 py-8 sm:px-8", fit && "*:min-h-0 *:pt-0")}>
-        {children}
-      </div>
+      <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8">{children}</div>
     </article>
   )
 }

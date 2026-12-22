@@ -17,7 +17,7 @@ import { CardBrandIcon } from "@/registry/bips/ui/card-brand-icon"
 
 type CopyField = "number" | "expiry" | "cvc"
 
-export interface PaymentCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children" | "onCopy"> {
+export interface PaymentCardProps extends Omit<React.ComponentProps<"div">, "children" | "onCopy"> {
   /** The full card number when you have it, or just its last four digits. */
   number: string
   /** The network. Default: worked out from the number, which needs more than the last four digits. */
@@ -84,12 +84,14 @@ export function PaymentCard({
   tilt = true,
   onCopy,
   className,
-  style,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: PaymentCardProps) {
   const reduceMotion = usePrefersReducedMotion()
   const digits = cardDigits(number)
-  const brand = brandProp ?? detectCardBrand(digits)
+  // The last four digits say nothing about the network: "4242" would pass for a Visa.
+  const brand = brandProp ?? (digits.length > 4 ? detectCardBrand(digits) : undefined)
   const last4 = digits.slice(-4)
   // Only a full number can be shown; with just the last four the rest shimmer until it arrives.
   const loading = revealed && digits.length <= 4
@@ -130,6 +132,7 @@ export function PaymentCard({
   const tilting = tilt && !reduceMotion
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    onPointerMove?.(event)
     if (!tilting || event.pointerType !== "mouse") return
     const box = event.currentTarget.getBoundingClientRect()
     pointerX.set((event.clientX - box.left) / box.width - 0.5)
@@ -137,7 +140,8 @@ export function PaymentCard({
     hover.set(1)
   }
 
-  function handlePointerLeave() {
+  function handlePointerLeave(event: React.PointerEvent<HTMLDivElement>) {
+    onPointerLeave?.(event)
     pointerX.set(0)
     pointerY.set(0)
     hover.set(0)
@@ -153,12 +157,13 @@ export function PaymentCard({
       role="group"
       aria-label={`${label ? `${label} ` : ""}${brandName} ending in ${last4}${frozen ? ", frozen" : ""}`}
       className={cn("@container w-full [perspective:900px]", className)}
-      style={style}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       {...props}
     >
+      {/* A real card is the same in every language, so its layout doesn't turn around. */}
       <motion.div
+        dir="ltr"
         style={tilting ? { rotateX, rotateY } : undefined}
         className={cn(
           "relative isolate aspect-[85.6/53.98] w-full overflow-hidden rounded-[4.6cqw] select-none",
@@ -326,7 +331,7 @@ export function PaymentCard({
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.3, ease: EASE_OUT } }}
-              exit={{ opacity: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+              exit={{ opacity: 0, transition: FADE }}
               className="absolute inset-0 grid place-items-center bg-white/14 backdrop-blur-[5px]"
             >
               <span className="flex items-center gap-[1.8cqw] rounded-full bg-black/25 px-[3.5cqw] py-[1.6cqw] text-[3.6cqw] font-medium text-white">
@@ -342,9 +347,21 @@ export function PaymentCard({
           {copied && (
             <motion.div
               key={`${copied.field}-${copied.failed}`}
-              initial={copied.instant ? false : reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, transition: FADE_OUT }}
+              // A second copy swaps the pill through a blur, so the old and new read as one pill changing.
+              initial={
+                copied.instant
+                  ? false
+                  : reduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: -6, scale: 0.97, filter: "blur(2px)" }
+              }
+              // The filter is dropped once in: any filter on this box stops the pill's backdrop blur.
+              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+              exit={
+                reduceMotion
+                  ? { opacity: 0, transition: FADE_OUT }
+                  : { opacity: 0, scale: 0.97, filter: "blur(2px)", transition: FADE_OUT }
+              }
               transition={FADE}
               className="pointer-events-none absolute inset-x-0 top-[5cqw] flex justify-center"
             >
@@ -441,9 +458,7 @@ function Secret({
       filter: "blur(0px)",
       y: "0%",
       transition:
-        shown && !reduceMotion
-          ? { duration: 0.22, ease: EASE_OUT, delay: REVEAL_DELAYS[Math.min(order, REVEAL_DELAYS.length - 1)] }
-          : FADE,
+        shown && !reduceMotion ? { ...FADE, delay: REVEAL_DELAYS[Math.min(order, REVEAL_DELAYS.length - 1)] } : FADE,
     },
     // Picked when the old text leaves, from AnimatePresence's `custom`: its own props are a render behind.
     gone: (skip: boolean) =>

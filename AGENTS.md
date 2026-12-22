@@ -40,7 +40,20 @@ the site deploys.
   test there for any new formatting rule.
 - Colour comes from shadcn tokens (`bg-card`, `text-muted-foreground`…) plus
   `positive`, `negative` and `warning` from the `theme` item. No raw colours
-  except token brand colours passed in as data.
+  except token brand colours passed in as data, and a QR code's plate, which
+  stays dark on white in both themes so scanners can read it.
+- Text sizes are in rem (`text-[0.8125rem]`, never `text-[13px]`), so they follow
+  the reader's own text size. Icons and logos beside text stay in pixels, which
+  leaves the room to the words, and rows wrap rather than cut a number.
+- Components must also work right to left: logical classes (`ps-`, `me-`,
+  `start-`, `text-end`), and `<bdi>` around anything with a sign or a "<", such
+  as an amount, a change or a shortened hash. Card numbers, sliders and bars stay
+  left to right with `dir="ltr"`, and use `left-` inside.
+- Popovers place themselves with `placePopover` from `motion-presets`, so they
+  open where there is room and grow from the button that opened them.
+- A field that formats what is typed (card, IBAN, money, address) sends its clean
+  value from a hidden input under `name`, and clears with its form through
+  `useFormReset`.
 - Motion: animate transform and opacity, use springs for things people can
   interrupt, skip animation for keyboard-triggered changes, and honour reduced
   motion with `usePrefersReducedMotion()` from `motion-presets` (Motion's own
@@ -65,8 +78,14 @@ the site deploys.
   with a demo of about the same height, or stack two short tiles beside a tall
   one. Live demos sit on the dotted `preview-canvas` (`app/globals.css`).
 - Demos open in a state worth looking at: an amount already typed, a quote already
-  priced. Token and network logos for demos live in `public/logos`; a token with no
-  logo there shows the fallback disc, which the Token Icon demo keeps on purpose.
+  priced. Token and network logos and currency flags for demos live in `public/logos`;
+  a token with no logo there shows the fallback disc, which the Token Icon demo keeps
+  on purpose.
+- The props tables in `content/docs.ts` are written by hand. `content/docs.test.ts`
+  compares them with the types in the code, so a prop added, removed or renamed
+  fails `pnpm test` until its row is. Nothing checks a type, default or
+  description: update those by hand. It also checks that each registry item lists
+  exactly the items and packages its files import.
 - A docs page's Examples section shows states and options its main demo doesn't
   (loading, empty, errors, a prop the demo leaves alone). Each example is its own
   file in `demos/examples`, listed in `demos/examples/index.ts`, because its Code
@@ -79,8 +98,9 @@ the site deploys.
 Run `pnpm test`, `pnpm lint` (oxlint), `pnpm format:check` (oxfmt; `pnpm format`
 fixes it), `pnpm typecheck` and `pnpm build`. When a component changes, look at
 it on `/dev/worst-case` (dev server only) with the "Worst case" data at the
-320px width: long symbols, whale balances, rollup gas, broken logos. Add any new
-realistic worst case to `demos/worst-case.ts`.
+320px width: long symbols, whale balances, rollup gas, broken logos. Look once
+more with the browser's text size at 200%, and with `dir="rtl"` on the page. Add
+any new realistic worst case to `demos/worst-case.ts`.
 
 When a registry item changes, also install it into a fresh shadcn app from the local
 registry (`registries: { "@bipsui": "http://localhost:<port>/r/{name}.json" }`

@@ -6,6 +6,7 @@ import { flushSync } from "react-dom"
 import { cn } from "@/lib/utils"
 import {
   checkIban,
+  findIban,
   formatIban,
   IBAN_LENGTHS,
   isIbanPrefix,
@@ -13,6 +14,7 @@ import {
   reformatInput,
   type IbanStatus,
 } from "@/registry/bips/lib/payment-format"
+import { useFormReset } from "@/registry/bips/lib/use-form-reset"
 
 export interface IbanDetails {
   /** The IBAN without spaces, uppercased: "DE89370400440532013000". */
@@ -21,13 +23,14 @@ export interface IbanDetails {
   country?: string
   /** The country's name in the field's locale. */
   countryName?: string
+  /** Where the IBAN stands: "incomplete" while it is typed, "complete" once it checks out. */
   status: IbanStatus
   /** Right length for its country, check digits match, and a country you accept. */
   valid: boolean
 }
 
 export interface IbanInputProps extends Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
+  React.ComponentProps<"input">,
   "value" | "defaultValue" | "onChange" | "type" | "size"
 > {
   /** The IBAN, with or without spaces. Pass it with `onValueChange` to control the field. */
@@ -44,6 +47,8 @@ export interface IbanInputProps extends Omit<
   locale?: string
   /** A problem your app found, such as "This account can't receive payments." */
   error?: string
+  /** Submits the IBAN with a form under this name, without the spaces the field shows. */
+  name?: string
 }
 
 // The longest IBAN anywhere. Typing stops at the country's own length; a paste may run longer, and is told so.
@@ -61,8 +66,11 @@ export function IbanInput({
   countries,
   locale = "en-US",
   error,
+  name,
+  form,
   className,
   id,
+  ref,
   disabled,
   onBlur,
   onFocus,
@@ -75,6 +83,8 @@ export function IbanInput({
   const [ownValue, setOwnValue] = React.useState(() => normalizeIban(defaultValue))
   const iban = normalizeIban(value ?? ownValue).slice(0, MAX_LENGTH)
   const shown = formatIban(iban)
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  React.useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
   const [focused, setFocused] = React.useState(false)
   const [left, setLeft] = React.useState(false)
 
@@ -86,6 +96,11 @@ export function IbanInput({
     if (value === undefined) setOwnValue(next)
     onValueChange?.(next, describe(next, countries, locale))
   }
+
+  useFormReset(inputRef, () => {
+    setLeft(false)
+    update(normalizeIban(defaultValue))
+  })
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -125,15 +140,25 @@ export function IbanInput({
   function handlePaste(event: React.ClipboardEvent<HTMLInputElement>) {
     props.onPaste?.(event)
     if (event.defaultPrevented) return
-    // Copied from a bank statement: "IBAN: FR76 3000 6000…", in any case and spacing.
-    const pasted = normalizeIban(event.clipboardData.getData("text").replace(/^\s*iban\s*:?/i, ""))
+    const input = event.currentTarget
+    const text = event.clipboardData.getData("text")
+    // A whole IBAN takes the field over, even from inside a line of an invoice.
+    const found = findIban(text)
+    if (found) {
+      event.preventDefault()
+      flushSync(() => update(found))
+      input.setSelectionRange(input.value.length, input.value.length)
+      return
+    }
+    // Part of one, or one with a mistake in it: "IBAN: FR76 3000 6000…", in any case and spacing.
+    const pasted = normalizeIban(text.replace(/^\s*iban\s*:?/i, ""))
     if (pasted === "") return
     event.preventDefault()
-    const input = event.currentTarget
     const start = cleanIndex(shown, input.selectionStart ?? shown.length)
     const end = cleanIndex(shown, input.selectionEnd ?? shown.length)
+    // Taken even when it can't be an IBAN: the message then says what is wrong with it, where a
+    // paste that does nothing would leave people guessing.
     const next = (iban.slice(0, start) + pasted + iban.slice(end)).slice(0, MAX_LENGTH)
-    if (!isIbanPrefix(next)) return
     flushSync(() => update(next))
     const caret = formatIban(next.slice(0, start + pasted.length)).length
     input.setSelectionRange(caret, caret)
@@ -154,7 +179,8 @@ export function IbanInput({
       </label>
       {/* An IBAN is compared character by character, so it is never cut off: the type shrinks until a
           full IBAN from the country typed fits, down to 13px. */}
-      <div className="@container mt-1" style={{ "--chars": fullLength(iban) } as React.CSSProperties}>
+      {name && <input type="hidden" name={name} form={form} value={iban} disabled={disabled} />}
+      <div dir="ltr" className="@container mt-1" style={{ "--chars": fullLength(iban) } as React.CSSProperties}>
         <input
           id={inputId}
           data-iban-input=""
@@ -167,6 +193,8 @@ export function IbanInput({
           aria-describedby={describedBy ? `${messageId} ${describedBy}` : messageId}
           disabled={disabled}
           {...props}
+          ref={inputRef}
+          form={form}
           value={shown}
           onChange={handleChange}
           onPaste={handlePaste}
@@ -181,7 +209,7 @@ export function IbanInput({
           }}
           className={cn(
             "h-9 w-full min-w-0 bg-transparent font-mono tracking-tight outline-none",
-            "text-[length:clamp(13px,calc(100cqi/var(--chars)*1.7),16px)] pointer-fine:text-[length:clamp(13px,calc(100cqi/var(--chars)*1.7),15px)]",
+            "text-[length:clamp(13px,calc(100cqi/var(--chars)*1.7),1rem)] pointer-fine:text-[length:clamp(13px,calc(100cqi/var(--chars)*1.7),0.9375rem)]",
             "placeholder:text-muted-foreground/50 disabled:cursor-not-allowed"
           )}
         />
@@ -189,7 +217,7 @@ export function IbanInput({
       <p
         id={messageId}
         className={cn(
-          "mt-0.5 min-h-5 text-[13px] leading-5 tabular-nums",
+          "mt-0.5 min-h-5 text-[0.8125rem] leading-5 tabular-nums",
           problem ? "text-negative" : "text-muted-foreground"
         )}
       >

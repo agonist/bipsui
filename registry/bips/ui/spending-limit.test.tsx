@@ -112,6 +112,20 @@ describe("SpendingLimit wording", () => {
     expect(headline(container)).toBe("€4.99 over your limit of €0.00")
   })
 
+  it("draws the bar where the status says when money comes back", () => {
+    // A refund on a zero limit: something is left, so the bar is empty, not full.
+    const refund = renderLimit({ spent: "-5", pending: undefined, limit: "0" })
+    expect(status(refund.container)).toBe("within")
+    expect(bar(refund.container).solid).toBe("scaleX(0)")
+    expect(meter().getAttribute("aria-valuenow")).toBe("0")
+    refund.unmount()
+
+    // A pending refund comes off the solid part: €10.00 left, so the bar stops short.
+    const { container } = renderLimit({ spent: "1500", pending: "-10" })
+    expect(status(container)).toBe("warning")
+    expect(bar(container).solid).not.toBe("none")
+  })
+
   it("shows the whole limit left when nothing is spent", () => {
     const { container } = renderLimit({ spent: "0", pending: undefined })
     expect(headline(container)).toBe("€1,500.00 left of €1,500.00")
@@ -172,6 +186,12 @@ describe("SpendingLimit status", () => {
     expect(status(container)).toBe("warning")
   })
 
+  it("compares amounts beyond a float's precision exactly", () => {
+    // As floats these are equal to 80%; exactly, they are a cent short of it.
+    const { container } = renderLimit({ spent: "7999999999999999.99", pending: undefined, limit: "10000000000000000" })
+    expect(status(container)).toBe("within")
+  })
+
   it("takes its own threshold", () => {
     const below = renderLimit({ spent: "749.99", pending: undefined, warnAt: 0.5 })
     expect(status(below.container)).toBe("within")
@@ -227,9 +247,32 @@ describe("SpendingLimit reset", () => {
     expect(reset({ resetsAt: "2027-12-31T23:00:00Z", locale: "en-GB" })).toBe("Resets on 1 January 2028")
   })
 
+  it("reads a day without a time as that day in every time zone, over once it begins", () => {
+    const west = { resetsAt: "2027-01-01", timeZone: "America/Los_Angeles" }
+    expect(reset({ ...west, now: NOW })).toBe("Resets on January 1")
+    // 11 PM on 31 December in Los Angeles.
+    expect(reset({ ...west, now: new Date("2027-01-01T07:00:00Z") })).toBe("Resets tomorrow")
+    expect(reset({ ...west, now: new Date("2027-01-01T09:00:00Z") })).toBeUndefined()
+  })
+
   it("counts the days in the time zone given", () => {
     // Midnight in Paris is 6 PM on 31 December in New York.
     expect(reset({ timeZone: "America/New_York" })).toBe("Resets in 13 days")
+  })
+
+  it("words the reset in English, as the sentence around it is", () => {
+    expect(reset({ locale: "fr-FR", now: new Date("2026-12-28T10:00:00Z") })).toBe("Resets in 4 days")
+    expect(reset({ locale: "fr-FR" })).toBe("Resets on 1 January")
+  })
+
+  it("doesn't tick without a reset to word", () => {
+    const spy = vi.spyOn(window, "setInterval")
+    try {
+      render(<SpendingLimit spent="10" limit="100" currency="EUR" />)
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it("leaves the reset out once it has passed, or when the date is unreadable", () => {
@@ -242,6 +285,12 @@ describe("SpendingLimit reset", () => {
       <SpendingLimit spent="10" limit="100" currency="EUR" resetsAt={NEW_YEAR} timeZone={ZONE} locale="en-GB" />
     )
     expect(html).toContain("Resets on 1 January 2027")
+  })
+
+  it("keeps the reset's place unseen on the server when the viewer's zone decides the day", () => {
+    // In UTC this is 31 December; in Paris, 1 January.
+    const html = renderToString(<SpendingLimit spent="10" limit="100" currency="EUR" resetsAt={NEW_YEAR} />)
+    expect(html).toMatch(/<span aria-hidden="true" class="[^"]*invisible[^"]*">Resets on/)
   })
 })
 
@@ -280,15 +329,21 @@ describe("SpendingLimit accessibility", () => {
     expect(announced(container)).toBe("")
 
     rerender(<Limit spent="1250" pending={undefined} />)
-    expect(announced(container)).toBe("Close to your limit: €250.00 left")
+    expect(announced(container)).toBe("Close to your limit")
+    // Still true after another payment: the words name the state, the meter has the amounts.
     rerender(<Limit spent="1290" pending={undefined} />)
-    expect(announced(container)).toBe("Close to your limit: €250.00 left")
+    expect(announced(container)).toBe("Close to your limit")
 
     rerender(<Limit spent="1290" pending="222.40" />)
-    expect(announced(container)).toBe("€12.40 over your limit")
+    expect(announced(container)).toBe("Over your limit")
 
     rerender(<Limit spent="1290" pending="222.40" limit="2000" />)
-    expect(announced(container)).toBe("€487.60 left of €2,000.00")
+    expect(announced(container)).toBe("Within your limit")
+  })
+
+  it("reads 100 only once the limit is reached", () => {
+    renderLimit({ spent: "1494", pending: undefined })
+    expect(meter().getAttribute("aria-valuenow")).toBe("99")
   })
 
   it("adds an Edit button named for the limit it changes", () => {

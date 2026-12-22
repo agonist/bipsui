@@ -13,18 +13,19 @@ export interface HealthFactorThresholds {
   safe: number
 }
 
-export interface HealthFactorProps {
+export interface HealthFactorProps extends Omit<React.ComponentProps<"div">, "children"> {
   /**
-   * The health factor now: collateral × liquidation threshold ÷ debt. `Infinity` when
-   * nothing is borrowed. A negative value or Aave's largest-uint sentinel reads the same.
+   * The health factor now: collateral × liquidation threshold ÷ debt. `Infinity` when nothing is
+   * borrowed; -1 and Aave's largest-uint sentinel read the same. `NaN`, or any other negative
+   * value, shows a dash: not known.
    */
   value: number
   /** The health factor after the action being entered, shown as now → after. */
   next?: number
   /** Defaults to Aave's: under 1.1 is high risk, 3 and up is low risk. */
   thresholds?: HealthFactorThresholds
+  /** Text above the number. Default "Health factor". */
   label?: React.ReactNode
-  className?: string
 }
 
 type Tone = "unknown" | "liquidatable" | "danger" | "caution" | "safe"
@@ -67,6 +68,7 @@ export function HealthFactor({
   thresholds = DEFAULT_THRESHOLDS,
   label = "Health factor",
   className,
+  ...props
 }: HealthFactorProps) {
   const labelId = `health-factor-${React.useId().replace(/[^\w-]/g, "")}`
   const value = normalize(rawValue)
@@ -95,12 +97,12 @@ export function HealthFactor({
   const known = !Number.isNaN(value)
 
   return (
-    <div className={cn("w-full", className)}>
+    <div {...props} className={cn("w-full", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span id={labelId} className="text-sm text-muted-foreground">
           {label}
         </span>
-        <span className="ml-auto flex items-baseline gap-1.5 text-lg font-semibold tabular-nums">
+        <span className="ms-auto flex items-baseline gap-1.5 text-lg font-semibold tabular-nums">
           {preview ? (
             <>
               <Reading value={value} className="text-base font-medium text-muted-foreground" />
@@ -125,11 +127,13 @@ export function HealthFactor({
             : undefined
         }
         aria-hidden={known ? undefined : true}
+        dir="ltr"
         className="mt-2 flex gap-0.5"
       >
-        {zones.map(([start, end]) => (
+        {zones.map(([start, end], index) => (
           <Zone
-            key={start}
+            // By place: two zones can start at the same point when the thresholds meet.
+            key={index}
             start={start}
             end={end}
             solid={solid}
@@ -138,14 +142,13 @@ export function HealthFactor({
           />
         ))}
       </div>
-      <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[13px] leading-5">
-        <span className={cn("min-w-0", TEXT[resultTone])}>{message}</span>
-        <span className="ml-auto text-muted-foreground tabular-nums">Liquidation below 1.00</span>
+      <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[0.8125rem] leading-5">
+        {/* Announced when the risk changes, not on every new value while an amount is typed. */}
+        <span role="status" className={cn("min-w-0", TEXT[resultTone])}>
+          {message}
+        </span>
+        <span className="ms-auto text-muted-foreground tabular-nums">Liquidation below 1.00</span>
       </div>
-      {/* Screen readers hear the risk when it changes, not every new value while an amount is typed. */}
-      <span className="sr-only" aria-live="polite">
-        {message}
-      </span>
     </div>
   )
 }
@@ -170,8 +173,10 @@ function truncated(options: Intl.NumberFormatOptions) {
   return new Intl.NumberFormat("en-US", withMode)
 }
 
+/** `Infinity` for the ways protocols say "nothing borrowed", `NaN` for a value that can't be one. */
 function normalize(value: number) {
-  return value < 0 || value >= NO_DEBT_FROM ? Infinity : value
+  if (value === -1 || value >= NO_DEBT_FROM) return Infinity
+  return value < 0 ? Number.NaN : value
 }
 
 function toneOf(healthFactor: number, thresholds: HealthFactorThresholds): Tone {
@@ -213,8 +218,8 @@ function Reading({ value, className }: { value: number; className?: string }) {
   if (value === Infinity) {
     return (
       <span className={className}>
-        {/* The glyph is drawn small in most fonts; this brings it up to the digits' size. */}
-        <span aria-hidden className="text-[1.3em] leading-none">
+        {/* The glyph is drawn small and high in most fonts; this brings it to the digits' size and middle. */}
+        <span aria-hidden className="relative top-[0.08em] text-[1.3em] leading-none">
           ∞
         </span>
         <span className="sr-only">infinite</span>
@@ -274,7 +279,7 @@ function round(value: number) {
 function ArrowIcon() {
   return (
     <svg
-      className="size-3.5 shrink-0 self-center text-muted-foreground"
+      className="size-3.5 shrink-0 self-center text-muted-foreground rtl:-scale-x-100"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

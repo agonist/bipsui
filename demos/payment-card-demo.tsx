@@ -43,7 +43,7 @@ export default function PaymentCardDemo() {
         onRevealedChange={reveal}
         frozen={frozen}
       />
-      <div className="flex items-center justify-between gap-3 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div role="radiogroup" aria-label="Card colour" className="flex gap-2">
           {COLORS.map((option) => (
             <button

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { groupLevels, OrderBook, type OrderBookLevel, type OrderBookProps } from "./order-book"
 
@@ -19,9 +19,30 @@ const BIDS: OrderBookLevel[] = [
   { price: "3411.95", size: "0.1" },
 ]
 
+// One market: changing the symbols starts the book afresh.
+const ETH_USDC = { baseSymbol: "ETH", quoteSymbol: "USDC" }
+
+/** Until the test ends, the browser answers that the person asked for reduced motion. */
+function preferReducedMotion() {
+  const spy = vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        onchange: null,
+        addEventListener() {},
+        removeEventListener() {},
+        addListener() {},
+        removeListener() {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList
+  )
+  onTestFinished(() => spy.mockRestore())
+}
+
 function renderBook(props: Partial<OrderBookProps> = {}) {
   const user = userEvent.setup()
-  const result = render(<OrderBook bids={BIDS} asks={ASKS} baseSymbol="ETH" quoteSymbol="USDC" {...props} />)
+  const result = render(<OrderBook bids={BIDS} asks={ASKS} {...ETH_USDC} {...props} />)
   return { user, ...result }
 }
 
@@ -47,6 +68,19 @@ function rows(side: "Asks" | "Bids") {
 
 function prices(side: "Asks" | "Bids") {
   return rows(side).map(([price]) => price)
+}
+
+function buttons(side: "Asks" | "Bids") {
+  return within(screen.getByRole("list", { name: side })).getAllByRole("button")
+}
+
+function without(levels: OrderBookLevel[], ...gone: string[]) {
+  return levels.filter((level) => !gone.includes(level.price))
+}
+
+/** The focused price button's text, or nothing when the focus is anywhere else. */
+function focused() {
+  return document.activeElement?.closest("[data-price-button]")?.textContent ?? ""
 }
 
 /** The scale of each depth bar on a side, top to bottom. */
@@ -153,6 +187,14 @@ describe("groupLevels", () => {
       )
     ).toEqual([{ price: "3410", size: "1" }])
   })
+
+  it("leaves out a bid that would round down to a price of 0", () => {
+    const belowOneStep = [
+      { price: "0.9711", size: "1" },
+      { price: "0.0001", size: "5" },
+    ]
+    expect(groupLevels(belowOneStep, "bid", "0.1")).toEqual([{ price: "0.9", size: "1" }])
+  })
 })
 
 describe("OrderBook", () => {
@@ -228,6 +270,13 @@ describe("OrderBook", () => {
     expect(prices("Asks")).toEqual(["3,420"])
   })
 
+  it("starts on a default step missing from the list, and adds it to the picker", () => {
+    renderBook({ tickSizes: ["0.01", "1"], defaultTickSize: "0.1" })
+    expect(picker().value).toBe("0.1")
+    expect(Array.from(picker().options, (option) => option.value)).toEqual(["0.01", "1", "0.1"])
+    expect(prices("Bids")).toEqual(["3,412.0", "3,411.9"])
+  })
+
   it("has no picker with fewer than two steps", () => {
     renderBook({ tickSizes: ["0.01"] })
     expect(screen.queryByRole("combobox")).toBeNull()
@@ -298,6 +347,124 @@ describe("OrderBook", () => {
     expect(onPriceClick).toHaveBeenLastCalledWith("3412.20", "ask")
   })
 
+  it("takes one Tab to reach and one to leave, at the best price first and then where it was left", async () => {
+    const { user } = renderBook({ onPriceClick: vi.fn<OnPriceClick>(), tickSizes: undefined })
+    const askButtons = within(screen.getByRole("list", { name: "Asks" })).getAllByRole("button")
+    await user.tab()
+    expect(document.activeElement).toBe(askButtons[askButtons.length - 1])
+    await user.keyboard("{Home}")
+    expect(document.activeElement).toBe(askButtons[0])
+    await user.tab()
+    expect(document.activeElement).toBe(document.body)
+    await user.tab()
+    expect(document.activeElement).toBe(askButtons[0])
+  })
+
+  describe("focus on a level that leaves", () => {
+    const props = { bids: BIDS, onPriceClick: vi.fn<OnPriceClick>(), ...ETH_USDC }
+
+    it("moves to the row now in its place on that side", () => {
+      const { rerender } = render(<OrderBook {...props} asks={ASKS} />)
+
+      // The best ask, next to the spread, is taken: the new best ask has the focus.
+      buttons("Asks")[2].focus()
+      rerender(<OrderBook {...props} asks={without(ASKS, "3412.10")} />)
+      expect(focused()).toContain("3,412.20")
+
+      // The second bid goes: the bid now second has it.
+      const [, second, third] = buttons("Bids")
+      second.focus()
+      rerender(<OrderBook {...props} asks={without(ASKS, "3412.10")} bids={without(BIDS, "3411.95")} />)
+      expect(document.activeElement).toBe(third)
+    })
+
+    it("moves to the nearest row, across the spread once a side is empty", () => {
+      const { rerender } = render(<OrderBook {...props} asks={ASKS} />)
+
+      // The farthest ask goes: two are left, and the farther of them has the focus.
+      buttons("Asks")[0].focus()
+      rerender(<OrderBook {...props} asks={without(ASKS, "3412.30")} />)
+      expect(focused()).toContain("3,412.20")
+
+      rerender(<OrderBook {...props} asks={[]} />)
+      expect(focused()).toContain("3,412.00")
+    })
+
+    it("stays out of the book once someone has left it", async () => {
+      const { rerender } = render(<OrderBook {...props} asks={ASKS} />)
+      const best = buttons("Asks")[2]
+      best.focus()
+      act(() => best.blur())
+      await act(async () => {})
+
+      rerender(<OrderBook {...props} asks={without(ASKS, "3412.10")} />)
+      expect(document.activeElement).toBe(document.body)
+    })
+  })
+
+  it("has no row at a price of 0 for bids below one step", () => {
+    render(
+      <OrderBook
+        bids={[
+          { price: "0.9711", size: "1" },
+          { price: "0.0001", size: "5" },
+        ]}
+        asks={[{ price: "0.9712", size: "1" }]}
+        tickSize="0.1"
+        onPriceClick={vi.fn<OnPriceClick>()}
+      />
+    )
+    expect(rows("Bids")).toEqual([["0.9", "1", "1"]])
+  })
+
+  it("takes price decimals from the rows shown, and keeps the rows when they change", () => {
+    const props = { bids: BIDS, onPriceClick: vi.fn<OnPriceClick>(), rows: 3, ...ETH_USDC }
+    const { rerender } = render(<OrderBook {...props} asks={ASKS} />)
+    const [best] = buttons("Bids")
+
+    // A tenth of a cent, deep in the book where nobody sees it: nothing changes format.
+    rerender(<OrderBook {...props} asks={[...ASKS, { price: "3500.005", size: "1" }]} />)
+    expect(prices("Bids")).toEqual(["3,412.00", "3,411.95", "3,411.90"])
+
+    // One on the rows: every price shows it, and each row stays the same row.
+    rerender(<OrderBook {...props} asks={[...ASKS, { price: "3412.105", size: "1" }]} />)
+    expect(prices("Asks")).toEqual(["3,412.200", "3,412.105", "3,412.100"])
+    expect(prices("Bids")[0]).toBe("3,412.000")
+    expect(buttons("Bids")[0]).toBe(best)
+  })
+
+  it("keeps the price decimals it has shown when every price on screen ends in 0", async () => {
+    const onPriceClick = vi.fn<OnPriceClick>()
+    const props = { onPriceClick, lastPrice: "3412.05", ...ETH_USDC }
+    const { rerender } = render(<OrderBook {...props} bids={BIDS} asks={ASKS} />)
+    expect(prices("Bids")).toEqual(["3,412.00", "3,411.95", "3,411.90"])
+
+    // 3412.10 and 3411.95 go: what is left needs only tenths, and still shows cents.
+    const round = { bids: without(BIDS, "3411.95"), asks: without(ASKS, "3412.10") }
+    rerender(<OrderBook {...props} {...round} lastPrice="3412.1" />)
+    expect(prices("Asks")).toEqual(["3,412.30", "3,412.20"])
+    expect(prices("Bids")).toEqual(["3,412.00", "3,411.90"])
+    expect(spread()).toBe("Spread 0.20 (0.0058%)")
+    expect(last().textContent).toBe("Last price 3,412.10, up")
+
+    await userEvent.setup().click(buttons("Bids")[1])
+    expect(onPriceClick).toHaveBeenLastCalledWith("3411.90", "bid")
+  })
+
+  it("lets a new market's prices start from their own decimals", () => {
+    const { rerender } = renderBook()
+    rerender(
+      <OrderBook
+        baseSymbol="BTC"
+        quoteSymbol="USDT"
+        bids={[{ price: "104999.5", size: "1" }]}
+        asks={[{ price: "105000", size: "1" }]}
+      />
+    )
+    expect(prices("Bids")).toEqual(["104,999.5"])
+    expect(prices("Asks")).toEqual(["105,000.0"])
+  })
+
   it("keeps rows plain without onPriceClick", () => {
     renderBook()
     expect(screen.queryAllByRole("button")).toHaveLength(0)
@@ -352,6 +519,15 @@ describe("OrderBook", () => {
       expect(animate).toHaveBeenCalledTimes(1)
     })
 
+    it("changes a size without the flash under reduced motion", () => {
+      preferReducedMotion()
+      const { rerender } = renderBook()
+      const changed = BIDS.map((level) => (level.price === "3411.95" ? { ...level, size: "0.4" } : level))
+      rerender(<OrderBook bids={changed} asks={ASKS} />)
+      expect(rows("Bids")).toContainEqual(["3,411.95", "0.40", "1.15"])
+      expect(animate).not.toHaveBeenCalled()
+    })
+
     it("flashes only the new size when it brings more decimals than the book had", () => {
       const { rerender } = renderBook()
       const changed = BIDS.map((level) => (level.price === "3411.90" ? { ...level, size: "3.12345" } : level))
@@ -359,9 +535,16 @@ describe("OrderBook", () => {
       expect(animate).toHaveBeenCalledTimes(1)
     })
 
-    it("does not flash a regrouped book", async () => {
-      const { user } = renderBook({ tickSizes: ["0.01", "10"] })
+    it("does not flash a regrouped book, even at a price both steps share", async () => {
+      // 3410 is a row at step 1 and at step 10, with a different size at each.
+      const bids = [
+        { price: "3410", size: "1" },
+        { price: "3412", size: "1" },
+        { price: "3415", size: "1" },
+      ]
+      const { user } = renderBook({ bids, asks: [], tickSizes: ["1", "10"] })
       await user.selectOptions(picker(), "10")
+      expect(rows("Bids")).toEqual([["3,410", "3", "3"]])
       expect(animate).not.toHaveBeenCalled()
     })
   })
@@ -370,17 +553,44 @@ describe("OrderBook", () => {
     const { rerender } = renderBook({ lastPrice: "3412.05" })
 
     expect(last().textContent).toBe("Last price 3,412.05")
-    rerender(<OrderBook bids={BIDS} asks={ASKS} lastPrice="3412.1" />)
+    rerender(<OrderBook {...ETH_USDC} bids={BIDS} asks={ASKS} lastPrice="3412.1" />)
     expect(last().textContent).toBe("Last price 3,412.10, up")
     expect(last().className).toContain("text-positive")
 
     // A trade at the same price keeps the colour.
-    rerender(<OrderBook bids={BIDS} asks={ASKS} lastPrice="3412.10" />)
+    rerender(<OrderBook {...ETH_USDC} bids={BIDS} asks={ASKS} lastPrice="3412.10" />)
     expect(last().className).toContain("text-positive")
 
-    rerender(<OrderBook bids={BIDS} asks={ASKS} lastPrice="3411.9" />)
+    rerender(<OrderBook {...ETH_USDC} bids={BIDS} asks={ASKS} lastPrice="3411.9" />)
     expect(last().textContent).toBe("Last price 3,411.90, down")
     expect(last().className).toContain("text-negative")
+  })
+
+  it("starts afresh on a new market: its own size decimals, and no move from the last market's price", () => {
+    const { rerender } = renderBook({ lastPrice: "3412.10", bids: [{ price: "3412.00", size: "1.2846" }] })
+    rerender(
+      <OrderBook
+        baseSymbol="NEW"
+        quoteSymbol="USDC"
+        lastPrice="0.4800"
+        bids={[{ price: "0.4790", size: "8400" }]}
+        asks={[{ price: "0.4821", size: "12500" }]}
+      />
+    )
+    expect(rows("Bids")).toEqual([["0.4790", "8,400", "8,400"]])
+    expect(last().textContent).toBe("Last price 0.4800")
+    expect(last().className).toContain("text-foreground")
+  })
+
+  it("goes back to the starting step on a new market, even when its list has the step picked before", async () => {
+    const steps = { tickSizes: ["0.01", "0.1", "1"], bids: BIDS, asks: ASKS, quoteSymbol: "USDC" }
+    const user = userEvent.setup()
+    const { rerender } = render(<OrderBook {...steps} baseSymbol="ETH" />)
+    const select = screen.getByRole<HTMLSelectElement>("combobox")
+    await user.selectOptions(select, "1")
+    expect(select.value).toBe("1")
+    rerender(<OrderBook {...steps} baseSymbol="SOL" />)
+    expect(select.value).toBe("0.01")
   })
 
   it("shows placeholder rows while loading, and says so", () => {

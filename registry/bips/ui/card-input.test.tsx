@@ -228,4 +228,59 @@ describe("CardInput", () => {
     await user.type(number, "8282246310005")
     expect(document.activeElement).toBe(number)
   })
+
+  it("waits for a UnionPay or Maestro number to run past 16 digits before calling it wrong or moving on", async () => {
+    const { user, number, message } = setup()
+    // 16 digits that fail the check, on a brand whose numbers run to 19.
+    await user.type(number, "6212345678901234")
+    expect(message()).toBe("")
+    expect(document.activeElement).toBe(number)
+    await user.tab()
+    expect(message()).toBe("Your card number is invalid.")
+  })
+
+  it("with brands, refuses a full number of no network it knows", async () => {
+    // Starts with 9 and passes the checksum.
+    const { user, number, message, card } = setup({ brands: ["visa"] })
+    await user.type(number, "9999999999999995")
+    expect(card()?.brand).toBeUndefined()
+    expect(message()).toBe("We don't take this card.")
+    expect(card()?.complete).toBe(false)
+  })
+
+  it("names the number Card number and the group by the label", () => {
+    setup({ label: "Payment details" })
+    expect(screen.getByRole("group", { name: "Payment details" })).toBeTruthy()
+    expect(screen.getByRole("textbox", { name: "Card number" })).toBeTruthy()
+  })
+
+  it("submits digits with a form, and starts over when the form is reset", async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <form>
+        <CardInput name="card" defaultValue={{ number: "4242" }} />
+        <button type="reset">Reset</button>
+      </form>
+    )
+    const data = () => Object.fromEntries(new FormData(container.querySelector("form") as HTMLFormElement))
+    const number = screen.getByRole<HTMLInputElement>("textbox", { name: "Card number" })
+    await user.click(number)
+    await user.keyboard("{End}4242424242420428123")
+    expect(data()).toEqual({ "card-number": "4242424242424242", "card-expiry": "04/28", "card-cvc": "123" })
+    await user.click(screen.getByRole("button", { name: "Reset" }))
+    expect(number.value).toBe("4242")
+    expect(data()).toEqual({ "card-number": "4242", "card-expiry": "", "card-cvc": "" })
+  })
+
+  it("can be required, focused on mount, and focused by its app", () => {
+    const inputRef = React.createRef<HTMLInputElement>()
+    const ref = React.createRef<HTMLDivElement>()
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the prop under test
+    render(<CardInput required autoFocus inputRef={inputRef} ref={ref} data-testid="card" />)
+    const number = screen.getByRole<HTMLInputElement>("textbox", { name: "Card number" })
+    expect(document.activeElement).toBe(number)
+    expect(inputRef.current).toBe(number)
+    expect(number.required).toBe(true)
+    expect(ref.current).toBe(screen.getByTestId("card"))
+  })
 })

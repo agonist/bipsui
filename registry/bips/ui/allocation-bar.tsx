@@ -4,8 +4,15 @@ import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
-import { formatFiat, formatUnits, parseUnits, toDecimalString } from "@/registry/bips/lib/crypto-format"
-import { EASE_OUT, FADE, FADE_OUT, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import {
+  formatFiat,
+  formatUnits,
+  parseUnits,
+  toDecimalString,
+  tryDecimalString,
+} from "@/registry/bips/lib/crypto-format"
+import { BAR, BAR_CSS, FADE, FADE_OUT, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { currencyDigits, formatMoney, toMinorUnits } from "@/registry/bips/lib/payment-format"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
 import { TokenIcon } from "@/registry/bips/ui/token-icon"
 
@@ -14,7 +21,7 @@ export interface Allocation {
   id: string
   /** What the holding is called: "ETH", "Staked ETH", "Cash". */
   label: string
-  /** What it is worth, as a decimal string: US dollars unless `format` says otherwise. Zero leaves it out. */
+  /** What it is worth in `currency`, as a decimal string. Zero, less, or a value that can't be read leaves it out. */
   value: string
   /** Colour of its segment, in any CSS colour format, such as a token's brand colour. Default: a grey from the theme. */
   color?: string
@@ -31,20 +38,24 @@ export interface AllocationSplitOptions {
   percentDecimals?: number
 }
 
-export interface AllocationBarProps extends AllocationSplitOptions {
+export interface AllocationBarProps extends AllocationSplitOptions, Omit<React.ComponentProps<"div">, "children"> {
   /** Holdings, in any order: they are sorted by value, largest first. */
   items: Allocation[]
   /** Shows the total above the bar. Default true. */
   showTotal?: boolean
   /** Shown above the total. Default "Total". */
   label?: React.ReactNode
-  /** Turns a value, or the total, into text. It gets the exact decimal string. Default: US dollars in `locale`. */
+  /** ISO 4217 code of the currency the values are in. Default "USD". */
+  currency?: string
+  /**
+   * Turns a value, or the total, into text. It gets the exact decimal string. Default: `currency` in
+   * `locale`, cut to the cent, shortened from a million in the legend and a billion in the total.
+   */
   format?: (value: string) => string
   /** BCP 47 locale for the percentages and the default format. Default "en-US". */
   locale?: string
   /** Shown when nothing is held. */
   emptyMessage?: React.ReactNode
-  className?: string
 }
 
 /** One row of the legend and its segment: a holding, or Other. */
@@ -56,7 +67,10 @@ export interface AllocationSlice {
   value: string
   color?: string
   logo?: string
-  /** Share as shown, in percent: 61.2. The slices add up to exactly 100. */
+  /**
+   * Share as shown, in percent: 61.2. At the precision shown the slices add up to exactly 100; as
+   * floats they may not (33.4 + 33.3 + 33.3 is 99.99999999999999), so round each before adding.
+   */
   percent: number
   /** Rounds to zero at the precision shown: it reads "<0.1%" rather than "0.0%", and adds nothing to the 100. */
   tiny: boolean
@@ -83,7 +97,9 @@ const OTHER_GREY = 24
 const COMPACT_ROW_DIGITS = 7
 const COMPACT_TOTAL_DIGITS = 10
 
-const SLIDE = `transform 500ms cubic-bezier(${EASE_OUT.join(", ")})`
+// The segments slide with BAR_CSS and the legend rows with BAR, the same timing, so rows and bar
+// land together.
+const ROW_SLIDE = { layout: BAR }
 const INSTANT = { duration: 0 }
 const ZERO = BigInt(0)
 const ONE = BigInt(1)
@@ -100,10 +116,12 @@ export function AllocationBar({
   percentDecimals = 1,
   showTotal = true,
   label = "Total",
+  currency = "USD",
   format,
   locale = "en-US",
   emptyMessage = "Nothing held yet.",
   className,
+  ...props
 }: AllocationBarProps) {
   const reduceMotion = usePrefersReducedMotion()
   const { total, slices } = React.useMemo(
@@ -113,26 +131,44 @@ export function AllocationBar({
   const segments = React.useMemo(() => layOut(slices, total), [slices, total])
   const percentText = usePercentFormat(locale, percentDecimals)
 
-  // What the pointer is over and what has focus. A highlight from the keyboard shows at once.
+  // The segments drawn since the first render. One that appears later grows in from its start;
+  // one that leaves is dropped from here, so it grows in again if it comes back.
+  const [firstKeys, setFirstKeys] = React.useState(() => new Set(segments.map((segment) => segment.key)))
+  const stillDrawn = [...firstKeys].filter((key) => segments.some((segment) => segment.key === key))
+  if (stillDrawn.length !== firstKeys.size) setFirstKeys(new Set(stillDrawn))
+  // Rows move to their new place only when the order changes.
+  const order = segments.map((segment) => segment.key).join("|")
+
+  // What the pointer is over and what has keyboard focus. `instant` says the keyboard moved
+  // last: its highlight wins over the pointer's, and shows at once.
   const [highlight, setHighlight] = React.useState<{
     hovered: string | null
     focused: string | null
     instant: boolean
   }>({ hovered: null, focused: null, instant: false })
-  const hover = (key: string | null) => setHighlight((state) => ({ ...state, hovered: key, instant: false }))
+  const hover = (key: string | null) =>
+    setHighlight((state) =>
+      state.hovered === key && !state.instant ? state : { ...state, hovered: key, instant: false }
+    )
   const focus = (key: string | null) => setHighlight((state) => ({ ...state, focused: key, instant: true }))
-  const active =
-    [highlight.hovered, highlight.focused].find(
-      (key) => key !== null && segments.some((segment) => segment.key === key)
-    ) ?? null
-  const barRef = React.useRef<HTMLDivElement>(null)
+  const blur = () =>
+    setHighlight((state) => (state.focused === null ? state : { ...state, focused: null, instant: true }))
 
-  const valueText =
-    format ??
-    ((value: string) => formatFiat(Number(value), { locale, compact: wholeDigits(value) >= COMPACT_ROW_DIGITS }))
-  const totalText =
-    format ??
-    ((value: string) => formatFiat(Number(value), { locale, compact: wholeDigits(value) >= COMPACT_TOTAL_DIGITS }))
+  // A row that is no longer drawn took the pointer and the focus with it: forget it, so it
+  // doesn't light up on its own when it comes back.
+  const drawn = (key: string | null) => (key !== null && segments.some((segment) => segment.key === key) ? key : null)
+  if (drawn(highlight.hovered) !== highlight.hovered || drawn(highlight.focused) !== highlight.focused) {
+    setHighlight({ ...highlight, hovered: drawn(highlight.hovered), focused: drawn(highlight.focused) })
+  }
+  // Whichever moved last, the pointer or the keyboard, wins; the other shows again when it lets go.
+  const active = highlight.instant ? (highlight.focused ?? highlight.hovered) : (highlight.hovered ?? highlight.focused)
+  const barRef = React.useRef<HTMLDivElement>(null)
+  // The row a pointer is pressing. The focus a press gives shows no ring, so it lights nothing:
+  // the row stays lit only while the pointer is on it.
+  const pressed = React.useRef<string | null>(null)
+
+  const valueText = format ?? ((value: string) => money(value, currency, locale, COMPACT_ROW_DIGITS))
+  const totalText = format ?? ((value: string) => money(value, currency, locale, COMPACT_TOTAL_DIGITS))
 
   function pointAt(event: React.PointerEvent) {
     const rect = barRef.current?.getBoundingClientRect()
@@ -151,7 +187,7 @@ export function AllocationBar({
     .join(", ")
 
   return (
-    <div className={cn("w-full", className)}>
+    <div {...props} className={cn("w-full", className)}>
       {showTotal && (
         <div className="px-2">
           <div className="text-sm text-muted-foreground">{label}</div>
@@ -174,6 +210,7 @@ export function AllocationBar({
       >
         <div
           ref={barRef}
+          dir="ltr"
           role={empty ? undefined : "img"}
           aria-label={empty ? undefined : summary}
           aria-hidden={empty || undefined}
@@ -188,6 +225,7 @@ export function AllocationBar({
                 <Segment
                   key={segment.key}
                   segment={segment}
+                  appeared={!firstKeys.has(segment.key)}
                   dimmed={active !== null && active !== segment.key}
                   instant={highlight.instant}
                   reduceMotion={reduceMotion}
@@ -204,15 +242,33 @@ export function AllocationBar({
         <ul className="@container mt-1.5" onPointerLeave={() => hover(null)}>
           {segments.map(({ key, slice, color }) => (
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see tabIndex
-            <li
+            <motion.li
               key={key}
+              // Slides to its new place with the bar when the order changes; at once under reduced
+              // motion or after the keyboard moved.
+              layout="position"
+              layoutDependency={order}
+              transition={reduceMotion || highlight.instant ? { layout: INSTANT } : ROW_SLIDE}
               // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable so the keyboard can light up a segment the way a pointer does; the row reads as its text
               tabIndex={0}
               data-active={active === key || undefined}
               title={slice.members ? namesOf(slice.members) : undefined}
               onPointerEnter={() => hover(key)}
-              onFocus={() => focus(key)}
-              onBlur={() => focus(null)}
+              onPointerDown={() => {
+                pressed.current = key
+              }}
+              onPointerCancel={() => {
+                pressed.current = null
+              }}
+              onFocus={() => {
+                const fromPointer = pressed.current === key
+                pressed.current = null
+                if (!fromPointer) focus(key)
+              }}
+              onBlur={() => {
+                pressed.current = null
+                blur()
+              }}
               className={cn(
                 "flex items-center gap-2.5 rounded-xl px-2 py-2 outline-none",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50",
@@ -221,11 +277,11 @@ export function AllocationBar({
               )}
             >
               {/* The logo is the key when there is one (its colour is the segment's); a dot otherwise. */}
-              <span aria-hidden className={cn("flex shrink-0 items-center justify-center", withLogos && "w-5")}>
+              <span aria-hidden className={cn("flex shrink-0 items-center justify-center", withLogos && "w-[20px]")}>
                 {slice.logo ? (
                   <TokenIcon token={{ symbol: slice.label, logo: slice.logo, color }} size={20} />
                 ) : (
-                  <span className="size-2.5 rounded-full" style={{ background: color }} />
+                  <span className="size-[10px] rounded-full" style={{ background: color }} />
                 )}
               </span>
               {/* One line when there is room; below 18rem the value moves under the name. */}
@@ -239,19 +295,21 @@ export function AllocationBar({
                     {slice.label}
                   </span>
                   {slice.members && (
-                    <span className="min-w-0 truncate text-[13px] text-muted-foreground tabular-nums">
+                    <span className="min-w-0 truncate text-[0.8125rem] text-muted-foreground tabular-nums">
                       {holdings(slice.members.length)}
                     </span>
                   )}
+                  {/* A pointer gets what Other holds from the title; screen readers, here. */}
+                  {slice.members && <span className="sr-only">{`: ${namesOf(slice.members)}`}</span>}
                 </span>
-                <span className="truncate text-[13px] text-muted-foreground tabular-nums @2xs:shrink-0">
-                  {valueText(slice.value)}
+                <span className="truncate text-[0.8125rem] text-muted-foreground tabular-nums @2xs:shrink-0">
+                  <bdi>{valueText(slice.value)}</bdi>
                 </span>
               </span>
-              <span className="min-w-11 shrink-0 text-right text-sm font-medium whitespace-nowrap tabular-nums">
-                {percentText(slice)}
+              <span className="min-w-11 shrink-0 text-end text-sm font-medium whitespace-nowrap tabular-nums">
+                <bdi>{percentText(slice)}</bdi>
               </span>
-            </li>
+            </motion.li>
           ))}
         </ul>
       )}
@@ -275,14 +333,19 @@ interface DrawnSegment {
  * whose left edge sits at the segment's start; inside it, a pill whose right end sits at the
  * segment's end. What shows is where they overlap: a pill from start to end with round ends
  * and gaps of the same few pixels at every width, which slides when the values change.
+ * One that appears after the first render is drawn empty at its start for a frame, then
+ * grows to its span with the same slide, rather than showing over its sliding neighbours.
  */
 function Segment({
   segment,
+  appeared,
   dimmed,
   instant,
   reduceMotion,
 }: {
   segment: DrawnSegment
+  /** It mounted after the bar's first render. Read once, on mount. */
+  appeared: boolean
   dimmed: boolean
   instant: boolean
   reduceMotion: boolean
@@ -290,7 +353,14 @@ function Segment({
   const { start, end, first, last, color, key } = segment
   const lead = first ? 0 : GAP / 2
   const trail = last ? 0 : GAP / 2
-  const transition = reduceMotion ? "none" : SLIDE
+  const transition = reduceMotion ? "none" : BAR_CSS
+  const [grown, setGrown] = React.useState(!appeared)
+  React.useEffect(() => {
+    if (grown) return
+    const id = requestAnimationFrame(() => setGrown(true))
+    return () => cancelAnimationFrame(id)
+  }, [grown])
+  const drawnEnd = grown ? end : start
   return (
     <motion.span
       data-segment={key}
@@ -309,7 +379,7 @@ function Segment({
           className="absolute inset-0 rounded-full"
           style={{
             background: color,
-            transform: `translateX(calc(${toPercent(end - start - 1)}% - ${lead + trail}px))`,
+            transform: `translateX(calc(${toPercent(drawnEnd - start - 1)}% - ${lead + trail}px))`,
             transition,
           }}
         />
@@ -321,12 +391,12 @@ function Segment({
 /**
  * Sorts, groups and splits holdings the way the bar shows them: largest first, small ones in
  * Other, and percentages that add up to exactly 100 at the precision shown. Values are
- * compared and divided exactly, as decimal strings; zero and negative values are left out.
+ * compared and divided exactly, as decimal strings; zero, negative and unreadable values are left out.
  */
 export function splitAllocation(items: Allocation[], options: AllocationSplitOptions = {}): AllocationSplit {
   const { maxSegments = 5, minPercent = 1, percentDecimals = 1 } = options
   const held = items
-    .map((item, order) => ({ item, order, decimal: toDecimalString(item.value) }))
+    .map((item, order) => ({ item, order, decimal: tryDecimalString(item.value) ?? "0" }))
     .filter(({ decimal }) => !decimal.startsWith("-") && /[1-9]/.test(decimal))
   if (held.length === 0) return { total: "0", slices: [] }
 
@@ -347,6 +417,8 @@ export function splitAllocation(items: Allocation[], options: AllocationSplitOpt
   const keep = rows.length > limit ? limit - 1 : rows.length
   // Rows are sorted, so the ones kept are always the first few and Other takes the rest.
   let named = rows.filter((row, index) => index < keep && !isSmall(row.units)).length
+  // The largest always keeps its name, so the bar is never only Other, even when every holding is small.
+  if (named === 0) named = 1
   // Other stands for two holdings or more: a lone small one keeps its own name.
   if (rows.length - named === 1) named = rows.length
   const grouped = rows.slice(named)
@@ -478,6 +550,17 @@ function namesOf(members: Allocation[]) {
   const shown = members.slice(0, 12).map((member) => member.label)
   const more = members.length - shown.length
   return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(", ")
+}
+
+/** Money from the exact decimal string: cut to the smallest unit, never rounded up, and "<$0.01" for dust. */
+function money(value: string, currency: string, locale: string, compactFrom: number) {
+  const decimal = toDecimalString(value)
+  // Shortened text ($2.04M) is approximate by design, so a float is precise enough there.
+  if (wholeDigits(decimal) >= compactFrom) return formatFiat(Number(decimal), { currency, locale, compact: true })
+  if (toMinorUnits(decimal, currency) === ZERO && /[1-9]/.test(decimal)) {
+    return `<${formatMoney(formatUnits(ONE, currencyDigits(currency)), currency, { locale })}`
+  }
+  return formatMoney(decimal, currency, { locale })
 }
 
 function wholeDigits(value: string) {

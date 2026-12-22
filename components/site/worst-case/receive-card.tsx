@@ -20,7 +20,14 @@ const WHALE_REQUEST = `ethereum:${PENDLE.address}@${BROKEN_BASE.id}/transfer?add
 const CARDANO =
   "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x"
 
-/** Receive cards with the longest names, a dense payment link, broken logos and a non-EVM address. */
+// The whale request with 600 bytes of calldata, 1,362 characters in all: past the 1,273 bytes a
+// code with a logo holds, so a note stands in for the code.
+const OVERSIZED_REQUEST = `${WHALE_REQUEST}&data=0x${"a9059cbb".repeat(150)}`
+
+/**
+ * Receive cards with the longest names, a dense payment link, a link too long for any code with
+ * a logo, broken logos and a non-EVM address.
+ */
 export default function ReceiveCardWorstCase() {
   return (
     <div className="flex flex-col gap-6">
@@ -32,6 +39,7 @@ export default function ReceiveCardWorstCase() {
         network={BROKEN_BASE}
         token={PENDLE}
       />
+      <ReceiveCard address={DEMO_ADDRESS} value={OVERSIZED_REQUEST} network={BROKEN_BASE} />
       <ReceiveCard address={CARDANO} />
     </div>
   )

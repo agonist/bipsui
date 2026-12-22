@@ -88,12 +88,16 @@ const payField = (symbol: string) =>
   screen.getByRole("textbox", { name: `Amount of ${symbol} to pay` }) as HTMLInputElement
 const received = (symbol: string) => spokenText(screen.getByRole("status", { name: `Amount of ${symbol} to receive` }))
 const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement
+/** The Swap button is never `disabled`, which would drop the focus of whoever pressed it. */
+const isOff = (element: HTMLElement) => element.getAttribute("aria-disabled") === "true"
 const flipButton = () => button("Switch the tokens you pay and receive")
+/** The well that slides on a flip, found from the pay field in it; it also carries the reduced-motion fade. */
+const well = (symbol: string) => payField(symbol).closest<HTMLElement>("[style*='height']")
 /** A row of the details list: the value next to its label. */
 const detail = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 
 async function pickToken(user: ReturnType<typeof userEvent.setup>, current: string, next: string) {
-  await user.click(button(current))
+  await user.click(button(new RegExp(`^(Pay with|Receive) ${current}$`)))
   const list = screen.getByRole("listbox", { name: "Tokens" })
   await user.click(within(list).getByRole("option", { name: new RegExp(`^${next}\\b`) }))
   // The list fades out before it leaves the page.
@@ -107,20 +111,20 @@ describe("SwapWidget", () => {
 
     expect(payField("ETH").value).toBe("1.5")
     expect(received("USDC")).toBe("0")
-    expect(button("Swap").disabled).toBe(true)
+    expect(isOff(button("Swap"))).toBe(true)
 
     await wait(249)
     expect(getQuote).not.toHaveBeenCalled()
     await wait(1)
     expect(getQuote.mock.calls).toEqual([[{ from: ETH, to: USDC, amountIn: "1.5" }]])
     expect(received("USDC")).toBe("4,486.5")
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
   })
 
   it("asks for a quote only once typing has paused for 250 ms", async () => {
     const getQuote = vi.fn<GetQuote>(async () => ({ amountOut: "748.125" }))
     const { user } = renderSwap({ getQuote })
-    expect(button("Enter an amount").disabled).toBe(true)
+    expect(isOff(button("Enter an amount"))).toBe(true)
 
     await user.type(payField("ETH"), "0.2")
     await wait(200)
@@ -131,7 +135,7 @@ describe("SwapWidget", () => {
     await wait(1)
     expect(getQuote.mock.calls).toEqual([[{ from: ETH, to: USDC, amountIn: "0.25" }]])
     expect(received("USDC")).toBe("748.125")
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
   })
 
   it("drops a quote that arrives after the amount changed", async () => {
@@ -144,13 +148,13 @@ describe("SwapWidget", () => {
     await user.type(payField("ETH"), "5")
     await act(async () => answers[0]({ amountOut: "299.1" }))
     expect(received("USDC")).toBe("0")
-    expect(button("Swap").disabled).toBe(true)
+    expect(isOff(button("Swap"))).toBe(true)
 
     await wait(250)
     expect(getQuote).toHaveBeenLastCalledWith({ from: ETH, to: USDC, amountIn: "0.15" })
     await act(async () => answers[1]({ amountOut: "448.65" }))
     expect(received("USDC")).toBe("448.65")
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
   })
 
   it("says Not enough ETH for an amount above the balance, to the last decimal", async () => {
@@ -158,14 +162,14 @@ describe("SwapWidget", () => {
 
     await user.type(payField("ETH"), "2.481937402")
     await wait(250)
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
 
     await user.type(payField("ETH"), "1")
     expect(payField("ETH").value).toBe("2.4819374021")
-    expect(button("Not enough ETH").disabled).toBe(true)
+    expect(isOff(button("Not enough ETH"))).toBe(true)
     // A price does not make it swappable.
     await wait(250)
-    expect(button("Not enough ETH").disabled).toBe(true)
+    expect(isOff(button("Not enough ETH"))).toBe(true)
   })
 
   it("says it couldn't get a price when getQuote fails, and asks again for a new amount", async () => {
@@ -176,14 +180,15 @@ describe("SwapWidget", () => {
     const { user } = renderSwap({ defaultAmount: "1.5", getQuote })
 
     await wait(250)
-    expect(button("Couldn't get a price").disabled).toBe(true)
+    expect(isOff(button("Try again"))).toBe(false)
+    expect(screen.getAllByText("Couldn't get a price.")).toHaveLength(2)
     expect(received("USDC")).toBe("0")
 
     await user.type(payField("ETH"), "1")
     await wait(250)
     expect(getQuote).toHaveBeenLastCalledWith({ from: ETH, to: USDC, amountIn: "1.51" })
     expect(received("USDC")).toBe("4,516.41")
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
   })
 
   it("shows a later price for an amount whose first quote failed", async () => {
@@ -195,7 +200,7 @@ describe("SwapWidget", () => {
     await wait(250)
     expect(getQuote).toHaveBeenLastCalledWith({ from: ETH, to: USDC, amountIn: "1.5" })
     expect(received("USDC")).toBe("4,486.5")
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
   })
 
   it("flips the tokens and carries the received amount over, cut to six decimals, until the new pair is priced", async () => {
@@ -211,12 +216,32 @@ describe("SwapWidget", () => {
     expect(payField("WBTC").value).toBe("0.046123")
     // The amounts travel with their tokens, but that stand-in is not a price and can't be swapped.
     expect(received("ETH")).toBe("1.5")
-    expect(button("Swap").disabled).toBe(true)
+    expect(isOff(button("Swap"))).toBe(true)
 
     await wait(250)
     expect(getQuote).toHaveBeenLastCalledWith({ from: WBTC, to: ETH, amountIn: "0.046123" })
     expect(received("ETH")).toBe("1.4998")
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
+  })
+
+  it("under reduced motion, fades the wells in after a flip, but not after one from the keyboard", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList
+    )
+    const { user } = renderSwap({ defaultAmount: "1.5", getQuote: async () => QUOTE })
+    await wait(250)
+
+    flipButton().focus()
+    await user.keyboard("{Enter}")
+    await wait(16)
+    expect(well("USDC")?.style.opacity).toBe("1")
+
+    await user.click(flipButton())
+    await wait(16)
+    expect(Number(well("ETH")?.style.opacity)).toBeLessThan(1)
+    await wait(200)
+    expect(well("ETH")?.style.opacity).toBe("1")
   })
 
   it("leaves the amount empty when flipped before the price arrives", async () => {
@@ -230,7 +255,7 @@ describe("SwapWidget", () => {
 
     await wait(250)
     expect(getQuote).not.toHaveBeenCalled()
-    expect(button("Enter an amount").disabled).toBe(true)
+    expect(isOff(button("Enter an amount"))).toBe(true)
   })
 
   it("flips the pair when the token on the other side is picked, and prices a newly picked token", async () => {
@@ -277,7 +302,7 @@ describe("SwapWidget", () => {
     expect(swapping.getAttribute("aria-disabled")).toBe("true")
     expect(payField("ETH").disabled).toBe(true)
     expect(flipButton().disabled).toBe(true)
-    expect(button("ETH").disabled).toBe(true)
+    expect(button("Pay with ETH").disabled).toBe(true)
 
     // Pressed again while it runs, it does not swap twice.
     await user.click(swapping)
@@ -293,8 +318,47 @@ describe("SwapWidget", () => {
     expect(payField("ETH").value).toBe("")
     expect(payField("ETH").disabled).toBe(false)
     const reset = button("Enter an amount")
-    expect(reset.disabled).toBe(true)
-    expect(reset.getAttribute("aria-disabled")).toBe(null)
+    expect(isOff(reset)).toBe(true)
+    // Whoever pressed it from the keyboard is still on it.
+    expect(document.activeElement).toBe(reset)
+  })
+
+  it("fades the amounts out after a swap, then empties the field", async () => {
+    const { user } = renderSwap({ defaultAmount: "1.5", getQuote: async () => QUOTE, onSwap: async () => {} })
+    await wait(250)
+    const output = screen.getByRole("status", { name: "Amount of USDC to receive" })
+    const worths = ["$4,500.00", "$4,486.50"].map((worth) => screen.getByText(worth).parentElement!)
+
+    await user.click(button("Swap"))
+    await wait(1790)
+    expect(payField("ETH").classList.contains("opacity-0")).toBe(false)
+
+    // First the amounts fade out where they are...
+    await wait(60)
+    expect(payField("ETH").value).toBe("1.5")
+    expect(received("USDC")).toBe("4,486.5")
+    for (const faded of [payField("ETH"), output, ...worths]) expect(faded.classList.contains("opacity-0")).toBe(true)
+
+    // ...then the field empties and its placeholder fades back in.
+    await wait(120)
+    expect(payField("ETH").value).toBe("")
+    expect(received("USDC")).toBe("0")
+    expect(payField("ETH").classList.contains("opacity-0")).toBe(false)
+    expect(output.classList.contains("opacity-0")).toBe(false)
+  })
+
+  it("keeps the Swap button's look while the same pair is priced again, still off", async () => {
+    const { user } = renderSwap({ defaultAmount: "1.5", getQuote: async () => QUOTE })
+    await wait(250)
+    expect(button("Swap").classList.contains("bg-primary")).toBe(true)
+
+    await user.type(payField("ETH"), "1")
+    const swap = button("Swap")
+    expect(isOff(swap)).toBe(true)
+    expect(swap.classList.contains("bg-primary")).toBe(true)
+
+    await wait(250)
+    expect(isOff(button("Swap"))).toBe(false)
   })
 
   it("goes back to Swap, keeping the amount, when onSwap fails", async () => {
@@ -305,8 +369,13 @@ describe("SwapWidget", () => {
     await user.click(button("Swap"))
     await wait(200)
     expect(onSwap).toHaveBeenCalledTimes(1)
-    expect(button("Swap").disabled).toBe(false)
+    expect(isOff(button("Swap"))).toBe(false)
     expect(payField("ETH").value).toBe("1.5")
+    expect(screen.getAllByText("The swap didn't go through.")).toHaveLength(2)
+
+    // It was about that swap: another amount takes it away.
+    await user.type(payField("ETH"), "1")
+    expect(screen.queryAllByText("The swap didn't go through.")).toHaveLength(0)
   })
 
   it("details the quote: the rate, which turns over when pressed, and the minimum received after slippage", async () => {
@@ -316,7 +385,7 @@ describe("SwapWidget", () => {
     const rate = button(/^1 ETH =/)
     expect(spokenText(rate)).toBe("1 ETH = 2,991 USDC ($3,000.00)")
     await user.click(rate)
-    expect(spokenText(rate)).toBe("1 USDC = 0.000334 ETH ($1.00)")
+    expect(spokenText(rate)).toBe("1 USDC = 0.0003343 ETH ($1.00)")
 
     const more = button("Network fee $1.84, details")
     expect(more.getAttribute("aria-expanded")).toBe("false")
@@ -356,5 +425,142 @@ describe("SwapWidget", () => {
     await wait(250)
     await user.click(button("Details"))
     expect(button("Details").getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("never swaps at a price from before the amount was cleared", async () => {
+    const answers: ((quote: SwapQuote) => void)[] = []
+    const getQuote = vi.fn<GetQuote>(() => new Promise((resolve) => answers.push(resolve)))
+    const { user } = renderSwap({ defaultAmount: "1", getQuote })
+    await wait(250)
+    await act(async () => answers[0]({ amountOut: "3000" }))
+    expect(isOff(button("Swap"))).toBe(false)
+
+    await user.clear(payField("ETH"))
+    await user.type(payField("ETH"), "1")
+    expect(isOff(button("Swap"))).toBe(true)
+    await wait(250)
+    await act(async () => answers[1]({ amountOut: "2500" }))
+    expect(received("USDC")).toBe("2,500")
+    expect(isOff(button("Swap"))).toBe(false)
+  })
+
+  it("asks for the price again every 15 seconds, but not under a swap", async () => {
+    let price = 3000
+    const getQuote = vi.fn<GetQuote>(async () => ({ amountOut: String(price) }))
+    const onSwap = vi.fn<OnSwap>(() => new Promise(() => {}))
+    const { user } = renderSwap({ defaultAmount: "1", getQuote, onSwap })
+    await wait(250)
+    price = 2990
+    await wait(15_000)
+    expect(getQuote).toHaveBeenCalledTimes(2)
+    expect(received("USDC")).toBe("2,990")
+
+    await user.click(button("Swap"))
+    await wait(45_000)
+    expect(getQuote).toHaveBeenCalledTimes(2)
+  })
+
+  it("stops offering the last price when asking again fails, and picks up once it works", async () => {
+    const getQuote = vi
+      .fn<GetQuote>()
+      .mockResolvedValueOnce(QUOTE)
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValue({ amountOut: "4500" })
+    const { user } = renderSwap({ defaultAmount: "1.5", getQuote })
+    await wait(250 + 15_000)
+    expect(received("USDC")).toBe("0")
+
+    await user.click(button("Try again"))
+    await wait(250)
+    expect(received("USDC")).toBe("4,500")
+    expect(isOff(button("Swap"))).toBe(false)
+  })
+
+  it("reads a quote written with an exponent, and refuses one that pays nothing", async () => {
+    const { unmount } = renderSwap({
+      defaultAmount: "1",
+      defaultTo: "WBTC",
+      getQuote: async () => ({ amountOut: "1.5e-5" }),
+    })
+    await wait(250)
+    expect(received("WBTC")).toBe("0.000015")
+    unmount()
+
+    for (const amountOut of ["0", "-1", "n/a"]) {
+      const view = renderSwap({ defaultAmount: "1", getQuote: async () => ({ amountOut }) })
+      await wait(250)
+      expect(isOff(button("Try again"))).toBe(false)
+      view.unmount()
+    }
+  })
+
+  it("never puts one token on both sides", () => {
+    const view = renderSwap({ defaultTo: "ETH" })
+    expect(payField("USDC")).toBeDefined()
+    expect(received("ETH")).toBe("0")
+    view.unmount()
+
+    renderSwap({ defaultFrom: "USDC" })
+    expect(payField("USDC")).toBeDefined()
+    expect(received("ETH")).toBe("0")
+  })
+
+  it("applies the defaults once the tokens arrive, then keeps the pair", () => {
+    const { rerender } = render(<SwapWidget tokens={[]} defaultFrom="WBTC" defaultTo="USDC" />)
+    expect(screen.getAllByRole("button", { name: /^Select the token to/ })).toHaveLength(2)
+
+    rerender(<SwapWidget tokens={TOKENS} defaultFrom="WBTC" defaultTo="USDC" />)
+    expect(payField("WBTC")).toBeDefined()
+    expect(received("USDC")).toBe("0")
+
+    // Sorted again by balance, say.
+    rerender(<SwapWidget tokens={[USDC, WBTC, ETH]} defaultFrom="WBTC" defaultTo="USDC" />)
+    expect(payField("WBTC")).toBeDefined()
+  })
+
+  it("cuts the amount to the decimals of the token it moves to", async () => {
+    const { user } = renderSwap({ defaultTo: "WBTC", getQuote: async () => QUOTE })
+    await user.click(button("Max"))
+    expect(payField("ETH").value).toBe("2.479937402")
+    await pickToken(user, "ETH", "USDC")
+    expect(payField("USDC").value).toBe("2.479937")
+    await user.type(payField("USDC"), "{Backspace}")
+    expect(payField("USDC").value).toBe("2.47993")
+  })
+
+  it("says beside the amount received what a costly price takes, without opening the details", async () => {
+    renderSwap({ defaultAmount: "1.5", getQuote: async () => ({ ...QUOTE, priceImpact: 5.46 }) })
+    await wait(250)
+    expect(screen.getByText("(-5.46%)").parentElement?.classList.contains("text-negative")).toBe(true)
+  })
+
+  it("keeps quiet about a price impact that hardly matters", async () => {
+    renderSwap({ defaultAmount: "1.5", getQuote: async () => ({ ...QUOTE, priceImpact: 0.4 }) })
+    await wait(250)
+    expect(screen.queryByText(/^\(-/)).toBeNull()
+  })
+
+  it("leaves the price impact out when the quote has none", async () => {
+    const { user } = renderSwap({ defaultAmount: "1", getQuote: async () => ({ amountOut: "2991" }) })
+    await wait(250)
+    await user.click(button("Details"))
+    expect(screen.queryByText("Price impact")).toBeNull()
+    expect(screen.getByText("Minimum received")).toBeDefined()
+  })
+
+  it("tells the app about the pair, the amount and the price, and takes its own action button", async () => {
+    const onChange = vi.fn<NonNullable<SwapWidgetProps["onChange"]>>()
+    const { user } = renderSwap({
+      getQuote: async () => QUOTE,
+      onChange,
+      action: <button type="button">Connect wallet</button>,
+    })
+    expect(onChange).toHaveBeenLastCalledWith({ from: ETH, to: USDC, amountIn: "", quote: null })
+    await user.type(payField("ETH"), "1.5")
+    expect(onChange).toHaveBeenLastCalledWith({ from: ETH, to: USDC, amountIn: "1.5", quote: null })
+    await wait(250)
+    expect(onChange).toHaveBeenLastCalledWith({ from: ETH, to: USDC, amountIn: "1.5", quote: QUOTE })
+    expect(button("Connect wallet")).toBeDefined()
+    expect(screen.queryByRole("button", { name: "Swap" })).toBeNull()
   })
 })

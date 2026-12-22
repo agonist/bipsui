@@ -2,19 +2,27 @@
 
 import * as React from "react"
 
+import AddressInputWorstCase from "@/components/site/worst-case/address-input"
 import AllocationBarWorstCase from "@/components/site/worst-case/allocation-bar"
+import CurrencyConverterWorstCase from "@/components/site/worst-case/currency-converter"
+import MoneyInputWorstCase from "@/components/site/worst-case/money-input"
 import OrderBookWorstCase from "@/components/site/worst-case/order-book"
+import PaymentMethodSelectWorstCase from "@/components/site/worst-case/payment-method-select"
 import ReceiveCardWorstCase from "@/components/site/worst-case/receive-card"
 import SpendingLimitWorstCase from "@/components/site/worst-case/spending-limit"
 import VestingScheduleWorstCase from "@/components/site/worst-case/vesting-schedule"
+import AddressInputDemo from "@/demos/address-input-demo"
 import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import CardInputDemo from "@/demos/card-input-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
+import CurrencyConverterDemo from "@/demos/currency-converter-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
 import IbanInputDemo from "@/demos/iban-input-demo"
 import MiniChartDemo from "@/demos/mini-chart-demo"
+import MoneyInputDemo from "@/demos/money-input-demo"
 import OrderBookDemo from "@/demos/order-book-demo"
 import PaymentCardDemo from "@/demos/payment-card-demo"
+import PaymentMethodSelectDemo from "@/demos/payment-method-select-demo"
 import ReceiveCardDemo from "@/demos/receive-card-demo"
 import SpendingLimitDemo from "@/demos/spending-limit-demo"
 import TokenBalancesDemo from "@/demos/token-balances-demo"
@@ -109,6 +117,10 @@ const DEMO_GAS: GasOption[] = [
   { id: "fast", label: "Fast", feeUsd: 3.27, gwei: 6.3, eta: "~12 sec" },
 ]
 
+async function quoteThinPool() {
+  return { amountOut: "600642.123456789012345678", priceImpact: 12.75, networkFeeUsd: 74.9 }
+}
+
 function tokensFor(mode: Mode): TokenOption[] {
   if (mode === "worst") return WORST_TOKENS
   if (mode === "empty") return []
@@ -132,13 +144,26 @@ export function WorstCaseLab() {
       </header>
 
       <Section title="Swap widget">
-        <SwapWidget
-          key={mode}
-          tokens={tokens}
-          defaultFrom={tokens[0]?.symbol}
-          defaultTo={tokens[1]?.address ?? tokens[1]?.symbol}
-          onSwap={() => new Promise((resolve) => window.setTimeout(resolve, 1400))}
-        />
+        <div className="space-y-6">
+          <SwapWidget
+            key={mode}
+            tokens={tokens}
+            defaultFrom={tokens[0]?.symbol}
+            defaultTo={tokens[1]?.address ?? tokens[1]?.symbol}
+            onSwap={() => new Promise((resolve) => window.setTimeout(resolve, 1400))}
+          />
+          {/* A whale's order in a thin pool: the longest amounts, and a price that costs a lot. */}
+          {mode === "worst" && (
+            <SwapWidget
+              tokens={WORST_TOKENS}
+              defaultFrom={WORST_TOKENS[1].symbol}
+              defaultTo={WORST_TOKENS[0].symbol}
+              defaultAmount="48203113402.51"
+              getQuote={quoteThinPool}
+              onSwap={() => {}}
+            />
+          )}
+        </div>
       </Section>
 
       <Section title="Token balances">
@@ -415,6 +440,10 @@ export function WorstCaseLab() {
         </div>
       </Section>
 
+      <Section title="Address input">
+        <div key={mode}>{mode === "demo" ? <AddressInputDemo /> : <AddressInputWorstCase />}</div>
+      </Section>
+
       <Section title="Receive card">
         <div key={mode}>{mode === "demo" ? <ReceiveCardDemo /> : <ReceiveCardWorstCase />}</div>
       </Section>
@@ -450,25 +479,28 @@ export function WorstCaseLab() {
       </Section>
 
       <Section title="Rolling number">
-        <div className="space-y-2 text-4xl font-semibold tracking-tight">
-          {worst ? (
-            <>
-              <div>
-                <RollingNumber value={2041418.4} format={(value) => formatFiat(Number(value))} />
-              </div>
-              <div>
-                <RollingNumber
-                  value="48203113402.512345678901234567"
-                  format={(value) => formatAmount(value, { maximumFractionDigits: 6 })}
-                />
-              </div>
-              <div>
-                <RollingNumber value={0.0042} format={(value) => formatFiat(Number(value))} />
-              </div>
-            </>
-          ) : (
-            <RollingNumber value={3412.55} format={(value) => formatFiat(Number(value))} />
-          )}
+        {/* A number never wraps or truncates, so the text scales with the space, as an app's would. */}
+        <div className="@container">
+          <div className="space-y-2 text-[min(2.25rem,8.5cqi)] font-semibold tracking-tight">
+            {worst ? (
+              <>
+                <div>
+                  <RollingNumber value={2041418.4} format={(value) => formatFiat(Number(value))} />
+                </div>
+                <div>
+                  <RollingNumber
+                    value="48203113402.512345678901234567"
+                    format={(value) => formatAmount(value, { maximumFractionDigits: 6 })}
+                  />
+                </div>
+                <div>
+                  <RollingNumber value={0.0042} format={(value) => formatFiat(Number(value))} />
+                </div>
+              </>
+            ) : (
+              <RollingNumber value={3412.55} format={(value) => formatFiat(Number(value))} />
+            )}
+          </div>
         </div>
       </Section>
 
@@ -520,6 +552,10 @@ export function WorstCaseLab() {
         </div>
       </Section>
 
+      <Section title="Payment method select">
+        <div key={mode}>{mode === "demo" ? <PaymentMethodSelectDemo /> : <PaymentMethodSelectWorstCase />}</div>
+      </Section>
+
       <Section title="Transaction list" tall>
         <div key={mode}>
           {mode === "demo" && <TransactionListDemo />}
@@ -541,6 +577,14 @@ export function WorstCaseLab() {
 
       <Section title="Spending limit">
         <div key={mode}>{mode === "demo" ? <SpendingLimitDemo /> : <SpendingLimitWorstCase />}</div>
+      </Section>
+
+      <Section title="Money input and currency select" tall>
+        <div key={mode}>{mode === "demo" ? <MoneyInputDemo /> : <MoneyInputWorstCase />}</div>
+      </Section>
+
+      <Section title="Currency converter" tall>
+        <div key={mode}>{mode === "demo" ? <CurrencyConverterDemo /> : <CurrencyConverterWorstCase />}</div>
       </Section>
 
       <Section title="IBAN input">

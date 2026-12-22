@@ -9,7 +9,7 @@
 
 const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/
 
-/** Normalizes a decimal string or number: "-.5" → "-0.5". Throws on anything else. */
+/** Normalizes a decimal string or number: "-.5" → "-0.5", "+42.50" → "42.50". Throws on anything else. */
 function toDecimal(value: string | number): string {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return "0"
@@ -17,6 +17,7 @@ function toDecimal(value: string | number): string {
   }
   const text = value
     .trim()
+    .replace(/^\+/, "")
     .replace(/^(-?)\./, "$10.")
     .replace(/\.$/, "")
   if (text === "" || text === "-") return "0"
@@ -39,6 +40,21 @@ function fromUnits(units: bigint, scale: number): string {
   return `${negative ? "-" : ""}${whole}${fraction ? `.${fraction}` : ""}`
 }
 
+// Where the digits 0 to 9 of other scripts start: Arabic, Persian, Devanagari, Bengali, Gurmukhi,
+// Gujarati, Tamil, Telugu, Kannada, Malayalam, Thai, Lao, Burmese, Khmer, and full-width.
+const ZEROS = [
+  0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0x1040, 0x17e0, 0xff10,
+]
+
+/** Turns the digits other keyboards type into 0-9: "٤٢" and "４２" → "42". Everything else stays. */
+export function toLatinDigits(text: string): string {
+  return text.replace(/[^\p{ASCII}]/gu, (character) => {
+    const code = character.charCodeAt(0)
+    const zero = ZEROS.find((start) => code >= start && code < start + 10)
+    return zero === undefined ? character : String(code - zero)
+  })
+}
+
 // ─── Money ──────────────────────────────────────────────────────────────────
 
 // Building an Intl formatter costs far more than using one, and a statement formats hundreds of rows.
@@ -54,9 +70,21 @@ function numberFormat(locale: string, options: Intl.NumberFormatOptions) {
   return formatter
 }
 
-/** Digits after the decimal mark for a currency: 2 for USD, 0 for JPY, 3 for BHD. */
+// The currencies whose minor unit isn't a hundredth, from ISO 4217. A table, since browsers disagree:
+// Chrome gives forints no decimals and Safari two, which would make the same amount 100 times apart.
+const CURRENCY_DIGITS: Record<string, number> = {
+  ...every("BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF", 0),
+  ...every("BHD IQD JOD KWD LYD OMR TND", 3),
+  ...every("CLF UYW", 4),
+}
+
+function every(currencies: string, digits: number) {
+  return Object.fromEntries(currencies.split(" ").map((currency) => [currency, digits]))
+}
+
+/** Digits after the decimal mark for a currency, by ISO 4217: 2 for USD, 0 for JPY, 3 for BHD. */
 export function currencyDigits(currency: string): number {
-  return numberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2
+  return CURRENCY_DIGITS[currency.toUpperCase()] ?? 2
 }
 
 /** Turns minor units into a decimal string: `fromMinorUnits(4250, "USD")` → `"42.50"`. */
@@ -126,7 +154,14 @@ export function formatMoney(value: string | number, currency: string, options: F
     if (part.type === "integer") lastInteger = index
   })
   const mark = decimalMark(locale, currency)
-  return parts.map((part, index) => (index === lastInteger ? `${part.value}${mark}${cents}` : part.value)).join("")
+  const localCents = localDigits(cents, locale)
+  return parts.map((part, index) => (index === lastInteger ? `${part.value}${mark}${localCents}` : part.value)).join("")
+}
+
+/** Writes 0-9 in the digits a locale prints: Egyptian Arabic has its own, and one amount uses one set. */
+function localDigits(text: string, locale: string) {
+  const numerals = [...numberFormat(locale, { useGrouping: false }).format(9876543210)].reverse()
+  return numerals[0] === "0" ? text : text.replace(/\d/g, (digit) => numerals[Number(digit)])
 }
 
 function decimalMark(locale: string, currency: string) {
@@ -212,7 +247,7 @@ export interface CardBrandInfo {
 type Prefix = number | [number, number]
 
 const CARD_BRANDS: (CardBrandInfo & { prefixes: Prefix[] })[] = [
-  { brand: "visa", name: "Visa", prefixes: [4], lengths: [13, 16, 19], gaps: [4, 8, 12, 16], cvcLength: 3 },
+  { brand: "visa", name: "Visa", prefixes: [4], lengths: [16, 19], gaps: [4, 8, 12, 16], cvcLength: 3 },
   {
     brand: "mastercard",
     name: "Mastercard",
@@ -260,22 +295,30 @@ const CARD_BRANDS: (CardBrandInfo & { prefixes: Prefix[] })[] = [
   {
     brand: "maestro",
     name: "Maestro",
-    prefixes: [5018, 5020, 5038, 5893, 6304, 6759, [6761, 6763]],
+    prefixes: [[5000, 5059], [56, 58], 6304, 6390, 67],
     lengths: [12, 13, 14, 15, 16, 17, 18, 19],
     gaps: [4, 8, 12, 16],
     cvcLength: 3,
   },
 ]
 
-/** Lengths, grouping and code size for a brand. */
+// What a card number can be while its brand is unknown.
+const ANY_LENGTH = [12, 13, 14, 15, 16, 17, 18, 19]
+const IN_FOURS = [4, 8, 12, 16]
+
+/**
+ * Lengths, grouping and code size for a brand. A brand this file doesn't know ("unknown" from a
+ * payment processor, say) gets the name "Card" and the usual layout.
+ */
 export function cardBrandInfo(brand: CardBrand): CardBrandInfo {
-  const entry = CARD_BRANDS.find((candidate) => candidate.brand === brand) ?? CARD_BRANDS[0]
-  return { brand: entry.brand, name: entry.name, lengths: entry.lengths, gaps: entry.gaps, cvcLength: entry.cvcLength }
+  const entry = CARD_BRANDS.find((candidate) => candidate.brand === brand)
+  if (!entry) return { brand, name: "Card", lengths: ANY_LENGTH, gaps: IN_FOURS, cvcLength: 3 }
+  return { brand, name: entry.name, lengths: entry.lengths, gaps: entry.gaps, cvcLength: entry.cvcLength }
 }
 
 /** Keeps the digits of a card number: "4242-4242 4242" → "424242424242". */
 export function cardDigits(text: string): string {
-  return text.replace(/\D/g, "")
+  return toLatinDigits(text).replace(/\D/g, "")
 }
 
 /**
@@ -315,7 +358,7 @@ export function formatCardNumber(number: string, brand = detectCardBrand(number)
 /** Puts the spaces in, for digits or for the dots of a masked number. */
 function groupCard(characters: string, brand: CardBrand | undefined) {
   // A 16-digit Diners card prints in fours; only the 14-digit one uses 4-6-4.
-  const gaps = brand && !(brand === "diners" && characters.length > 14) ? cardBrandInfo(brand).gaps : [4, 8, 12, 16]
+  const gaps = brand && !(brand === "diners" && characters.length > 14) ? cardBrandInfo(brand).gaps : IN_FOURS
   let result = ""
   for (let index = 0; index < characters.length; index++) {
     if (index > 0 && gaps.includes(index)) result += " "
@@ -350,7 +393,7 @@ export function cardNumberStatus(number: string): CardNumberStatus {
   const digits = cardDigits(number)
   if (digits === "") return "empty"
   const brand = detectCardBrand(digits)
-  const lengths = brand ? cardBrandInfo(brand).lengths : [12, 13, 14, 15, 16, 17, 18, 19]
+  const lengths = brand ? cardBrandInfo(brand).lengths : ANY_LENGTH
   if (digits.length < Math.min(...lengths)) return "incomplete"
   if (!lengths.includes(digits.length)) return digits.length >= Math.max(...lengths) ? "invalid" : "incomplete"
   return luhnCheck(digits) ? "complete" : "invalid"
@@ -540,7 +583,9 @@ export const IBAN_LENGTHS: Record<string, number> = {
 
 /** Keeps the letters and digits of an IBAN, uppercased: "fr76 3000-6000" → "FR7630006000". */
 export function normalizeIban(text: string): string {
-  return text.toUpperCase().replace(/[^A-Z0-9]/g, "")
+  return toLatinDigits(text)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
 }
 
 /** Groups an IBAN in fours, the way banks print it. */
@@ -556,6 +601,7 @@ export function isIbanPrefix(iban: string): boolean {
 export type IbanStatus = "empty" | "incomplete" | "unknown-country" | "too-long" | "invalid" | "complete"
 
 export interface IbanCheck {
+  /** Where it stands: "incomplete" while more may follow, "complete" once it checks out. */
   status: IbanStatus
   /** Two-letter country code, once known. */
   country?: string
@@ -580,6 +626,27 @@ export function checkIban(text: string): IbanCheck {
   return { status: ibanRemainder(iban) === 1 ? "complete" : "invalid", country, length }
 }
 
+/**
+ * Finds a valid IBAN in a longer text, such as an invoice line: "Pay Mara, FR76 3000 6000 0112
+ * 3456 7890 189, by Friday". Undefined when none checks out.
+ */
+export function findIban(text: string): string | undefined {
+  const latin = toLatinDigits(text).toUpperCase()
+  for (const { 0: start, index } of latin.matchAll(/[A-Z]{2}\d{2}/g)) {
+    // Not from the middle of a word or a longer reference.
+    if (index > 0 && /[A-Z0-9]/.test(latin[index - 1])) continue
+    const length = IBAN_LENGTHS[start.slice(0, 2)]
+    if (!length) continue
+    let end = index
+    let iban = ""
+    while (end < latin.length && iban.length < length) iban += normalizeIban(latin[end++])
+    // Nor when more follows without a space: that is a longer IBAN with a mistake in it.
+    if (/[A-Z0-9]/.test(latin[end] ?? "")) continue
+    if (checkIban(iban).status === "complete") return iban
+  }
+  return undefined
+}
+
 function ibanRemainder(iban: string) {
   const rearranged = iban.slice(4) + iban.slice(0, 4)
   let remainder = 0
@@ -588,4 +655,141 @@ function ibanRemainder(iban: string) {
     for (const digit of value) remainder = (remainder * 10 + Number(digit)) % 97
   }
   return remainder
+}
+
+// ─── Typing money ───────────────────────────────────────────────────────────
+
+/** A currency's name in a locale: `currencyName("GBP")` → "British Pound". */
+export function currencyName(currency: string, locale = "en-US"): string {
+  let names = currencyNames.get(locale)
+  if (!names) {
+    names = new Intl.DisplayNames([locale], { type: "currency" })
+    currencyNames.set(locale, names)
+  }
+  return names.of(currency) ?? currency
+}
+
+const currencyNames = new Map<string, Intl.DisplayNames>()
+
+export interface CurrencySymbol {
+  /** "€", "$", "CHF". The short form, so Canadian dollars are "$" too: show the code next to it. */
+  symbol: string
+  /** Which side of the number the locale puts it: "$5", but "5 €" in French. */
+  position: "before" | "after"
+}
+
+/** A currency's symbol, and the side of the number a locale writes it on. */
+export function currencySymbol(currency: string, locale = "en-US"): CurrencySymbol {
+  const parts = numberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(1)
+  const at = parts.findIndex((part) => part.type === "currency")
+  return {
+    symbol: parts[at]?.value ?? currency,
+    position: at > parts.findIndex((part) => part.type === "integer") ? "after" : "before",
+  }
+}
+
+/** The marks a locale writes numbers with: "." and "," in English, "," and "." in German. */
+export function numberMarks(locale = "en-US"): { decimal: string; group: string } {
+  const parts = numberFormat(locale, INPUT_NUMBER).formatToParts(-1234567.8)
+  return {
+    decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
+    group: parts.find((part) => part.type === "group")?.value ?? ",",
+  }
+}
+
+// Fields take the digits on the keyboard, in locales that print their own too.
+const INPUT_NUMBER: Intl.NumberFormatOptions = { numberingSystem: "latn" }
+
+/** The same locale, writing 0-9: for amounts shown beside a field, so both use one set of digits. */
+export function withLatinDigits(locale: string): string {
+  return new Intl.Locale(locale, { numberingSystem: "latn" }).toString()
+}
+
+/**
+ * Lays out an amount while it is typed: grouped, with what comes after the decimal mark left as
+ * typed. `formatMoneyInput("1234.5", "de-DE")` → "1.234,5", `formatMoneyInput("12.", "en-US")` → "12.".
+ */
+export function formatMoneyInput(value: string, locale = "en-US"): string {
+  if (value === "") return ""
+  const [whole, fraction] = value.split(".")
+  const grouped = whole === "" ? "0" : numberFormat(locale, INPUT_NUMBER).format(BigInt(whole))
+  return fraction === undefined ? grouped : `${grouped}${numberMarks(locale).decimal}${fraction}`
+}
+
+/**
+ * Reads a pasted or received amount into a decimal string: "$1,234.50", "1.234,50 €", "1 234,50",
+ * "CHF 1'234.50". When both marks are there the last one is the decimal mark, and a mark used twice
+ * groups. A lone mark before exactly three digits ("1,234") follows the locale. Digits beyond the
+ * currency's precision are cut. Returns undefined for text that isn't one positive amount.
+ */
+export function parseMoney(text: string, currency: string, locale = "en-US"): string | undefined {
+  const digits = currencyDigits(currency)
+  const bare = toLatinDigits(text)
+    .replace(/[٫．]/g, ".")
+    .replace(/[٬，]/g, ",")
+    .replace(/[\s\u200E\u200F\u202A-\u202E\u2066-\u2069'’]/g, "")
+    // The currency around it: a symbol, a code, or both ("US$12", "12 EUR").
+    .replace(/^[^\d.,\-−(]+|[^\d.,]+$/g, "")
+  if (!/^[\d.,]*\d[\d.,]*$/.test(bare)) return undefined
+
+  const lastDot = bare.lastIndexOf(".")
+  const lastComma = bare.lastIndexOf(",")
+  const last = lastDot > lastComma ? "." : ","
+  const at = Math.max(lastDot, lastComma)
+  let mark = at === -1 ? undefined : last
+  if (mark) {
+    const once = bare.indexOf(mark) === at
+    const mixed = lastDot !== -1 && lastComma !== -1
+    const threeAfter = bare.length - at - 1 === 3 && at > 0 && at <= 3
+    if (!once || (!mixed && threeAfter && (mark === numberMarks(locale).group || digits === 0))) mark = undefined
+  }
+  const [whole, fraction = ""] = mark ? [bare.slice(0, at), bare.slice(at + 1)] : [bare]
+  const wholeDigits = whole.replace(/\D/g, "").replace(/^0+(?=\d)/, "") || "0"
+  const kept = fraction.replace(/\D/g, "").slice(0, digits)
+  return kept ? `${wholeDigits}.${kept}` : wholeDigits
+}
+
+/** Compares two decimal amounts exactly. Returns -1, 0 or 1. */
+export function compareMoney(a: string | number, b: string | number): -1 | 0 | 1 {
+  const difference = sumMoney([a, negate(toDecimal(b))])
+  return /^-?0*(\.0*)?$/.test(difference) ? 0 : difference.startsWith("-") ? -1 : 1
+}
+
+function negate(decimal: string) {
+  return decimal.startsWith("-") ? decimal.slice(1) : `-${decimal}`
+}
+
+/**
+ * Converts money at an exchange rate, exactly, to the precision of the currency it becomes:
+ * `convertMoney("995.88", "0.8421", "GBP")` → "838.63". What is left over is cut, never rounded up:
+ * the amount shown is one the rate really gives.
+ */
+export function convertMoney(amount: string | number, rate: string | number, to: string): string {
+  const [value, valueScale] = exact(amount)
+  const [factor, factorScale] = exact(rate)
+  const digits = currencyDigits(to)
+  return fromUnits(
+    (value * factor * BigInt(10) ** BigInt(digits)) / BigInt(10) ** BigInt(valueScale + factorScale),
+    digits
+  )
+}
+
+/**
+ * The other way round: the least that has to be converted to give an amount. `amountToConvert("838.63",
+ * "0.8421", "EUR")` → "995.88". Rounded up to the last digit, so converting it is never short.
+ */
+export function amountToConvert(wanted: string | number, rate: string | number, from: string): string {
+  const [value, valueScale] = exact(wanted)
+  const [factor, factorScale] = exact(rate)
+  if (factor <= BigInt(0)) throw new Error(`Not an exchange rate: "${rate}"`)
+  const digits = currencyDigits(from)
+  const top = value * BigInt(10) ** BigInt(digits + factorScale)
+  const bottom = factor * BigInt(10) ** BigInt(valueScale)
+  return fromUnits((top + bottom - BigInt(1)) / bottom, digits)
+}
+
+function exact(value: string | number): [units: bigint, scale: number] {
+  const decimal = toDecimal(value)
+  const scale = decimal.split(".")[1]?.length ?? 0
+  return [toUnits(decimal, scale), scale]
 }

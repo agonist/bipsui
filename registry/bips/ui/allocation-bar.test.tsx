@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { frame } from "motion/react"
 import { describe, expect, it, vi } from "vitest"
 
 import { AllocationBar, splitAllocation, type Allocation } from "./allocation-bar"
@@ -10,6 +11,11 @@ const WALLET: Allocation[] = [
   { id: "eth", label: "ETH", value: "600", color: "#627EEA" },
   { id: "link", label: "LINK", value: "100" },
 ]
+
+/** The wallet with LINK worth `value`. */
+function withLink(value: string) {
+  return WALLET.map((item) => (item.id === "link" ? { ...item, value } : item))
+}
 
 /** A small seeded random source, so a failing split can be found again. */
 function random(seed: number) {
@@ -47,8 +53,33 @@ function segment(container: HTMLElement, id: string) {
   return container.querySelector(`[data-segment="${id}"]`) as HTMLElement
 }
 
+function opacity(container: HTMLElement, id: string) {
+  return segment(container, id).style.opacity
+}
+
+/** The transform of a segment's inner pill, whose right end sits at the segment's end. */
+function fill(container: HTMLElement, id: string) {
+  return (segment(container, id).querySelector(":scope > span > span") as HTMLElement).style.transform
+}
+
+/** Waits for Motion's next frame: an instant change has landed by then, a fade has only begun. */
+function nextFrame() {
+  return new Promise<void>((resolve) => frame.postRender(() => resolve()))
+}
+
+/** Waits for the browser's next frame and the render it starts. */
+function nextAnimationFrame() {
+  return act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+}
+
 function dimmed(container: HTMLElement) {
   return Array.from(container.querySelectorAll("[data-dimmed]")).map((node) => node.getAttribute("data-segment"))
+}
+
+function lit() {
+  return rows()
+    .filter((item) => item.hasAttribute("data-active"))
+    .map((item) => within(item).getAllByText(/./)[0].textContent)
 }
 
 describe("splitAllocation", () => {
@@ -143,6 +174,22 @@ describe("splitAllocation", () => {
     ])
   })
 
+  it("always names the largest holding, even when every holding is under minPercent", () => {
+    // 150 holdings of about 0.67% each: all under 1%.
+    const index = Array.from({ length: 150 }, (_, i) => ({ id: `s${i}`, label: `S${i}`, value: String(1000 - i) }))
+    const { slices } = splitAllocation(index)
+    expect(slices.map((slice) => slice.label)).toEqual(["S0", "Other"])
+    expect(slices[1].members).toHaveLength(149)
+
+    const quarters = Array.from({ length: 25 }, (_, i) => ({ id: `q${i}`, label: `Q${i}`, value: "4" }))
+    expect(splitAllocation(quarters, { minPercent: 5 }).slices.map((slice) => slice.label)).toEqual(["Q0", "Other"])
+    // Two small holdings: the largest is named, and the other is a lone one, so it keeps its name too.
+    expect(splitAllocation(quarters.slice(0, 2), { minPercent: 60 }).slices.map((slice) => slice.label)).toEqual([
+      "Q0",
+      "Q1",
+    ])
+  })
+
   it("gives the last step to the largest remainder", () => {
     const thirds = splitAllocation(["100", "100", "100"].map((value, index) => ({ id: `${index}`, label: "", value })))
     expect(thirds.slices.map((slice) => slice.percent)).toEqual([33.4, 33.3, 33.3])
@@ -169,6 +216,39 @@ describe("AllocationBar", () => {
     expect(rows()).toHaveLength(5)
     expect(within(row("Other")).getAllByText(/5 holdings/).length).toBeGreaterThan(0)
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain("Other (5 holdings) 54.4%")
+  })
+
+  it("names what Other holds in the row, not only in its title", () => {
+    const items = Array.from({ length: 9 }, (_, index) => ({
+      id: `${index}`,
+      label: `T${index}`,
+      value: String(100 - index),
+    }))
+    render(<AllocationBar items={items} />)
+    const names = within(row("Other")).getByText(/T4, T5, T6, T7, T8/)
+    // For screen readers: the row looks the same.
+    expect(names.className).toContain("sr-only")
+  })
+
+  it("formats dollars exactly from the decimal string, cut to the cent", () => {
+    const { rerender } = render(
+      <AllocationBar
+        items={[
+          { id: "wbtc", label: "WBTC", value: "2041418.4097" },
+          { id: "eth", label: "ETH", value: "123456.795" },
+          { id: "dust", label: "DUST", value: "0.004" },
+        ]}
+      />
+    )
+    // Millions shorten in the legend; below that, cut, never rounded up.
+    expect(row("WBTC").textContent).toContain("$2.04M")
+    expect(row("ETH").textContent).toContain("$123,456.79")
+    expect(row("DUST").textContent).toContain("<$0.01")
+    expect(screen.getByText("$2,164,875.20")).toBeTruthy()
+
+    // A total under a billion keeps every cent: a float would round it up to $1,000,000,000.00.
+    rerender(<AllocationBar items={[{ id: "t-bills", label: "T-bills", value: "999999999.999" }]} />)
+    expect(screen.getByText("$999,999,999.99")).toBeTruthy()
   })
 
   it("reads <0.1% for a share that rounds to nothing", () => {
@@ -230,6 +310,11 @@ describe("AllocationBar", () => {
     expect(row("ETH").hasAttribute("data-active")).toBe(true)
     expect(row("ETH").className).not.toContain("transition")
     expect(dimmed(container).sort()).toEqual(["item:link", "item:usdc"])
+    // The segments are dimmed already, not fading there.
+    await nextFrame()
+    expect(opacity(container, "item:usdc")).toBe("0.35")
+    expect(opacity(container, "item:link")).toBe("0.35")
+    expect(opacity(container, "item:eth")).toBe("1")
 
     await user.tab()
     expect(document.activeElement).toBe(row("USDC"))
@@ -238,6 +323,82 @@ describe("AllocationBar", () => {
     await user.tab()
     await user.tab()
     expect(dimmed(container)).toEqual([])
+  })
+
+  it("lets whichever moved last, pointer or keyboard, light the row", async () => {
+    const user = userEvent.setup()
+    const { container } = render(<AllocationBar items={WALLET} />)
+
+    // The pointer stays on ETH while Tab moves focus on to USDC.
+    await user.click(row("ETH"))
+    await user.tab()
+    expect(document.activeElement).toBe(row("USDC"))
+    expect(lit()).toEqual(["USDC"])
+    expect(dimmed(container).sort()).toEqual(["item:eth", "item:link"])
+
+    // Then the pointer moves to LINK, and wins; when it leaves, the focused row lights again.
+    await user.hover(row("LINK"))
+    expect(lit()).toEqual(["LINK"])
+    await user.unhover(row("LINK"))
+    expect(lit()).toEqual(["USDC"])
+  })
+
+  it("keeps nothing lit after a click once the pointer leaves", async () => {
+    const user = userEvent.setup()
+    const { container } = render(<AllocationBar items={WALLET} />)
+
+    await user.click(row("USDC"))
+    expect(lit()).toEqual(["USDC"])
+    // The click focused the row, but that focus shows no ring, so it lights nothing on its own.
+    await user.unhover(row("USDC"))
+    expect(document.activeElement).toBe(row("USDC"))
+    expect(lit()).toEqual([])
+    expect(dimmed(container)).toEqual([])
+  })
+
+  it("forgets a focused row that is no longer drawn, so it doesn't light up when it comes back", async () => {
+    const user = userEvent.setup()
+    const { container, rerender } = render(<AllocationBar items={withLink("100")} />)
+
+    await user.tab()
+    await user.tab()
+    await user.tab()
+    expect(lit()).toEqual(["LINK"])
+
+    // LINK sells out, which takes its row and the focus with it, then comes back.
+    rerender(<AllocationBar items={withLink("0")} />)
+    expect(document.activeElement).toBe(document.body)
+    rerender(<AllocationBar items={withLink("100")} />)
+    expect(lit()).toEqual([])
+    expect(dimmed(container)).toEqual([])
+  })
+
+  it("draws the holdings of the first render at their span at once", () => {
+    const { container } = render(<AllocationBar items={WALLET} />)
+    // ETH takes 0–60% of the bar, USDC 60–90%, LINK the rest.
+    expect(fill(container, "item:eth")).toBe("translateX(calc(-40% - 1px))")
+    expect(fill(container, "item:usdc")).toBe("translateX(calc(-70% - 2px))")
+    expect(fill(container, "item:link")).toBe("translateX(calc(-90% - 1px))")
+  })
+
+  it("grows a holding that appears after the first render from its start", async () => {
+    const { container, rerender } = render(<AllocationBar items={withLink("0")} />)
+    rerender(<AllocationBar items={withLink("100")} />)
+    // Its first frame ends where it starts, at 90%: the pill sits a whole bar left of its clip.
+    expect(fill(container, "item:link")).toBe("translateX(calc(-100% - 1px))")
+    // Then it takes its span, which the transition slides it to.
+    await nextAnimationFrame()
+    expect(fill(container, "item:link")).toBe("translateX(calc(-90% - 1px))")
+  })
+
+  it("grows a holding in again when it comes back after leaving", async () => {
+    const { container, rerender } = render(<AllocationBar items={WALLET} />)
+    rerender(<AllocationBar items={withLink("0")} />)
+    await waitFor(() => expect(segment(container, "item:link")).toBeNull())
+    rerender(<AllocationBar items={withLink("100")} />)
+    expect(fill(container, "item:link")).toBe("translateX(calc(-100% - 1px))")
+    await nextAnimationFrame()
+    expect(fill(container, "item:link")).toBe("translateX(calc(-90% - 1px))")
   })
 
   it("shows the empty state when nothing is held", () => {

@@ -27,12 +27,12 @@ export default function NetworkSelectDemo() {
   }
 
   return (
-    <div className="flex min-h-[28rem] w-full max-w-sm flex-col gap-3 pt-2">
+    <div className="flex w-full max-w-sm flex-col gap-4">
       <div className="flex items-center justify-between gap-2 rounded-2xl border bg-card py-2 pr-2 pl-4 text-card-foreground shadow-sm">
         <span className="text-sm font-semibold">Swap</span>
         <div className="flex min-w-0 items-center gap-2">
           <NetworkSelect networks={DEMO_NETWORKS} value={chainId} onValueChange={switchNetwork} align="end" />
-          <WalletAddress address={DEMO_ADDRESS} hideAvatar className="max-[23rem]:hidden" />
+          <WalletAddress address={DEMO_ADDRESS} hideAvatar className="max-[25rem]:hidden" />
         </div>
       </div>
       <DemoControls>

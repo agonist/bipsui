@@ -4,13 +4,13 @@ import * as React from "react"
 import { motion, type Transition } from "motion/react"
 
 import { cn } from "@/lib/utils"
-import { usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { BAR, FADE, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/registry/bips/lib/payment-format"
 
 /** Where spending stands against the limit. Pending money counts, as it does for the card. */
 export type SpendingLimitStatus = "within" | "warning" | "reached" | "over"
 
-export interface SpendingLimitProps {
+export interface SpendingLimitProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** Money spent this period and settled, as a decimal string in `currency`: "1137.10". */
   spent: string
   /** The most that can be spent this period, as a decimal string. */
@@ -19,7 +19,10 @@ export interface SpendingLimitProps {
   currency: string
   /** Card payments authorised but not settled yet. They count against the limit. */
   pending?: string
-  /** When the limit starts over: a Date, an ISO string or a timestamp in milliseconds. */
+  /**
+   * When the limit starts over: a Date, an ISO string or a timestamp in milliseconds. A day without a
+   * time ("2027-01-01") is that day in every time zone.
+   */
   resetsAt?: Date | string | number
   /** Default "Spending limit". */
   label?: React.ReactNode
@@ -36,7 +39,6 @@ export interface SpendingLimitProps {
    * server renders the reset as a date and the browser then switches to "tomorrow" or "in 12 days".
    */
   now?: Date
-  className?: string
 }
 
 const DEFAULT_WARN_AT = 0.8
@@ -75,10 +77,6 @@ const STRIPE: Record<SpendingLimitStatus, string> = {
 
 const STRIPES = "repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 5px)"
 
-// No bounce: an amount that overshoots would read, for a moment, as more spending than there is.
-const BAR_SPRING: Transition = { type: "spring", duration: 0.5, bounce: 0 }
-const INSTANT: Transition = { duration: 0 }
-
 /**
  * A card's spending limit or a budget: what is left, what is spent and still pending, and
  * when it starts over. The bar turns amber close to the limit and red once it is reached.
@@ -96,6 +94,7 @@ export function SpendingLimit({
   onEdit,
   now,
   className,
+  ...props
 }: SpendingLimitProps) {
   const id = React.useId().replace(/[^\w-]/g, "")
   const labelId = `spending-limit-${id}`
@@ -103,23 +102,30 @@ export function SpendingLimit({
   const reduceMotion = usePrefersReducedMotion()
   const viewerZone = useViewerTimeZone()
   const timeZone = timeZoneProp ?? viewerZone
-  const clock = useClock(now)
+  const clock = useClock(now, resetsAt !== undefined)
+  const hydrated = useHydrated()
 
   const summary = summarize({ spent, pending, limit, currency, warnAt })
   const { status } = summary
   const money = (minor: bigint) => formatMoney(fromMinorUnits(minor, currency), currency, { locale })
   const words = describe(summary, money)
   const reset = resetsAt === undefined ? undefined : resetWording(resetsAt, clock, locale, timeZone)
+  // Before the viewer's zone is known the date can be a day off, so it keeps its place unseen.
+  const resetHidden = !hydrated && timeZoneProp === undefined && !isDay(resetsAt)
 
   // Screen readers hear when the state changes (close to the limit, reached, over), not every
-  // payment in between. Nothing is said on mount: the meter already reads it.
+  // payment in between. Nothing is said on mount: the meter already reads it. The words name the
+  // state only, so they stay true while it holds; the amounts are in the meter.
   const [announced, setAnnounced] = React.useState({ status, text: "" })
   if (announced.status !== status) setAnnounced({ status, text: words.announcement })
 
-  const transition = reduceMotion ? INSTANT : BAR_SPRING
+  // BAR is a tween, so it never overshoots: an amount that did would read, for a moment, as more
+  // spending than there is. Under reduced motion the bars jump, but the pending stripes still fade:
+  // opacity isn't movement.
+  const transition: Transition = reduceMotion ? { duration: 0, opacity: FADE } : BAR
 
   return (
-    <div data-status={status} className={cn("w-full", className)}>
+    <div {...props} data-status={status} className={cn("w-full", className)}>
       <div className="flex items-start justify-between gap-3">
         {/* Beside Edit, the label takes the button's height so their first lines line up. */}
         <span id={labelId} className={cn("min-w-0 text-sm text-muted-foreground", onEdit && "py-1")}>
@@ -133,7 +139,7 @@ export function SpendingLimit({
             // "Edit Monthly limit": the button names what it edits.
             aria-labelledby={`${editId} ${labelId}`}
             className={cn(
-              "h-7 shrink-0 touch-manipulation rounded-full bg-secondary px-3 text-[13px] font-medium text-secondary-foreground select-none hover:bg-accent",
+              "h-7 shrink-0 touch-manipulation rounded-full bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}
@@ -163,6 +169,7 @@ export function SpendingLimit({
         aria-valuemax={100}
         aria-valuenow={summary.percent}
         aria-valuetext={words.valueText}
+        dir="ltr"
         className="relative mt-3.5 h-2 overflow-hidden rounded-full bg-muted"
       >
         {/* Moved rather than stretched, so the stripes keep their spacing at any width. */}
@@ -183,7 +190,7 @@ export function SpendingLimit({
         />
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] leading-5 text-muted-foreground tabular-nums">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem] leading-5 text-muted-foreground tabular-nums">
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             {summary.pending !== BigInt(0) && <Swatch className={FILL[status]} />}
@@ -196,7 +203,11 @@ export function SpendingLimit({
             </span>
           )}
         </span>
-        {reset && <span className="whitespace-nowrap">{reset}</span>}
+        {reset && (
+          <span aria-hidden={resetHidden || undefined} className={cn("whitespace-nowrap", resetHidden && "invisible")}>
+            {reset}
+          </span>
+        )}
       </div>
 
       <span className="sr-only" aria-live="polite">
@@ -260,14 +271,19 @@ function summarize({
     left < zero ? "over" : left === zero ? "reached" : used * BigInt(MILLIONTHS) >= warnFrom ? "warning" : "within"
 
   // Past the limit the bar is full: it stretches to what was used, so nothing overflows.
-  // A refund larger than the spending leaves the bar empty rather than going below zero.
-  const solid = spent > zero ? spent : zero
-  const striped = solid + (pending > zero ? pending : zero)
+  // A refund larger than the spending leaves the bar empty rather than going below zero, and a
+  // pending refund comes off the solid part: the bar always ends where the status says.
+  const striped = used > zero ? used : zero
+  const settled = spent + (pending < zero ? pending : zero)
+  const solid = settled < zero ? zero : settled > striped ? striped : settled
   const full = striped > limit ? striped : limit
-  // A zero limit, nothing spent: any payment would go over, so the bar reads as full.
-  const spentShare = full > zero ? ratio(solid, full) : 1
-  const usedShare = full > zero ? ratio(striped, full) : 1
-  const percent = limit > zero ? Math.min(Math.max(Math.round(ratio(used, limit) * 100), 0), 100) : 100
+  // A zero limit and nothing left: any payment would go over, so the bar reads as full.
+  const empty = left > zero ? 0 : 1
+  const spentShare = full > zero ? ratio(solid, full) : empty
+  const usedShare = full > zero ? ratio(striped, full) : empty
+  // 100 only once the limit is reached, and not 0 once something is used.
+  const percent =
+    used >= limit ? 100 : Math.min(Math.max(Math.round(ratio(used, limit) * 100), used > zero ? 1 : 0), 99)
 
   return { status, spent, pending, limit, left, spentShare, usedShare, percent }
 }
@@ -290,7 +306,7 @@ function describe(summary: Summary, money: (minor: bigint) => string) {
         headline: over,
         rest: `over your limit of ${money(limit)}`,
         valueText: `${used}, ${over} over your limit`,
-        announcement: `${over} over your limit`,
+        announcement: "Over your limit",
       }
     }
     case "reached":
@@ -305,14 +321,14 @@ function describe(summary: Summary, money: (minor: bigint) => string) {
         headline: money(left),
         rest: `left of ${money(limit)}`,
         valueText: `${used}, ${money(left)} left, close to your limit`,
-        announcement: `Close to your limit: ${money(left)} left`,
+        announcement: "Close to your limit",
       }
     default:
       return {
         headline: money(left),
         rest: `left of ${money(limit)}`,
         valueText: `${used}, ${money(left)} left`,
-        announcement: `${money(left)} left of ${money(limit)}`,
+        announcement: "Within your limit",
       }
   }
 }
@@ -346,21 +362,33 @@ function resetWording(
   locale: string,
   timeZone: string
 ): string | undefined {
+  // The sentence is English, so its dates are too: "Resets dans 4 jours" reads as a mistake.
+  locale = /^en\b/i.test(locale) ? locale : "en-GB"
   const reset = new Date(resetsAt)
   const time = reset.getTime()
   if (!Number.isFinite(time)) return undefined
-  if (now === null) return `Resets on ${calendarDate(reset, locale, timeZone, true)}`
-  if (time <= now) return undefined
+  // A day without a time is midnight UTC to JavaScript: read there, it is the same day everywhere.
+  const wholeDay = isDay(resetsAt)
+  const resetZone = wholeDay ? "UTC" : timeZone
+  if (now === null) return `Resets on ${calendarDate(reset, locale, resetZone, true)}`
 
-  const days = Math.round((keyToUtc(dayKey(reset, timeZone)) - keyToUtc(dayKey(new Date(now), timeZone))) / 86_400_000)
+  const today = dayKey(new Date(now), timeZone)
+  const days = Math.round((keyToUtc(dayKey(reset, resetZone)) - keyToUtc(today)) / 86_400_000)
+  // A whole day starts over as it begins, so on the day itself it already has.
+  if (wholeDay ? days <= 0 : time <= now) return undefined
   if (days === 0) {
     const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(reset)
     return `Resets ${relativeDays(0, locale)} at ${clock}`
   }
   if (days < RELATIVE_DAYS) return `Resets ${relativeDays(days, locale)}`
   // The year only when it is another one and the date could be mistaken for this year's.
-  const otherYear = dayKey(reset, timeZone).slice(0, 4) !== dayKey(new Date(now), timeZone).slice(0, 4)
-  return `Resets on ${calendarDate(reset, locale, timeZone, otherYear && days > 31)}`
+  const otherYear = dayKey(reset, resetZone).slice(0, 4) !== today.slice(0, 4)
+  return `Resets on ${calendarDate(reset, locale, resetZone, otherYear && days > 31)}`
+}
+
+/** "2027-01-01": a day, with no time or time zone. */
+function isDay(value: Date | string | number | undefined) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())
 }
 
 function relativeDays(days: number, locale: string) {
@@ -405,17 +433,28 @@ function useViewerTimeZone() {
   )
 }
 
+function useHydrated() {
+  return React.useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false
+  )
+}
+
 function subscribeToClock(onChange: () => void) {
   // Left open past midnight, "tomorrow" becomes "today".
   const timer = window.setInterval(onChange, 60_000)
   return () => window.clearInterval(timer)
 }
 
-/** The time to word the reset from: `now` when given, else the viewer's clock to the minute. */
-function useClock(now: Date | undefined): number | null {
+/**
+ * The time to word the reset from: `now` when given, else the viewer's clock to the minute.
+ * It ticks only while there is a reset to word.
+ */
+function useClock(now: Date | undefined, ticking: boolean): number | null {
   const fixed = now?.getTime()
   return React.useSyncExternalStore(
-    fixed === undefined ? subscribeToClock : noSubscribe,
+    fixed === undefined && ticking ? subscribeToClock : noSubscribe,
     () => fixed ?? Math.floor(Date.now() / 60_000) * 60_000,
     () => fixed ?? null
   )

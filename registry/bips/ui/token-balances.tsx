@@ -3,7 +3,14 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
-import { formatAmount, formatFiat, formatPercent, formatPrice, isZeroAmount } from "@/registry/bips/lib/crypto-format"
+import {
+  formatAmount,
+  formatFiat,
+  formatPercent,
+  formatPrice,
+  isZeroAmount,
+  tryDecimalString,
+} from "@/registry/bips/lib/crypto-format"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
 import { TokenIcon, tokenKey, type Token } from "@/registry/bips/ui/token-icon"
 
@@ -16,7 +23,7 @@ export interface TokenBalance extends Token {
   change24h?: number
 }
 
-export interface TokenBalancesProps {
+export interface TokenBalancesProps extends Omit<React.ComponentProps<"div">, "children"> {
   tokens: TokenBalance[]
   /**
    * Balances worth less than this many dollars count as small and start hidden, with
@@ -31,7 +38,6 @@ export interface TokenBalancesProps {
   onTokenClick?: (token: TokenBalance) => void
   /** Default "Total balance". */
   label?: React.ReactNode
-  className?: string
 }
 
 // "Show more" adds this many rows at a time, so a wallet with a thousand airdrops stays quick.
@@ -57,6 +63,7 @@ export function TokenBalances({
   onTokenClick,
   label = "Total balance",
   className,
+  ...props
 }: TokenBalancesProps) {
   const [showSmall, setShowSmall] = React.useState(false)
   const [limit, setLimit] = React.useState(pageSize)
@@ -79,12 +86,14 @@ export function TokenBalances({
   const listed = showSmall ? rows : rows.filter((row) => !isSmall(row))
   const page = listed.slice(0, limit)
   const remaining = listed.length - page.length
+  // Small balances come last, so they are offered once every larger one is on screen.
+  const smallToggle = small.length > 0 && (showSmall || remaining === 0)
 
   const { total, change, changePercent, unpriced } = summarize(rows)
 
   return (
-    <div className={cn("w-full", className)}>
-      <div className="px-2">
+    <div {...props} className={cn("w-full", className)}>
+      <div className="@container px-2">
         <div className="text-sm text-muted-foreground">{label}</div>
         {loading ? (
           // The same heights as the total and the change line, so nothing moves when they arrive.
@@ -101,18 +110,25 @@ export function TokenBalances({
             <RollingNumber
               value={total}
               format={(value) => formatFiat(Number(value), { compact: Number(value) >= 1e9 })}
-              className="text-3xl font-semibold tracking-tight"
+              className="text-[length:min(1.875rem,12cqi)] leading-9 font-semibold tracking-tight"
             />
-            <div
-              className={cn(
-                "mt-0.5 text-sm tabular-nums",
-                change > 0 ? "text-positive" : change < 0 ? "text-negative" : "text-muted-foreground"
-              )}
-            >
-              {change === 0 ? "No change" : `${change > 0 ? "+" : "-"}${formatFiat(Math.abs(change))}`}
-              {change !== 0 && ` (${formatPercent(changePercent)})`}
-              <span className="text-muted-foreground"> in 24h</span>
-            </div>
+            {/* Left out when no token says how it moved: that isn't the same as no change. */}
+            {change !== undefined && (
+              <div
+                className={cn(
+                  "mt-0.5 text-sm tabular-nums",
+                  change > 0 ? "text-positive" : change < 0 ? "text-negative" : "text-muted-foreground"
+                )}
+              >
+                {/* On its own, so the signs stay in front of the numbers on a right-to-left page. */}
+                <bdi>
+                  {change === 0
+                    ? "No change"
+                    : `${change > 0 ? "+" : "-"}${formatFiat(Math.abs(change))} (${formatPercent(changePercent)})`}
+                </bdi>
+                <span className="text-muted-foreground"> in 24h</span>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -155,7 +171,7 @@ export function TokenBalances({
               ))}
             </ul>
           )}
-          {(remaining > 0 || small.length > 0) && (
+          {(remaining > 0 || smallToggle) && (
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
               {remaining > 0 && (
                 <FooterButton
@@ -172,8 +188,15 @@ export function TokenBalances({
                     : `Show ${remaining} more`}
                 </FooterButton>
               )}
-              {small.length > 0 && (
-                <FooterButton onClick={() => setShowSmall(!showSmall)} className="ml-auto">
+              {smallToggle && (
+                <FooterButton
+                  onClick={() => {
+                    // Room for the rows it promises, up to a page of them.
+                    if (!showSmall) setLimit(Math.max(limit, listed.length + Math.min(small.length, MORE)))
+                    setShowSmall(!showSmall)
+                  }}
+                  className="ms-auto"
+                >
                   {showSmall
                     ? "Hide small balances"
                     : `Show ${small.length.toLocaleString("en-US")} small ${small.length === 1 ? "balance" : "balances"}`}
@@ -198,17 +221,20 @@ function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) 
   const content = (
     <>
       <TokenIcon token={token} size={36} />
-      <div className="min-w-0 flex-1">
+      {/* 6rem for the name before the amounts move under it, as they do with very large text. */}
+      <div className="min-w-0 flex-1 basis-24">
         <div title={token.symbol} className="truncate text-sm font-semibold">
           {token.symbol}
+          {/* The badge on the logo says it to everyone else. */}
+          {token.network && <span className="sr-only"> on {token.network.name}</span>}
         </div>
-        <div className="flex items-baseline gap-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+        <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {token.usdPrice === undefined ? (
             <span title={token.name} className="min-w-0 truncate">
               {token.name}
             </span>
           ) : (
-            <span>{formatPrice(token.usdPrice)}</span>
+            <bdi>{formatPrice(token.usdPrice)}</bdi>
           )}
           {token.change24h !== undefined && (
             <span
@@ -216,23 +242,27 @@ function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) 
                 token.change24h > 0 ? "text-positive" : token.change24h < 0 ? "text-negative" : "text-muted-foreground"
               )}
             >
-              {formatPercent(token.change24h)}
+              <bdi>{formatPercent(token.change24h)}</bdi>
             </span>
           )}
         </div>
       </div>
-      <div className="shrink-0 text-right tabular-nums">
+      <div className="ms-auto shrink-0 text-end tabular-nums">
         <div className={cn("text-sm font-medium", worth === undefined && "text-muted-foreground")}>
-          {worth === undefined ? "No price" : formatFiat(worth, { compact: worth >= COMPACT_FROM })}
+          <bdi>{worth === undefined ? "No price" : formatFiat(worth, { compact: worth >= COMPACT_FROM })}</bdi>
         </div>
         <div className="text-xs text-muted-foreground">
-          {formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}
+          <bdi>
+            {tryDecimalString(token.balance) === undefined
+              ? "–"
+              : formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}
+          </bdi>
         </div>
       </div>
     </>
   )
 
-  const rowClass = "flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left"
+  const rowClass = "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2.5 text-start"
   if (!onClick) return <div className={rowClass}>{content}</div>
   return (
     <button
@@ -263,7 +293,7 @@ function FooterButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "rounded-lg px-1.5 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground",
+        "rounded-lg px-1.5 py-1 text-[0.8125rem] font-medium text-muted-foreground hover:text-foreground",
         "transition-[scale,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className
@@ -276,13 +306,16 @@ function FooterButton({
 
 /** A placeholder bar. It pulses only for people who haven't asked for less motion. */
 function Bar({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("rounded-md bg-muted motion-safe:animate-pulse", className)} />
+  return <div aria-hidden className={cn("rounded-md bg-foreground/[0.07] motion-safe:animate-pulse", className)} />
 }
 
-/** Priced tokens by value, largest first; unpriced ones after, in the order given. Empty balances go. */
+/**
+ * Priced tokens by value, largest first; unpriced ones after, in the order given. Empty balances go.
+ * One that can't be read stays, without a value: it is still a token someone holds.
+ */
 function sortByWorth(tokens: TokenBalance[]): Row[] {
   return tokens
-    .filter((token) => !isZeroAmount(token.balance))
+    .filter((token) => tryDecimalString(token.balance) === undefined || !isZeroAmount(token.balance))
     .map((token, order) => {
       const worth = token.usdPrice === undefined ? undefined : Number(token.balance) * token.usdPrice
       return { token, order, worth: worth !== undefined && Number.isFinite(worth) ? worth : undefined }
@@ -290,22 +323,24 @@ function sortByWorth(tokens: TokenBalance[]): Row[] {
     .sort((a, b) => (b.worth ?? -1) - (a.worth ?? -1) || a.order - b.order)
 }
 
-/** The total, and how it moved: each token's value 24 hours ago, from its own change. */
+/** The total, and how it moved: each token's value 24 hours ago, from its own change. Undefined when none has one. */
 function summarize(rows: Row[]) {
   let total = 0
   let before = 0
   let unpriced = 0
+  let moved = false
   for (const { token, worth } of rows) {
     if (worth === undefined) {
       unpriced++
       continue
     }
     total += worth
+    if (token.change24h !== undefined) moved = true
     const factor = token.change24h === undefined ? 1 : 1 + token.change24h / 100
     // A token that lost everything has no value to go back from: count it as unchanged.
     before += factor > 0 ? worth / factor : worth
   }
   // Float leftovers under half a cent read as no change, not "+<$0.01".
-  const change = Math.abs(total - before) < 0.005 ? 0 : total - before
-  return { total, change, changePercent: before > 0 ? (change / before) * 100 : 0, unpriced }
+  const change = !moved ? undefined : Math.abs(total - before) < 0.005 ? 0 : total - before
+  return { total, change, changePercent: change && before > 0 ? (change / before) * 100 : 0, unpriced }
 }

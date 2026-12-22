@@ -5,9 +5,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { encode } from "uqr"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { setImmediate as realSetImmediate } from "node:timers"
+
 import { ReceiveCard } from "./receive-card"
 
-const ADDRESS = "0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d"
+const ADDRESS = "0x8a3f1e7c29B04D6C5e0A91bf7d24C6E3A5F0B19d"
+const OTHER = "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984"
 const BASE = { name: "Base", logo: "/logos/networks/8453.svg", color: "#0052FF" }
 const USDC = { symbol: "USDC", logo: "/logos/tokens/usdc.svg", color: "#2775CA" }
 
@@ -53,6 +56,23 @@ async function click(element: HTMLElement) {
   await act(async () => {
     fireEvent.click(element, { detail: 1 })
   })
+}
+
+/** A clipboard that answers only when the test says so. */
+function pendingClipboard() {
+  let settle: (() => void) | undefined
+  stubClipboard(() => new Promise<void>((resolve) => (settle = resolve)))
+  return { settle: () => act(async () => settle?.()) }
+}
+
+/** The labels inside the Copy button, the one leaving first. */
+function labels(button: HTMLElement) {
+  return Array.from(button.children) as HTMLElement[]
+}
+
+/** One turn of the real event loop, after which Node reports a rejection nothing handled. */
+function nextTask() {
+  return new Promise((resolve) => realSetImmediate(resolve))
 }
 
 /** The dark modules the path draws, as "x,y". Each subpath is one horizontal run of modules. */
@@ -110,11 +130,40 @@ describe("ReceiveCard", () => {
       ])
     })
 
-    it("encodes value instead of the address when given", () => {
+    it("encodes value instead of the address when given, and says what it is", () => {
       const request = `ethereum:${ADDRESS}@8453?value=1e16`
       const { container } = render(<ReceiveCard address={ADDRESS} value={request} />)
 
       expect(drawnModules(container)).toEqual(encodedModules(request, "M").modules)
+      expect(screen.getByRole("img", { name: "QR code of this payment request" })).toBeTruthy()
+    })
+
+    it("encodes the address when value is empty", () => {
+      const { container } = render(<ReceiveCard address={ADDRESS} value="" />)
+
+      expect(drawnModules(container)).toEqual(encodedModules(ADDRESS, "M").modules)
+      expect(screen.getByRole("img", { name: "QR code of this address" })).toBeTruthy()
+    })
+
+    it("shows a note instead of a code too long to draw, and still copies", async () => {
+      const writeText = stubClipboard(() => Promise.resolve())
+      // 1,339 bytes: more than the highest error correction holds (1,273), less than medium (2,331).
+      const request = `ethereum:${ADDRESS}?data=0x${"ab".repeat(640)}`
+      const { container, rerender } = render(<ReceiveCard address={ADDRESS} value={request} token={USDC} />)
+
+      expect(container.querySelector("svg[role='img']")).toBeNull()
+      expect(container.querySelector("img")).toBeNull()
+      expect(screen.getByText("This request is too long for a QR code. Copy the address instead.")).toBeTruthy()
+      expect(screen.getByText("0x8a3f 1e7c 29B0 4D6C 5e0A 91bf 7d24 C6E3 A5F0 B19d")).toBeTruthy()
+      await click(screen.getByRole("button", { name: "Copy address" }))
+      expect(writeText).toHaveBeenCalledWith(ADDRESS)
+
+      // Without a logo, medium error correction holds it.
+      rerender(<ReceiveCard address={ADDRESS} value={request} />)
+      expect(drawnModules(container)).toEqual(encodedModules(request, "M").modules)
+
+      rerender(<ReceiveCard address={`0x${"ab".repeat(1200)}`} />)
+      expect(screen.getByText("This address is too long for a QR code. Copy it instead.")).toBeTruthy()
     })
 
     it("raises error correction for a logo and leaves the modules behind it out", () => {
@@ -166,29 +215,37 @@ describe("ReceiveCard", () => {
       const drawn = container.querySelector(".select-all")
 
       expect(screen.getByText("mara.eth")).toBeTruthy()
-      expect(screen.getByText("0x8a3F 1e7C 29b0 4D6c 5E0a 91Bf 7d24 C6e3 A5f0 B19d")).toBeTruthy()
+      expect(screen.getByText("0x8a3f 1e7c 29B0 4D6C 5e0A 91bf 7d24 C6E3 A5F0 B19d")).toBeTruthy()
       // Drawn without spaces, so selecting it copies the address as it is.
       expect(drawn?.textContent).toBe(ADDRESS)
       expect(drawn?.getAttribute("aria-hidden")).toBe("true")
       expect(Array.from(drawn?.children ?? []).map((group) => group.textContent)).toEqual([
-        "0x8a3F",
-        "1e7C",
-        "29b0",
-        "4D6c",
-        "5E0a",
-        "91Bf",
+        "0x8a3f",
+        "1e7c",
+        "29B0",
+        "4D6C",
+        "5e0A",
+        "91bf",
         "7d24",
-        "C6e3",
-        "A5f0",
+        "C6E3",
+        "A5F0",
         "B19d",
       ])
+    })
+
+    it("leaves the spoken copy out of selections, so a drag copies the address once", () => {
+      render(<ReceiveCard address={ADDRESS} />)
+      const spoken = screen.getByText("0x8a3f 1e7c 29B0 4D6C 5e0A 91bf 7d24 C6E3 A5F0 B19d")
+
+      expect(spoken.classList).toContain("sr-only")
+      expect(spoken.classList).toContain("select-none")
     })
 
     it("makes the first and last groups stand out, not the prefix", () => {
       const { container } = render(<ReceiveCard address={ADDRESS} />)
       const strong = Array.from(container.querySelectorAll(".select-all b")).map((element) => element.textContent)
 
-      expect(strong).toEqual(["8a3F", "B19d"])
+      expect(strong).toEqual(["8a3f", "B19d"])
     })
 
     it("groups other addresses after their prefix", () => {
@@ -239,16 +296,34 @@ describe("ReceiveCard", () => {
       expect(announced(container)).toBe("")
     })
 
-    it("works from the keyboard", async () => {
+    it("swaps the label at once from the keyboard", async () => {
       stubClipboard(() => Promise.resolve())
       const { container } = render(<ReceiveCard address={ADDRESS} />)
+      const button = screen.getByRole("button", { name: "Copy address" })
 
       // Enter and Space click a button with `detail` 0.
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Copy address" }), { detail: 0 })
+        fireEvent.click(button, { detail: 0 })
       })
 
       expect(announced(container)).toBe("Address copied")
+      // No fade: the old label is gone already, and the new one starts in full.
+      expect(labels(button).map((label) => label.textContent)).toEqual(["Copied"])
+      expect(labels(button)[0].style.opacity).toBe("1")
+    })
+
+    it("fades the label from a click, and names the button by the label it shows", async () => {
+      stubClipboard(() => Promise.resolve())
+      render(<ReceiveCard address={ADDRESS} />)
+      const button = screen.getByRole("button", { name: "Copy address" })
+
+      await click(button)
+
+      expect(labels(button).map((label) => label.textContent)).toEqual(["Copy address", "Copied"])
+      expect(labels(button)[1].style.opacity).not.toBe("1")
+      // The label on its way out is hidden, so the name is not the two run together.
+      expect(labels(button)[0].getAttribute("aria-hidden")).toBe("true")
+      expect(screen.getByRole("button", { name: "Copied" })).toBe(button)
     })
 
     it("says when the clipboard refuses", async () => {
@@ -260,7 +335,65 @@ describe("ReceiveCard", () => {
 
       expect(onCopy).not.toHaveBeenCalled()
       expect(announced(container)).toBe("Couldn't copy the address")
-      expect(screen.getByText("Couldn't copy")).toBeTruthy()
+      expect(screen.getByRole("button", { name: "Couldn't copy" })).toBeTruthy()
+    })
+
+    it("announces a second copy within 1.6 s again", async () => {
+      stubClipboard(() => Promise.resolve())
+      const { container } = render(<ReceiveCard address={ADDRESS} />)
+      const live = container.querySelector('[aria-live="polite"]')!
+      await click(screen.getByRole("button", { name: "Copy address" }))
+      await wait(800)
+
+      const added: Node[] = []
+      const changes = new MutationObserver((records) => records.forEach((record) => added.push(...record.addedNodes)))
+      changes.observe(live, { childList: true, characterData: true, subtree: true })
+      await click(screen.getByRole("button", { name: "Copied" }))
+      changes.disconnect()
+
+      // Screen readers read what is added to the region; the same text left in place is not read.
+      expect(added.map((node) => node.textContent)).toEqual(["Address copied"])
+    })
+
+    it("drops the answer when the address changes", async () => {
+      stubClipboard(() => Promise.resolve())
+      const { container, rerender } = render(<ReceiveCard address={ADDRESS} />)
+      await click(screen.getByRole("button", { name: "Copy address" }))
+      expect(announced(container)).toBe("Address copied")
+
+      rerender(<ReceiveCard address={OTHER} />)
+
+      expect(announced(container)).toBe("")
+      expect(screen.getByRole("button", { name: "Copy address" })).toBeTruthy()
+    })
+
+    it("says nothing about a new address when an older copy settles", async () => {
+      const clipboard = pendingClipboard()
+      const onCopy = vi.fn<(address: string) => void>()
+      const { container, rerender } = render(<ReceiveCard address={ADDRESS} onCopy={onCopy} />)
+      await click(screen.getByRole("button", { name: "Copy address" }))
+
+      rerender(<ReceiveCard address={OTHER} onCopy={onCopy} />)
+      await clipboard.settle()
+
+      // The old address was copied, so onCopy says so; the card, now on another address, does not.
+      expect(onCopy).toHaveBeenCalledWith(ADDRESS)
+      expect(announced(container)).toBe("")
+      expect(screen.getByRole("button", { name: "Copy address" })).toBeTruthy()
+    })
+
+    it("does nothing when a copy settles after unmount", async () => {
+      const clipboard = pendingClipboard()
+      const onCopy = vi.fn<(address: string) => void>()
+      const { unmount } = render(<ReceiveCard address={ADDRESS} onCopy={onCopy} />)
+      await click(screen.getByRole("button", { name: "Copy address" }))
+
+      unmount()
+      const timers = vi.spyOn(window, "setTimeout")
+      await clipboard.settle()
+
+      expect(onCopy).not.toHaveBeenCalled()
+      expect(timers).not.toHaveBeenCalled()
     })
   })
 
@@ -280,16 +413,40 @@ describe("ReceiveCard", () => {
       expect(share).toHaveBeenCalledWith({ title: "mara.eth", text: ADDRESS })
     })
 
-    it("ignores a closed share sheet", async () => {
+    it("stays silent when the share sheet is closed", async () => {
       Object.defineProperty(navigator, "share", {
         value: () => Promise.reject(new DOMException("Share canceled", "AbortError")),
         configurable: true,
       })
+      const writeText = stubClipboard(() => Promise.resolve())
+      const unhandled = vi.fn<(reason: unknown) => void>()
+      process.on("unhandledRejection", unhandled)
+      const { container } = render(<ReceiveCard address={ADDRESS} />)
+
+      try {
+        await click(screen.getByRole("button", { name: "Share address" }))
+        await nextTask()
+      } finally {
+        process.off("unhandledRejection", unhandled)
+      }
+
+      expect(unhandled).not.toHaveBeenCalled()
+      expect(writeText).not.toHaveBeenCalled()
+      expect(announced(container)).toBe("")
+    })
+
+    it("copies instead when the frame does not allow sharing", async () => {
+      Object.defineProperty(navigator, "share", {
+        value: () => Promise.reject(new DOMException("Permission denied", "NotAllowedError")),
+        configurable: true,
+      })
+      const writeText = stubClipboard(() => Promise.resolve())
       const { container } = render(<ReceiveCard address={ADDRESS} />)
 
       await click(screen.getByRole("button", { name: "Share address" }))
 
-      expect(announced(container)).toBe("")
+      expect(writeText).toHaveBeenCalledWith(ADDRESS)
+      expect(announced(container)).toBe("Address copied")
     })
 
     it("adds Share after hydration, so the server markup matches", async () => {
@@ -307,6 +464,46 @@ describe("ReceiveCard", () => {
       expect(errors).not.toHaveBeenCalled()
       act(() => root.unmount())
       container.remove()
+    })
+  })
+
+  describe("without an address yet", () => {
+    it("shows a placeholder, with nothing to copy or share", async () => {
+      const writeText = stubClipboard(() => Promise.resolve())
+      stubShare()
+      const { container } = render(<ReceiveCard address="" value="ethereum:0x" network={BASE} />)
+      expect(screen.getByText("Loading address")).toBeTruthy()
+      expect(container.querySelector("svg[role='img']")).toBeNull()
+      expect(screen.queryByRole("button", { name: "Share address" })).toBeNull()
+      const button = screen.getByRole("button", { name: "Copy address" })
+      expect(button.getAttribute("aria-disabled")).toBe("true")
+      await click(button)
+      expect(writeText).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("memo", () => {
+    const XRP = "rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh"
+    const TAG = { label: "Destination tag", value: "3042917" }
+
+    it("shows it, says it is needed, and copies it on its own", async () => {
+      const writeText = stubClipboard(() => Promise.resolve())
+      const onCopy = vi.fn<(address: string) => void>()
+      render(<ReceiveCard address={XRP} memo={TAG} onCopy={onCopy} />)
+      expect(screen.getByText("3042917")).toBeTruthy()
+      expect(screen.getByText(/Send it with the destination tag/)).toBeTruthy()
+      await click(screen.getByRole("button", { name: "Copy destination tag" }))
+      expect(writeText).toHaveBeenCalledWith("3042917")
+      expect(screen.getByText("Destination tag copied")).toBeTruthy()
+      // `onCopy` is about the address.
+      expect(onCopy).not.toHaveBeenCalled()
+    })
+
+    it("goes along when the address is shared", async () => {
+      const share = stubShare()
+      render(<ReceiveCard address={XRP} memo={TAG} name="Treasury" />)
+      await click(screen.getByRole("button", { name: "Share address" }))
+      expect(share).toHaveBeenCalledWith({ title: "Treasury", text: `${XRP}\nDestination tag: 3042917` })
     })
   })
 })

@@ -13,6 +13,7 @@ import {
   sanitizeAmountInput,
   shortenAddress,
   toDecimalString,
+  tryDecimalString,
 } from "./crypto-format"
 
 describe("formatUnits and parseUnits", () => {
@@ -47,8 +48,31 @@ describe("toDecimalString", () => {
   })
 
   it("rejects text that is not an amount", () => {
-    expect(() => toDecimalString("1e5")).toThrow("Not a decimal amount")
-    expect(() => toDecimalString("abc")).toThrow("Not a decimal amount")
+    for (const text of ["abc", "1,000", "1e", "e5", "1.2.3", "++1", "1e999999999"]) {
+      expect(() => toDecimalString(text)).toThrow("Not a decimal amount")
+    }
+  })
+
+  it("writes out exponents, which String() gives for small numbers", () => {
+    expect(toDecimalString("1.0799999999999999e-7")).toBe("0.00000010799999999999999")
+    expect(toDecimalString(String(0.01 / 97210.4))).not.toContain("e")
+    expect(toDecimalString("1e5")).toBe("100000")
+    expect(toDecimalString("-1.25E+3")).toBe("-1250")
+    expect(toDecimalString("12.345e1")).toBe("123.45")
+    expect(toDecimalString("0.5e1")).toBe("5")
+    expect(toDecimalString("0e-9")).toBe("0")
+  })
+
+  it("accepts a plus sign", () => {
+    expect(toDecimalString("+42.50")).toBe("42.50")
+  })
+})
+
+describe("tryDecimalString", () => {
+  it("gives undefined for anything that isn't an amount", () => {
+    expect(tryDecimalString("1.5")).toBe("1.5")
+    for (const value of ["1,000", "n/a", undefined, null, NaN, Infinity])
+      expect(tryDecimalString(value)).toBeUndefined()
   })
 })
 
@@ -74,6 +98,11 @@ describe("formatAmount", () => {
 
   it("uses the locale's separators", () => {
     expect(formatAmount("1234.5", { locale: "de-DE" })).toBe("1.234,5")
+  })
+
+  it("writes one number in one set of digits", () => {
+    expect(formatAmount("9670.24", { locale: "ar-EG" })).toBe("٩٬٦٧٠٫٢٤")
+    expect(formatAmount("0.0000000042", { locale: "ar-EG" })).toBe("<٠٫٠٠٠٠٠١")
   })
 
   it("compacts large amounts on request", () => {
@@ -102,6 +131,14 @@ describe("formatFiat and formatPercent", () => {
     expect(formatFiat(3412.5)).toBe("$3,412.50")
     expect(formatFiat(0.004)).toBe("<$0.01")
     expect(formatFiat(1_250_000, { compact: true })).toBe("$1.25M")
+    expect(formatFiat(-0.004)).toBe(">-$0.01")
+    expect(formatFiat(0.4, { currency: "JPY" })).toBe("<¥1")
+  })
+
+  it("shows a dash for a value that can't be worked out", () => {
+    expect(formatFiat(NaN)).toBe("–")
+    expect(formatPrice(0 / 0)).toBe("–")
+    expect(formatPercent(1 / 0)).toBe("–")
   })
 
   it("signs percentages", () => {
@@ -165,6 +202,19 @@ describe("sanitizeAmountInput", () => {
     expect(sanitizeAmountInput("12", 0, "1")).toBe("12")
   })
 
+  it("lets go of an amount with more decimals than the field takes", () => {
+    // 2.479937402 ETH, then the token changes to USDC: every key still works, and the next one cuts it.
+    expect(sanitizeAmountInput("2.47993740", 6, "2.479937402")).toBe("2.479937")
+    expect(sanitizeAmountInput("12.479937402", 6, "2.479937402")).toBe("12.479937")
+    expect(sanitizeAmountInput("12.", 0, "12.5")).toBe("12")
+  })
+
+  it("takes the digits of other keyboards", () => {
+    expect(sanitizeAmountInput("١٢٫٥", 18)).toBe("12.5")
+    expect(sanitizeAmountInput("۱۲۳", 18)).toBe("123")
+    expect(sanitizeAmountInput("１２．５", 18)).toBe("12.5")
+  })
+
   it("never reads a typed mark as grouping", () => {
     // Typing a comma after 1.234 must not turn it into 1234.
     expect(sanitizeAmountInput("1.234,", 18, "1.234")).toBe("1.234")
@@ -192,6 +242,10 @@ describe("sanitizeAmountInput with pasted text", () => {
   it("drops a currency sign or a token symbol around the number", () => {
     expect(paste("$1,234.56")).toBe("1234.56")
     expect(paste("2.5 ETH")).toBe("2.5")
+    expect(paste("50 1INCH")).toBe("50")
+    expect(paste("1,234.56 USDC.e")).toBe("1234.56")
+    expect(paste("USDC 1 234,56")).toBe("1234.56")
+    expect(paste("١٬٢٣٤٫٥٠")).toBe("1234.50")
     expect(paste("  0.75\n")).toBe("0.75")
   })
 
@@ -204,6 +258,6 @@ describe("sanitizeAmountInput with pasted text", () => {
     expect(paste("1e18", 18, "5")).toBe("5")
     expect(paste("-5", 18, "5")).toBe("5")
     expect(paste("1.2.3", 18, "5")).toBe("5")
-    expect(paste("0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d", 18, "5")).toBe("5")
+    expect(paste("0x8a3f1e7c29B04D6C5e0A91bf7d24C6E3A5F0B19d", 18, "5")).toBe("5")
   })
 })

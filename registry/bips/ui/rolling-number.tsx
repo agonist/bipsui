@@ -4,12 +4,9 @@ import * as React from "react"
 import { AnimatePresence, motion, type Transition, type Variants } from "motion/react"
 
 import { cn } from "@/lib/utils"
-import { FADE, FADE_OUT, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { FADE, FADE_OUT, ROLL, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
-
-// Fast enough to keep up with typing; no bounce, so a digit never overshoots into the next one.
-const DEFAULT_TRANSITION: Transition = { type: "spring", duration: 0.3, bounce: 0 }
 
 // Under reduced motion, symbols fade in place: nothing slides or blurs.
 const REDUCED_TRANSITION: Transition = { ...FADE, layout: { duration: 0 } }
@@ -35,12 +32,14 @@ const CHARACTER_VARIANTS: Variants = {
 const defaultFormat = (value: number | string) =>
   typeof value === "number" ? new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value) : value
 
+const RIGHT_TO_LEFT = /[\u0590-\u08ff]/
+
 type Trend = "up" | "down" | null
 
-export interface RollingNumberProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> {
+export interface RollingNumberProps extends Omit<React.ComponentProps<"span">, "children"> {
   /** The value to show. Pass a decimal string for amounts that must keep every digit. */
   value: number | string
-  /** Turns the value into the text on screen. Defaults to en-US grouping and two decimals. */
+  /** Turns the value into the text on screen. By default a number gets en-US grouping and two decimals, and a string shows as it is. */
   format?: (value: number | string) => string
   /** Tints the number green or red for a moment when the value rises or falls. */
   flash?: boolean
@@ -65,7 +64,7 @@ export function RollingNumber({
   format = defaultFormat,
   flash = false,
   decimalSeparator = ".",
-  transition = DEFAULT_TRANSITION,
+  transition = ROLL,
   animated = true,
   className,
   ...props
@@ -73,13 +72,19 @@ export function RollingNumber({
   const reduceMotion = usePrefersReducedMotion()
   const text = format(value)
   const numeric = Number(value)
-  const characters = React.useMemo(() => splitCharacters(text, decimalSeparator), [text, decimalSeparator])
+  // Arabic and Hebrew letters join and run right to left, so text that has them changes whole.
+  const whole = RIGHT_TO_LEFT.test(text)
+  const characters = React.useMemo<Character[]>(
+    () => (whole ? [{ char: text, key: "text", isDigit: false }] : splitCharacters(text, decimalSeparator)),
+    [whole, text, decimalSeparator]
+  )
   // Digits are tabular, so characters only move when one is added, removed or swapped for another symbol.
   const layoutKey = React.useMemo(() => characters.map((character) => character.key).join("|"), [characters])
 
   const [previous, setPrevious] = React.useState(numeric)
   const [trend, setTrend] = React.useState<Trend>(null)
-  if (numeric !== previous) {
+  // Object.is, since NaN (0 ÷ 0 while a price loads) is never equal to itself.
+  if (!Object.is(numeric, previous)) {
     setPrevious(numeric)
     if (flash && Number.isFinite(numeric) && Number.isFinite(previous)) {
       setTrend(numeric > previous ? "up" : "down")
@@ -100,15 +105,19 @@ export function RollingNumber({
   return (
     <span
       className={cn(
-        "relative inline-flex whitespace-nowrap tabular-nums transition-colors duration-500 ease-out",
+        "relative inline-flex whitespace-nowrap tabular-nums",
+        // Only a flash fades the colour: otherwise a colour inherited from the parent changes with it.
+        flash && "transition-colors duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
         className,
         trend === "up" && "text-positive duration-150",
         trend === "down" && "text-negative duration-150"
       )}
       {...props}
     >
+      {/* Copying takes this text once, not the digits each place rolls through. */}
       <span className="sr-only">{text}</span>
-      <span aria-hidden className="inline-flex">
+      {/* A number reads left to right on a right-to-left page too. */}
+      <span aria-hidden dir={whole ? undefined : "ltr"} className="inline-flex select-none">
         <AnimatePresence initial={false} mode="popLayout" custom={mode}>
           {characters.map((character) => (
             // A new digit (9.99 → 10.00) drops in like a symbol, rather than appearing over the
@@ -126,7 +135,7 @@ export function RollingNumber({
               className={character.isDigit ? "inline-flex" : "inline-block whitespace-pre"}
             >
               {character.isDigit ? (
-                <Digit digit={Number(character.char)} transition={activeTransition} />
+                <Digit digit={Number(character.char)} transition={activeTransition} reduced={mode === "reduced"} />
               ) : (
                 character.char
               )}
@@ -138,7 +147,26 @@ export function RollingNumber({
   )
 }
 
-function Digit({ digit, transition }: { digit: number; transition: Transition }) {
+function Digit({ digit, transition, reduced = false }: { digit: number; transition: Transition; reduced?: boolean }) {
+  // Under reduced motion, a digit that changes crossfades in place instead of rolling.
+  if (reduced) {
+    return (
+      <span className="relative inline-block">
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.span
+            key={digit}
+            className="inline-block"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: FADE_OUT }}
+            transition={FADE}
+          >
+            {digit}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    )
+  }
   return (
     <span className="relative inline-block [clip-path:inset(0)]">
       <span className="invisible">0</span>
@@ -171,7 +199,7 @@ function splitCharacters(text: string, decimalSeparator: string): Character[] {
   const chars = Array.from(text)
   const firstDigit = chars.findIndex((char) => /\d/.test(char))
   const lastDigit = chars.length - 1 - [...chars].reverse().findIndex((char) => /\d/.test(char))
-  const separatorIndex = text.lastIndexOf(decimalSeparator)
+  const separatorIndex = chars.lastIndexOf(decimalSeparator)
   const decimalIndex =
     separatorIndex >= firstDigit && separatorIndex <= lastDigit + 1 && separatorIndex !== -1
       ? separatorIndex

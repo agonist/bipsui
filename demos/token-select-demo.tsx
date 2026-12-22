@@ -11,7 +11,7 @@ export default function TokenSelectDemo() {
   const [other, setOther] = React.useState<TokenOption | null>(null)
 
   return (
-    <div className="flex min-h-[31rem] items-start gap-3 pt-6">
+    <div className="flex items-center gap-3">
       <TokenSelect tokens={DEMO_TOKENS} value={token} onValueChange={setToken} />
       <TokenSelect tokens={DEMO_TOKENS} value={other} onValueChange={setOther} align="end" />
     </div>

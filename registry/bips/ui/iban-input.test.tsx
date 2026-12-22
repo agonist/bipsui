@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as React from "react"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi, type Mock } from "vitest"
@@ -237,5 +238,44 @@ describe("IbanInput", () => {
     expect(field().getAttribute("aria-invalid")).toBe("true")
     expect(description(field())).toBe("This account can't receive payments.")
     expect(announced(container)).toBe("This account can't receive payments.")
+  })
+
+  it("takes a whole IBAN out of a pasted line, in place of what was there", async () => {
+    const user = userEvent.setup()
+    render(<IbanInput defaultValue="DE89" />)
+    await user.click(field())
+    await user.paste("Transfer to FR76 3000 6000 0112 3456 7890 189 by Friday")
+    expect(field().value).toBe("FR76 3000 6000 0112 3456 7890 189")
+  })
+
+  it("takes a paste that can't be an IBAN and says what is wrong, rather than doing nothing", async () => {
+    const user = userEvent.setup()
+    render(<IbanInput />)
+    await user.click(field())
+    await user.paste("ZZ12 3456")
+    expect(field().value).toBe("ZZ12 3456")
+    expect(field().getAttribute("aria-invalid")).toBe("true")
+  })
+
+  it("submits without spaces, and goes back to its start when the form is reset", async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <form>
+        <IbanInput name="iban" />
+        <button type="reset">Reset</button>
+      </form>
+    )
+    const data = () => new FormData(container.querySelector("form") as HTMLFormElement).get("iban")
+    await user.type(field(), "DE8937040044")
+    expect(data()).toBe("DE8937040044")
+    await user.click(screen.getByRole("button", { name: "Reset" }))
+    expect(field().value).toBe("")
+    expect(data()).toBe("")
+  })
+
+  it("gives its ref the input", () => {
+    const ref = React.createRef<HTMLInputElement>()
+    render(<IbanInput ref={ref} />)
+    expect(ref.current).toBe(field())
   })
 })

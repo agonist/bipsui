@@ -9,6 +9,7 @@ import {
   DRAW,
   FADE,
   FADE_OUT,
+  ROLL,
   SPIN_DURATION,
   iconSwap,
   usePrefersReducedMotion,
@@ -17,7 +18,7 @@ import { RollingNumber } from "@/registry/bips/ui/rolling-number"
 
 export type TxState = "pending" | "confirmed" | "failed"
 
-export interface TxStatusProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+export interface TxStatusProps extends Omit<React.ComponentProps<"div">, "title" | "children"> {
   status: TxState
   /** What the transaction does, such as "Swap 1.5 ETH for 5,118 USDC". */
   title: React.ReactNode
@@ -65,12 +66,22 @@ export function TxStatus({
   ) : (
     (error ?? "Transaction failed")
   )
+  // Said once per stage. The count on screen changes with every block, which would never stop talking.
+  const announcement =
+    status === "pending"
+      ? confirming
+        ? "Confirming"
+        : "Waiting for the network"
+      : status === "confirmed"
+        ? "Confirmed"
+        : (error ?? "Transaction failed")
 
   return (
     <div
-      role="status"
       className={cn(
-        "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 pr-4 text-card-foreground shadow-sm",
+        "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-card-foreground shadow-sm",
+        // The arrow brings its own room, so it stands as far from its edge as the mark does from the other.
+        explorerUrl ? "pe-2" : "pe-4",
         className
       )}
       {...props}
@@ -93,14 +104,17 @@ export function TxStatus({
       <div className="min-w-0 flex-1">
         {/* Wraps instead of clamping: a title like "Swap 48,203,113,402.51 SHIB" must never lose its amount. */}
         <div className="text-sm font-medium [overflow-wrap:anywhere]">{title}</div>
-        <div className="@container relative h-5 overflow-hidden text-xs">
+        <div className="@container relative grid min-h-5 grid-cols-[minmax(0,1fr)] overflow-hidden text-xs">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               key={subtitleKey}
-              title={status === "failed" ? error : undefined}
               className={cn(
-                "absolute inset-0 flex leading-5 whitespace-nowrap tabular-nums",
-                status === "failed" ? "text-negative" : "text-muted-foreground"
+                // Each part brings its own "·", and the parent clips the one that starts a line: a wrap leaves none hanging.
+                "col-start-1 row-start-1 -ms-3 flex leading-5 tabular-nums",
+                // Why it failed is worth its lines; the other stages keep to one.
+                status === "failed"
+                  ? "flex-wrap [overflow-wrap:anywhere] text-negative"
+                  : "whitespace-nowrap text-muted-foreground"
               )}
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(2px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -111,15 +125,21 @@ export function TxStatus({
               }
               transition={FADE}
             >
-              <span className="truncate">{subtitle}</span>
+              <span className={cn("ps-3", status === "failed" ? "min-w-0" : "truncate")}>{subtitle}</span>
               {/* The hash is never cut: below 15rem it steps aside for the status, and the explorer link still has it. */}
               {hash && (
-                <span className="hidden shrink-0 font-mono @min-[15rem]:inline">&nbsp;· {shortenAddress(hash)}</span>
+                <span className="hidden shrink-0 before:inline-block before:w-3 before:text-center before:content-['·'] @min-[15rem]:inline">
+                  <bdi className="font-mono">{shortenAddress(hash)}</bdi>
+                </span>
               )}
             </motion.span>
           </AnimatePresence>
         </div>
       </div>
+
+      <span role="status" className="sr-only">
+        {announcement}
+      </span>
 
       {explorerUrl && (
         <a
@@ -151,44 +171,65 @@ export function TxStatus({
 function PendingRing({ progress, reduceMotion }: { progress: number; reduceMotion: boolean }) {
   const radius = 16
   const circumference = 2 * Math.PI * radius
-  const spinning = progress === 0 && !reduceMotion
-  // The svg itself spins, not the arc inside it: a transform on the svg box stays smooth when the page is busy.
+  // On the first confirmation the spinner fades out, still turning, as the ring fades in over it.
+  // The grey track sits underneath both, so it stays steady through the crossfade.
   return (
-    <svg
-      viewBox="0 0 40 40"
-      className={cn("size-10 -rotate-90", spinning && "animate-spin")}
-      style={spinning ? { animationDuration: SPIN_DURATION } : undefined}
-      aria-hidden
-    >
-      <circle cx="20" cy="20" r={radius} fill="none" strokeWidth="3" className="stroke-muted" />
-      {progress > 0 ? (
-        <motion.circle
-          cx="20"
-          cy="20"
-          r={radius}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          className="stroke-foreground"
-          strokeDasharray={circumference}
-          initial={false}
-          animate={{ strokeDashoffset: circumference * (1 - progress) }}
-          // The same spring as the count beside it, so ring and number land together.
-          transition={reduceMotion ? { duration: 0 } : { type: "spring", duration: 0.3, bounce: 0 }}
-        />
-      ) : (
-        <circle
-          cx="20"
-          cy="20"
-          r={radius}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          className={cn("stroke-foreground", reduceMotion && "animate-pulse")}
-          strokeDasharray={`${circumference * 0.22} ${circumference}`}
-        />
-      )}
-    </svg>
+    <div className="relative size-10">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 size-10" aria-hidden>
+        <circle cx="20" cy="20" r={radius} fill="none" strokeWidth="3" className="stroke-muted" />
+      </svg>
+      <AnimatePresence initial={false}>
+        {progress === 0 ? (
+          // The svg itself spins, not the arc inside it: a transform on the svg box stays smooth when the page is busy.
+          <motion.svg
+            key="spinner"
+            data-ring
+            viewBox="0 0 40 40"
+            className={cn("absolute inset-0 size-10 -rotate-90", !reduceMotion && "animate-spin")}
+            style={reduceMotion ? undefined : { animationDuration: SPIN_DURATION }}
+            exit={{ opacity: 0, transition: FADE_OUT }}
+            aria-hidden
+          >
+            <circle
+              cx="20"
+              cy="20"
+              r={radius}
+              fill="none"
+              strokeWidth="3"
+              strokeLinecap="round"
+              className={cn("stroke-foreground", reduceMotion && "animate-pulse")}
+              strokeDasharray={`${circumference * 0.22} ${circumference}`}
+            />
+          </motion.svg>
+        ) : (
+          <motion.svg
+            key="progress"
+            data-ring
+            viewBox="0 0 40 40"
+            className="absolute inset-0 size-10 -rotate-90"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={FADE}
+            aria-hidden
+          >
+            <motion.circle
+              cx="20"
+              cy="20"
+              r={radius}
+              fill="none"
+              strokeWidth="3"
+              strokeLinecap="round"
+              className="stroke-foreground"
+              strokeDasharray={circumference}
+              initial={false}
+              animate={{ strokeDashoffset: circumference * (1 - progress) }}
+              // ROLL, like the count beside it, so ring and number land together.
+              transition={reduceMotion ? { duration: 0 } : ROLL}
+            />
+          </motion.svg>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 

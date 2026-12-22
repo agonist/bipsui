@@ -19,6 +19,7 @@ import {
   type CardBrand,
   type CardExpiry,
 } from "@/registry/bips/lib/payment-format"
+import { useFormReset } from "@/registry/bips/lib/use-form-reset"
 import { CardBrandIcon } from "@/registry/bips/ui/card-brand-icon"
 
 export interface CardDetails {
@@ -36,12 +37,15 @@ export interface CardDetails {
   error?: string
 }
 
-export interface CardInputProps {
-  /** Called on every edit, with the card as it stands. */
+export interface CardInputProps extends Omit<
+  React.ComponentProps<"div">,
+  "children" | "defaultValue" | "onChange" | "role"
+> {
+  /** Called on every edit, and when leaving a part brings up a problem with it. Gets the card as it stands. */
   onChange?: (card: CardDetails) => void
   /** Called when the last part is filled in and everything checks out. */
   onComplete?: (card: CardDetails) => void
-  /** Networks you take. A card from another one is refused with a message. Default: all of them. */
+  /** Networks you take. A card from any other is refused with a message. Default: every card. */
   brands?: CardBrand[]
   /** Starting values, such as a number your app already knows. */
   defaultValue?: { number?: string; expiry?: string; cvc?: string }
@@ -49,16 +53,22 @@ export interface CardInputProps {
   error?: string
   /** Text above the field. */
   label?: React.ReactNode
-  /** Prefix for the inputs' `name` attributes in a form: `card-number`, `card-expiry`, `card-cvc`. */
+  /** Submits the card with a form, as `<name>-number` (digits only), `<name>-expiry` ("04/28") and `<name>-cvc`. */
   name?: string
+  /** Keeps a form from being submitted while a part is empty. */
+  required?: boolean
   disabled?: boolean
-  className?: string
+  /** Puts focus in the card number on mount. */
+  autoFocus?: boolean
+  /** The card number's input, to focus it. `ref` is the element around the whole field. */
+  inputRef?: React.Ref<HTMLInputElement>
 }
 
 type Field = "number" | "expiry" | "cvc"
 type Values = Record<Field, string>
 
 const ORDER: Field[] = ["number", "expiry", "cvc"]
+const NONE_LEFT: Record<Field, boolean> = { number: false, expiry: false, cvc: false }
 const ALL_BRANDS: CardBrand[] = ["visa", "mastercard", "amex", "discover", "diners", "jcb", "unionpay", "maestro"]
 
 /**
@@ -69,34 +79,31 @@ const ALL_BRANDS: CardBrand[] = ["visa", "mastercard", "amex", "discover", "dine
 export function CardInput({
   onChange,
   onComplete,
-  brands = ALL_BRANDS,
+  brands,
   defaultValue,
   error: appError,
   label,
   name,
+  required,
   disabled,
+  autoFocus,
+  inputRef,
   className,
+  ...props
 }: CardInputProps) {
   const id = React.useId().replace(/[^\w-]/g, "")
+  const labelId = `card-${id}-label`
   const messageId = `card-${id}-message`
   const cvcHintId = `card-${id}-cvc-hint`
-  const refs = {
-    number: React.useRef<HTMLInputElement>(null),
-    expiry: React.useRef<HTMLInputElement>(null),
-    cvc: React.useRef<HTMLInputElement>(null),
-  }
+  const numberRef = React.useRef<HTMLInputElement>(null)
+  const expiryRef = React.useRef<HTMLInputElement>(null)
+  const cvcRef = React.useRef<HTMLInputElement>(null)
 
-  const [values, setValues] = React.useState<Values>(() => {
-    const number = formatCardNumber(defaultValue?.number ?? "")
-    const parsed = defaultValue?.expiry ? parseExpiry(defaultValue.expiry) : undefined
-    return {
-      number,
-      expiry: parsed ? formatExpiry(`${pad(parsed.month)}${String(parsed.year).slice(-2)}`) : "",
-      cvc: cardDigits(defaultValue?.cvc ?? ""),
-    }
-  })
+  React.useImperativeHandle(inputRef, () => numberRef.current as HTMLInputElement)
+
+  const [values, setValues] = React.useState<Values>(() => startingValues(defaultValue))
   // Fields left once with something in them. Until then an unfinished part isn't an error.
-  const [left, setLeft] = React.useState<Record<Field, boolean>>({ number: false, expiry: false, cvc: false })
+  const [left, setLeft] = React.useState(NONE_LEFT)
   const [focused, setFocused] = React.useState<Field | null>(null)
   const wasComplete = React.useRef(false)
 
@@ -110,6 +117,17 @@ export function CardInput({
     if (described.complete && !wasComplete.current) onComplete?.(described)
     wasComplete.current = described.complete
   }
+
+  useFormReset(numberRef, () => {
+    setLeft(NONE_LEFT)
+    commit(startingValues(defaultValue), NONE_LEFT)
+  })
+
+  React.useEffect(() => {
+    if (autoFocus) numberRef.current?.focus()
+    // Only on mount, like the autofocus attribute.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [])
 
   function handleChange(field: Field, event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -163,7 +181,8 @@ export function CardInput({
   }
 
   function focusField(field: Field | undefined, at: "start" | "end") {
-    const input = field ? refs[field].current : null
+    const inputs = { number: numberRef, expiry: expiryRef, cvc: cvcRef }
+    const input = field ? inputs[field].current : null
     if (!input) return
     input.focus()
     const position = at === "start" ? 0 : input.value.length
@@ -211,6 +230,7 @@ export function CardInput({
   }
 
   const brand = card.brand
+  const accepted = brands ?? ALL_BRANDS
   const cvcLength = brand ? cardBrandInfo(brand).cvcLength : 3
   const invalid = card.fieldErrors
 
@@ -220,13 +240,29 @@ export function CardInput({
   )
 
   return (
-    <div className={cn("w-full", className)}>
+    <div
+      {...props}
+      role="group"
+      aria-labelledby={label ? labelId : props["aria-labelledby"]}
+      aria-label={label ? undefined : (props["aria-label"] ?? "Card")}
+      className={cn("w-full", className)}
+    >
       {label && (
-        <label htmlFor={`card-${id}-number`} className="mb-1.5 block text-sm text-muted-foreground">
+        <label id={labelId} htmlFor={`card-${id}-number`} className="mb-1.5 block text-sm text-muted-foreground">
           {label}
         </label>
       )}
+      {name && (
+        // What a form sends: digits, without the spaces the field shows.
+        <>
+          <input type="hidden" name={`${name}-number`} value={card.number} disabled={disabled} />
+          <input type="hidden" name={`${name}-expiry`} value={values.expiry.replace(/\s/g, "")} disabled={disabled} />
+          <input type="hidden" name={`${name}-cvc`} value={values.cvc} disabled={disabled} />
+        </>
+      )}
+      {/* Numbers read left to right in every language, and so does a card. */}
       <div
+        dir="ltr"
         className={cn(
           "overflow-hidden rounded-2xl border bg-card shadow-xs transition-[border-color,box-shadow] duration-150",
           "focus-within:border-ring/60 focus-within:ring-[3px] focus-within:ring-ring/15",
@@ -234,12 +270,11 @@ export function CardInput({
           disabled && "opacity-60"
         )}
       >
-        <div className="@container flex items-center border-b pr-3.5">
+        <div className="@container flex items-center border-b pe-3.5">
           <input
-            ref={refs.number}
+            ref={numberRef}
             id={`card-${id}-number`}
-            name={name ? `${name}-number` : undefined}
-            aria-label={label ? undefined : "Card number"}
+            aria-label="Card number"
             aria-invalid={invalid.number || undefined}
             aria-describedby={messageId}
             inputMode="numeric"
@@ -247,6 +282,7 @@ export function CardInput({
             autoCorrect="off"
             spellCheck={false}
             placeholder="1234 1234 1234 1234"
+            required={required}
             disabled={disabled}
             value={values.number}
             onChange={(event) => handleChange("number", event)}
@@ -263,11 +299,11 @@ export function CardInput({
               // Before the brand is known: the networks you take, so nobody types an Amex in vain.
               <span
                 className="flex gap-1"
-                aria-label={`Accepted: ${brands.map((option) => cardBrandInfo(option).name).join(", ")}`}
+                aria-label={`Accepted: ${accepted.map((option) => cardBrandInfo(option).name).join(", ")}`}
                 role="img"
               >
                 {/* As many as leave the placeholder room: three from 19rem, two from 16rem, else one. */}
-                {brands.slice(0, 3).map((option, index) => (
+                {accepted.slice(0, 3).map((option, index) => (
                   <CardBrandIcon
                     key={option}
                     brand={option}
@@ -280,10 +316,11 @@ export function CardInput({
             )}
           </span>
         </div>
-        <div className="grid grid-cols-2">
+        {/* Side by side, or one under the other where large text leaves no room. The line between
+            them is the grid's background showing through the gap, so it turns with them. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-px bg-border">
           <input
-            ref={refs.expiry}
-            name={name ? `${name}-expiry` : undefined}
+            ref={expiryRef}
             aria-label="Expiry date"
             aria-invalid={invalid.expiry || undefined}
             aria-describedby={messageId}
@@ -292,6 +329,7 @@ export function CardInput({
             autoCorrect="off"
             spellCheck={false}
             placeholder="MM / YY"
+            required={required}
             disabled={disabled}
             value={values.expiry}
             onChange={(event) => handleChange("expiry", event)}
@@ -299,12 +337,11 @@ export function CardInput({
             onPaste={handleExpiryPaste}
             onFocus={() => setFocused("expiry")}
             onBlur={() => handleBlur("expiry")}
-            className={cn(inputClass, "border-r", invalid.expiry && "text-negative")}
+            className={cn(inputClass, "bg-card", invalid.expiry && "text-negative")}
           />
-          <div className="relative flex items-center">
+          <div className="relative flex items-center bg-card">
             <input
-              ref={refs.cvc}
-              name={name ? `${name}-cvc` : undefined}
+              ref={cvcRef}
               aria-label="Security code"
               aria-invalid={invalid.cvc || undefined}
               aria-describedby={`${cvcHintId} ${messageId}`}
@@ -313,25 +350,29 @@ export function CardInput({
               autoCorrect="off"
               spellCheck={false}
               placeholder="CVC"
+              required={required}
               disabled={disabled}
               value={values.cvc}
               onChange={(event) => handleChange("cvc", event)}
               onKeyDown={(event) => handleKeyDown("cvc", event)}
               onFocus={() => setFocused("cvc")}
               onBlur={() => handleBlur("cvc")}
-              className={cn(inputClass, "pr-12", invalid.cvc && "text-negative")}
+              className={cn(inputClass, "pe-11", invalid.cvc && "text-negative")}
             />
             <span id={cvcHintId} className="sr-only">
               {cvcLength} digits on the {brand === "amex" ? "front" : "back"} of your card
             </span>
-            <CvcHint front={brand === "amex"} className="pointer-events-none absolute right-3.5" />
+            <CvcHint front={brand === "amex"} className="pointer-events-none absolute end-3.5" />
           </div>
         </div>
       </div>
       <p
         id={messageId}
         aria-live="polite"
-        className={cn("mt-1.5 min-h-5 text-[13px] leading-5", card.error ? "text-negative" : "text-muted-foreground")}
+        className={cn(
+          "mt-1.5 min-h-5 text-[0.8125rem] leading-5",
+          card.error ? "text-negative" : "text-muted-foreground"
+        )}
       >
         {card.error ?? ""}
       </p>
@@ -352,15 +393,38 @@ function cleaner(field: Field, values: Values) {
   return (text: string) => cardDigits(text).slice(0, brand ? cardBrandInfo(brand).cvcLength : 4)
 }
 
+function startingValues(defaultValue: CardInputProps["defaultValue"]): Values {
+  const parsed = defaultValue?.expiry ? parseExpiry(defaultValue.expiry) : undefined
+  return {
+    number: formatCardNumber(defaultValue?.number ?? ""),
+    expiry: parsed ? formatExpiry(`${pad(parsed.month)}${String(parsed.year).slice(-2)}`) : "",
+    cvc: cardDigits(defaultValue?.cvc ?? ""),
+  }
+}
+
+/**
+ * How many digits a number is expected to stop at. A Visa can run to 19, but nearly all have 16.
+ * UnionPay and Maestro really do vary, and so may a brand this field doesn't know: those wait for
+ * the longest they can be.
+ */
+function usualLength(brand: CardBrand | undefined) {
+  const longest = cardNumberMaxLength(brand)
+  return brand === undefined || brand === "unionpay" || brand === "maestro" ? longest : Math.min(16, longest)
+}
+
+/** Whether a card can be paid with: without a list, any is. With one, a card of no known network isn't on it. */
+function isTaken(brand: CardBrand | undefined, brands: CardBrand[] | undefined) {
+  return brands === undefined || (brand !== undefined && brands.includes(brand))
+}
+
 /** A part is done when it can't take more: the next keystroke belongs to the next part. */
-function isFieldDone(field: Field, values: Values, today: Date | null, brands: CardBrand[]) {
+function isFieldDone(field: Field, values: Values, today: Date | null, brands: CardBrand[] | undefined) {
   if (field === "number") {
     const digits = cardDigits(values.number)
     const brand = detectCardBrand(digits)
     // A card the shop doesn't take keeps the focus: the number is what has to change.
-    if (cardNumberStatus(digits) !== "complete" || (brand && !brands.includes(brand))) return false
-    // A Visa can run to 19 digits, but nearly all have 16: move on there, as people expect.
-    return digits.length === cardNumberMaxLength(brand) || digits.length === 16
+    if (cardNumberStatus(digits) !== "complete" || !isTaken(brand, brands)) return false
+    return digits.length === cardNumberMaxLength(brand) || digits.length === usualLength(brand)
   }
   if (field === "expiry") return expiryStatus(values.expiry, today) === "complete"
   return false
@@ -375,7 +439,7 @@ function describe(
   context: {
     left: Record<Field, boolean>
     focused: Field | null
-    brands: CardBrand[]
+    brands: CardBrand[] | undefined
     appError?: string
     today: Date | null
   }
@@ -391,14 +455,17 @@ function describe(
 
   const problems: Record<Field, string | undefined> = {
     number:
-      brand && !brands.includes(brand)
+      brand && !isTaken(brand, brands)
         ? `We don't take ${cardBrandInfo(brand).name} cards.`
-        : // At 16 digits a number is as long as nearly every card gets, so a failed check shows there.
-          numberStatus === "invalid" && (number.length >= Math.min(16, cardNumberMaxLength(brand)) || settled("number"))
+        : // A failed check shows once the number is as long as it is expected to get. Before that, a
+          // longer one may still be on its way.
+          numberStatus === "invalid" && (number.length >= usualLength(brand) || settled("number"))
           ? "Your card number is invalid."
-          : numberStatus === "incomplete" && settled("number")
-            ? "Your card number is incomplete."
-            : undefined,
+          : numberStatus === "complete" && !isTaken(brand, brands) && (number.length >= 16 || settled("number"))
+            ? "We don't take this card."
+            : numberStatus === "incomplete" && settled("number")
+              ? "Your card number is incomplete."
+              : undefined,
     expiry:
       dateStatus === "past"
         ? "Your card has expired."
@@ -415,7 +482,7 @@ function describe(
 
   const complete =
     numberStatus === "complete" &&
-    (brand === undefined || brands.includes(brand)) &&
+    isTaken(brand, brands) &&
     dateStatus === "complete" &&
     values.cvc.length === cvcLength
   const fieldError = problems.number ?? problems.expiry ?? problems.cvc

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 const LINKS = [
   { href: "/components", label: "Components", section: "/components", className: "" },
   // On a phone the docs carry their own row of links, so the header keeps only the first.
-  { href: "/docs/installation", label: "Installation", section: "/docs", className: "hidden sm:block" },
+  { href: "/docs/installation", label: "Docs", section: "/docs", className: "hidden sm:block" },
 ]
 
 export function HeaderNav() {

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, type Transition } from "motion/react"
+import { AnimatePresence, motion, type Transition, type Variants } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -9,6 +9,7 @@ import {
   formatAmount,
   formatFiat,
   formatPercent,
+  formatPrice,
   formatUnits,
   isZeroAmount,
   maxSpendable,
@@ -17,11 +18,13 @@ import {
   toDecimalString,
 } from "@/registry/bips/lib/crypto-format"
 import {
-  DRAW,
+  DRAW_INLINE,
   EASE_OUT,
   FADE,
-  FADE_OUT,
+  REVEAL,
+  REVEAL_OUT,
   SPIN_DURATION,
+  labelSwap,
   usePrefersReducedMotion,
 } from "@/registry/bips/lib/motion-presets"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
@@ -29,7 +32,9 @@ import { tokenKey } from "@/registry/bips/ui/token-icon"
 import { TokenSelect, type TokenOption } from "@/registry/bips/ui/token-select"
 
 export interface SwapRequest {
+  /** The token to pay with. */
   from: TokenOption
+  /** The token to receive. */
   to: TokenOption
   /** Amount to pay, as a decimal string. */
   amountIn: string
@@ -44,12 +49,24 @@ export interface SwapQuote {
   networkFeeUsd?: number
 }
 
-export interface SwapWidgetProps {
-  /** Tokens the person can swap between. */
+/** What the widget holds, for `onChange`. */
+export interface SwapState {
+  /** The token to pay with. */
+  from: TokenOption | null
+  /** The token to receive. */
+  to: TokenOption | null
+  /** Amount to pay, as a decimal string. Empty while nothing is typed. */
+  amountIn: string
+  /** The price for exactly this pair and amount. Null while there is none to swap at. */
+  quote: SwapQuote | null
+}
+
+export interface SwapWidgetProps extends Omit<React.ComponentProps<"div">, "children" | "onChange"> {
+  /** Tokens the person can swap between. They can arrive after the first render. */
   tokens: TokenOption[]
-  /** Key (address or symbol) of the token to pay with at first. Default: the first token. */
+  /** Key (address or symbol) of the token to pay with at first. Default: the first token `defaultTo` leaves. */
   defaultFrom?: string
-  /** Key of the token to receive at first. Default: the second token. */
+  /** Key of the token to receive at first. Default: the first token that isn't being paid with. */
   defaultTo?: string
   /** Amount to pay at first, as a decimal string. It is priced as soon as the widget mounts. */
   defaultAmount?: string
@@ -58,19 +75,39 @@ export interface SwapWidgetProps {
    * Default: an estimate from each token's `usdPrice`, for demos only.
    */
   getQuote?: (request: SwapRequest) => SwapQuote | Promise<SwapQuote>
-  /** Runs the swap. The button shows progress until the promise settles. */
+  /** Asks for the price again this often, in milliseconds, while the page is visible. Default 15000; 0 never does. */
+  refreshInterval?: number
+  /** Runs the swap. The button shows progress until the promise settles. Throw to show that it failed. */
   onSwap?: (request: SwapRequest & { quote: SwapQuote }) => void | Promise<void>
+  /** Called after the first render and when the pair, the amount or the price changes. */
+  onChange?: (state: SwapState) => void
   /** Maximum slippage in percent, used for "Minimum received". Default 0.5. */
   slippage?: number
-  className?: string
+  /** Replaces the slippage shown in the corner, for example with a button that opens SlippageSettings. */
+  settings?: React.ReactNode
+  /** Replaces the Swap button, for example with "Connect wallet" or an ApproveButton. */
+  action?: React.ReactNode
 }
 
 type Slot = "a" | "b"
 type Phase = "idle" | "swapping" | "done"
 
-const WELL_HEIGHT = 124
-const WELL_GAP = 4
+// In rem, like the type inside, so the card grows with the browser's text size.
+const WELL_HEIGHT = "7.75rem"
+// From one well to the next: its height and a gap of 0.25rem.
+const WELL_STEP = "8rem"
 const QUOTE_DELAY = 250
+
+// --warning is too light for text on a light card. Mixing in the foreground darkens it there
+// and lightens it on a dark card.
+const CAUTION_TEXT = "text-[color-mix(in_oklch,var(--color-warning)_65%,var(--color-foreground))]"
+// Price impact, in percent, worth a second look.
+const COSTLY = 1
+
+const SLOT_VARIANTS: Variants = {
+  pay: { y: "0rem", opacity: [0, 1] },
+  receive: { y: WELL_STEP, opacity: [0, 1] },
+}
 
 /**
  * A token swap card. Flip the pair and the amounts travel with their tokens
@@ -82,19 +119,25 @@ export function SwapWidget({
   defaultTo,
   defaultAmount = "",
   getQuote = estimateQuote,
+  refreshInterval = 15_000,
   onSwap,
+  onChange,
   slippage = 0.5,
+  settings,
+  action,
   className,
+  ...props
 }: SwapWidgetProps) {
   const reduceMotion = usePrefersReducedMotion()
-  const [slots, setSlots] = React.useState<Record<Slot, string | null>>(() => ({
-    a: resolveKey(tokens, defaultFrom) ?? (tokens[0] ? tokenKey(tokens[0]) : null),
-    b: resolveKey(tokens, defaultTo) ?? (tokens[1] ? tokenKey(tokens[1]) : null),
-  }))
+  const [slots, setSlots] = React.useState<Slots>({ a: null, b: null })
+  // Filled once the tokens are here, then kept: a list that is sorted again doesn't change the pair.
+  const filled = fillSlots(slots, tokens, defaultFrom, defaultTo)
+  if (filled !== slots) setSlots(filled)
   const [top, setTop] = React.useState<Slot>("a")
   const [amountIn, setAmountIn] = React.useState(defaultAmount)
   // `amountIn`: what the quote was for, which the rate is worked out from while the next one loads.
-  // `provisional`: a flip's stand-in, where the amounts traded places but no price was asked yet.
+  // `provisional`: a flip's stand-in, where the amounts traded places but no price was asked yet, or
+  // a price from before the amount changed. It shows as loading and can't be swapped.
   const [quoteState, setQuoteState] = React.useState<{
     key: string
     amountIn: string
@@ -103,52 +146,91 @@ export function SwapWidget({
   } | null>(null)
   // The request whose quote failed, so the button can say why it is off instead of waiting forever.
   const [quoteError, setQuoteError] = React.useState<string | null>(null)
-  // A flip, an inverted rate or the details opened from the keyboard happen at once.
+  // The request whose swap failed. Editing the amount or the pair takes the message away.
+  const [swapError, setSwapError] = React.useState<string | null>(null)
+  // Counts "Try again", which asks for the same request once more.
+  const [attempt, setAttempt] = React.useState(0)
+  // A flip, a token pick, an inverted rate or the details opened from the keyboard happen at once.
   const [instant, setInstant] = React.useState(false)
   const [rotation, setRotation] = React.useState(0)
   const [inverted, setInverted] = React.useState(false)
   const [detailsOpen, setDetailsOpen] = React.useState(false)
   const [phase, setPhase] = React.useState<Phase>("idle")
+  // After a swap, the amounts fade out before the field empties, so nothing snaps.
+  const [clearing, setClearing] = React.useState(false)
   const [payFocused, setPayFocused] = React.useState(false)
+  // One timer at a time, for both steps of the reset, so unmounting clears whichever is pending.
   const resetTimer = React.useRef<number | undefined>(undefined)
 
   const bottom: Slot = top === "a" ? "b" : "a"
   const find = (key: string | null) => tokens.find((token) => tokenKey(token) === key) ?? null
-  const from = find(slots[top])
-  const to = find(slots[bottom])
+  const from = find(filled[top])
+  const to = find(filled[bottom])
 
   const hasAmount = amountIn !== "" && !isZeroAmount(amountIn)
   // "1." is still being typed: the request carries the amount it means.
   const request: SwapRequest | null = from && to && hasAmount ? { from, to, amountIn: toDecimalString(amountIn) } : null
   const requestKey = request ? quoteKey(request.from, request.to, request.amountIn) : null
 
-  // The quote effect reads the newest request and getQuote without re-running on every render.
-  const latest = React.useRef({ request, getQuote })
+  // The effects read the newest props without re-running on every render.
+  const latest = React.useRef({ request, getQuote, refreshInterval, onChange, busy: phase !== "idle" })
   React.useEffect(() => {
-    latest.current = { request, getQuote }
+    latest.current = { request, getQuote, refreshInterval, onChange, busy: phase !== "idle" }
   })
   React.useEffect(() => () => window.clearTimeout(resetTimer.current), [])
 
   React.useEffect(() => {
     if (!requestKey) return
     let cancelled = false
-    const timer = window.setTimeout(async () => {
+    let timer = window.setTimeout(ask, QUOTE_DELAY)
+    let pricedAt = 0
+
+    async function ask() {
       const { request: current, getQuote: quote } = latest.current
       if (!current) return
       try {
-        const result = await quote(current)
-        if (!cancelled) setQuoteState({ key: requestKey, amountIn: current.amountIn, quote: result })
+        const result = readQuote(await quote(current))
+        if (cancelled) return
+        pricedAt = Date.now()
+        setQuoteState({ key: requestKey!, amountIn: current.amountIn, quote: result })
+        setQuoteError(null)
       } catch {
-        if (!cancelled) setQuoteError(requestKey)
+        if (cancelled) return
+        // Of a refresh too: the price on screen is one nobody stands behind any more.
+        setQuoteError(requestKey)
       }
-    }, QUOTE_DELAY)
+      askLater()
+    }
+    function askLater() {
+      const interval = latest.current.refreshInterval
+      window.clearTimeout(timer)
+      if (interval > 0) timer = window.setTimeout(refresh, interval)
+    }
+    function refresh() {
+      // Not under a swap that is running at this price, nor for a page no one is looking at.
+      if (latest.current.busy) askLater()
+      else if (!document.hidden) void ask()
+    }
+    function onVisible() {
+      const interval = latest.current.refreshInterval
+      if (document.hidden || pricedAt === 0 || interval <= 0 || Date.now() - pricedAt < interval) return
+      window.clearTimeout(timer)
+      if (!latest.current.busy) expire()
+      refresh()
+    }
+    // A price holds only as long as its request does: back on the same amount, it is asked again.
+    function expire() {
+      setQuoteState((state) => (state?.key === requestKey ? { ...state, provisional: true } : state))
+    }
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
-      // A failure was for that request alone: coming back to the same amount asks again.
+      document.removeEventListener("visibilitychange", onVisible)
+      expire()
       setQuoteError((failed) => (failed === requestKey ? null : failed))
     }
-  }, [requestKey])
+  }, [requestKey, attempt])
 
   const quoteFailed = requestKey !== null && quoteError === requestKey
   const activeQuote = quoteState && quoteState.key === requestKey ? quoteState.quote : null
@@ -163,6 +245,22 @@ export function SwapWidget({
   )
   // Only a real quote for exactly this request can be swapped: never a stand-in or an old price.
   const canSwap = Boolean(request && activeQuote && !provisional && !quoteFailed && !insufficient && phase === "idle")
+  const canRetry = quoteFailed && !insufficient && phase === "idle"
+  const swapFailed = requestKey !== null && swapError === requestKey && phase === "idle"
+
+  const price = activeQuote && !provisional && !quoteFailed ? activeQuote : null
+  const state = React.useRef<SwapState>({ from, to, amountIn, quote: price })
+  React.useEffect(() => {
+    state.current = { from, to, amountIn, quote: price }
+  })
+  const fromKey = from && tokenKey(from)
+  const toKey = to && tokenKey(to)
+  React.useEffect(() => {
+    latest.current.onChange?.(state.current)
+  }, [fromKey, toKey, amountIn, price])
+  // Every keystroke re-prices the pair. Meanwhile the button keeps its look, still off, rather
+  // than blinking muted at each pause in typing.
+  const refreshing = phase === "idle" && hasAmount && !insufficient && loading && samePair && shownQuote !== null
 
   const label =
     phase === "swapping"
@@ -176,8 +274,11 @@ export function SwapWidget({
             : insufficient
               ? `Not enough ${from.symbol}`
               : quoteFailed
-                ? "Couldn't get a price"
+                ? "Try again"
                 : "Swap"
+  const message = canRetry ? "Couldn't get a price." : swapFailed ? "The swap didn't go through." : ""
+  // Said out loud when it changes: the steps of a swap, and what is in its way.
+  const announcement = phase !== "idle" || insufficient ? label : message
 
   function flip() {
     // Only the quote for exactly this amount travels: an older one, still on screen while the
@@ -202,50 +303,76 @@ export function SwapWidget({
   function pick(slot: Slot, token: TokenOption) {
     const key = tokenKey(token)
     const other = slot === "a" ? "b" : "a"
-    if (slots[other] === key) {
+    if (filled[other] === key) {
       flip()
       return
     }
     setSlots((current) => ({ ...current, [slot]: key }))
+    // 2.479937402 ETH isn't an amount of USDC, which has six decimals.
+    if (slot === top && (amountIn.split(".")[1]?.length ?? 0) > token.decimals) {
+      setAmountIn(cutDecimals(amountIn, token.decimals))
+    }
   }
 
   async function swap() {
-    // Enter on the focused button still arrives while swapping: the button stays focusable.
+    // The button stays focusable while it is off, so presses still arrive.
+    if (canRetry) setAttempt((count) => count + 1)
     if (!canSwap || !request || !activeQuote) return
     setPhase("swapping")
+    setSwapError(null)
     try {
       await onSwap?.({ ...request, quote: activeQuote })
     } catch {
+      setSwapError(requestKey)
       setPhase("idle")
       return
     }
     setPhase("done")
     window.clearTimeout(resetTimer.current)
     resetTimer.current = window.setTimeout(() => {
-      setPhase("idle")
-      setAmountIn("")
+      setClearing(true)
+      // As long as the amounts take to fade out (FADE_OUT); the empty field then fades in.
+      resetTimer.current = window.setTimeout(() => {
+        setPhase("idle")
+        setAmountIn("")
+        setClearing(false)
+      }, 120)
     }, 1800)
   }
 
   const slide: Transition = reduceMotion || instant ? { duration: 0 } : { type: "spring", duration: 0.5, bounce: 0.12 }
+  // Typing or a key shows and hides the details at once: a growing panel would move the Swap button under the hand.
+  const detailsIn: Transition = payFocused || instant ? { duration: 0 } : REVEAL
+  const detailsOut: Transition = payFocused || instant ? { duration: 0 } : REVEAL_OUT
   const busy = phase !== "idle"
+  // The amounts fade out quickly after a swap, and the empty field fades back in at the usual pace.
+  const clearFade = cn(
+    "transition-opacity ease-[cubic-bezier(0.23,1,0.32,1)]",
+    clearing ? "opacity-0 duration-[120ms]" : "duration-200"
+  )
 
   return (
     <div
+      {...props}
       className={cn(
         "w-full max-w-[26rem] rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
         className
       )}
-      onPointerDownCapture={() => setInstant(false)}
+      onPointerDownCapture={(event) => {
+        props.onPointerDownCapture?.(event)
+        setInstant(false)
+      }}
     >
-      <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
+      <div className="flex min-h-9 items-center justify-between gap-3 px-3 pb-2">
         <h3 className="text-base font-semibold">Swap</h3>
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
-          {formatPercent(slippage, { signed: false })} slippage
-        </span>
+        {settings ?? (
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+            {formatPercent(slippage, { signed: false })} slippage
+          </span>
+        )}
       </div>
 
-      <div className="relative" style={{ height: WELL_HEIGHT * 2 + WELL_GAP }}>
+      <div className="relative" style={{ height: `calc(${WELL_STEP} + ${WELL_HEIGHT})` }}>
         {(["pay", "receive"] as const).map((role, index) => (
           <div
             key={role}
@@ -254,7 +381,7 @@ export function SwapWidget({
               "absolute inset-x-0 rounded-2xl border bg-muted/60 px-4 pt-3.5 text-sm text-muted-foreground transition-colors duration-200",
               role === "pay" && payFocused ? "border-ring/40 bg-muted/40" : "border-transparent"
             )}
-            style={{ top: index * (WELL_HEIGHT + WELL_GAP), height: WELL_HEIGHT }}
+            style={{ top: index === 0 ? 0 : WELL_STEP, height: WELL_HEIGHT }}
           >
             {role === "pay" ? "You pay" : "You receive"}
           </div>
@@ -265,21 +392,31 @@ export function SwapWidget({
           const token = isPay ? from : to
           const amount = isPay ? amountIn : amountOut
           const worth = amount && token?.usdPrice !== undefined ? Number(amount) * token.usdPrice : undefined
+          const impact = !isPay && amount ? (shownQuote?.priceImpact ?? 0) : 0
           return (
             <motion.div
               key={slot}
-              className="absolute inset-x-0 top-0 flex flex-col justify-end gap-1.5 px-4 pb-3.5"
+              // The slide's transform makes a stacking context, which would trap the token list's
+              // z-index under the rest of the card: the row rises while its list is open or closing.
+              className="@container absolute inset-x-0 top-0 flex flex-col justify-end gap-1.5 px-4 pb-3.5 has-[[role=dialog]]:z-20"
               style={{ height: WELL_HEIGHT }}
               initial={false}
-              animate={{ y: isPay ? 0 : WELL_HEIGHT + WELL_GAP }}
-              transition={slide}
+              // Keyed by role, so the fade in each variant replays on every flip and only then.
+              variants={SLOT_VARIANTS}
+              animate={isPay ? "pay" : "receive"}
+              // Under reduced motion the wells don't slide: they jump, and their content fades in where it
+              // lands. A flip from the keyboard happens at once either way.
+              transition={{ ...slide, opacity: reduceMotion && !instant ? FADE : { duration: 0 } }}
             >
               <div className="flex items-center gap-3">
-                <div className="@container min-w-0 flex-1">
+                <div
+                  // Room for every digit at the smallest size (0.45rem each): a long symbol gives way first.
+                  className="@container min-w-[min(50%,calc(var(--chars)*0.45rem))] flex-1"
+                  style={{ "--chars": digitWidths(isPay ? amount : formatOut(amount)) } as React.CSSProperties}
+                >
                   <div
                     // Amounts are never cut: the type shrinks until the digits fit, from 2rem down to 0.75rem.
                     className="h-10 text-[length:clamp(0.75rem,calc(100cqi/var(--chars)*1.6),2rem)] leading-10 font-medium tracking-tight"
-                    style={{ "--chars": digitWidths(isPay ? amount : formatOut(amount)) } as React.CSSProperties}
                   >
                     {isPay ? (
                       <input
@@ -292,11 +429,11 @@ export function SwapWidget({
                         value={amountIn}
                         onFocus={() => setPayFocused(true)}
                         onBlur={() => setPayFocused(false)}
-                        onChange={(event) =>
-                          setAmountIn((previous) =>
-                            sanitizeAmountInput(event.target.value, token?.decimals ?? 18, previous)
-                          )
-                        }
+                        onChange={(event) => {
+                          const clean = sanitizeAmountInput(event.target.value, token?.decimals ?? 18, amountIn)
+                          keepCaret(event.currentTarget, event.target.value, clean)
+                          setAmountIn(clean)
+                        }}
                         onPaste={(event) => {
                           // Pasted amounts may be grouped or carry a symbol: "1,234.56", "1.234,56", "2.5 ETH".
                           event.preventDefault()
@@ -305,16 +442,24 @@ export function SwapWidget({
                           const end = input.selectionEnd ?? amountIn.length
                           const text =
                             amountIn.slice(0, start) + event.clipboardData.getData("text") + amountIn.slice(end)
-                          setAmountIn(sanitizeAmountInput(text, token?.decimals ?? 18, amountIn, { pasted: true }))
+                          const clean = sanitizeAmountInput(text, token?.decimals ?? 18, amountIn, { pasted: true })
+                          setAmountIn(clean)
+                          // The caret goes after what was pasted, not to the end.
+                          const after = clean.length - (amountIn.length - end)
+                          requestAnimationFrame(() => input.setSelectionRange(after, after))
                         }}
-                        className="w-full bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/60"
+                        className={cn(
+                          "w-full bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/60",
+                          clearFade
+                        )}
                       />
                     ) : (
                       <output
                         aria-label={token ? `Amount of ${token.symbol} to receive` : "Amount to receive"}
                         className={cn(
-                          "block transition-opacity duration-200",
+                          "block",
                           loading && "opacity-45",
+                          clearFade,
                           !amount && "text-muted-foreground/60"
                         )}
                       >
@@ -327,19 +472,43 @@ export function SwapWidget({
                 <TokenSelect
                   tokens={tokens}
                   value={token}
-                  onValueChange={(next) => pick(slot, next)}
+                  onValueChange={(next, { keyboard }) => {
+                    setInstant(keyboard)
+                    pick(slot, next)
+                  }}
                   align="end"
                   disabled={busy}
+                  aria-label={
+                    token
+                      ? `${isPay ? "Pay with" : "Receive"} ${token.symbol}`
+                      : `Select the token to ${isPay ? "pay with" : "receive"}`
+                  }
                 />
               </div>
-              <div className="flex h-5 items-center justify-between gap-3 text-[13px] text-muted-foreground tabular-nums">
-                <span className="whitespace-nowrap">
-                  {worth !== undefined ? formatFiat(worth, { compact: worth >= 1e9 }) : ""}
+              <div
+                className={cn(
+                  // One line. Where both sides don't fit, the second wraps out of sight: what the amount is worth
+                  // on the side you pay, the balance on the side you receive, but never what the price costs you.
+                  "flex h-5 flex-wrap items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground tabular-nums [clip-path:inset(-0.75rem)]",
+                  isPay && "flex-row-reverse"
+                )}
+              >
+                <span className={cn("me-auto whitespace-nowrap", clearFade)}>
+                  {worth !== undefined && <bdi>{formatFiat(worth, { compact: worth >= 1e9 })}</bdi>}
+                  {/* A price that costs this much is said here, not only in the details below. */}
+                  {impact >= COSTLY && (
+                    <span className={cn("ms-1", impactTone(impact))}>
+                      <span className="sr-only">price impact </span>
+                      <bdi>({formatPercent(-impact)})</bdi>
+                    </span>
+                  )}
                 </span>
                 {token?.balance !== undefined && (
-                  <span className="flex shrink-0 items-center gap-1.5">
+                  <span className={cn("flex shrink-0 items-center gap-1.5", isPay && "order-first")}>
                     <span className={cn(isPay && insufficient && "text-negative")}>
-                      Balance {formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}
+                      {/* With very large text the number needs the room. */}
+                      <span className="@max-[10rem]:sr-only">Balance</span>{" "}
+                      <bdi>{formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}</bdi>
                     </span>
                     {isPay && !isZeroAmount(token.balance) && (
                       <button
@@ -381,18 +550,13 @@ export function SwapWidget({
             "absolute left-1/2 z-10 -ml-5 grid size-10 place-items-center rounded-xl border-4 border-card bg-muted text-foreground",
             "transition-colors duration-150 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:bg-accent disabled:opacity-60"
           )}
-          style={{ top: WELL_HEIGHT + WELL_GAP / 2 - 20 }}
+          // Centred on the gap: 7.75rem and half of 0.25rem, less half its own 2.5rem.
+          style={{ top: "6.625rem" }}
           animate={{ rotate: rotation }}
-          whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+          // The press stays under reduced motion: it answers the finger and moves nothing.
+          whileTap={{ scale: 0.97 }}
           // The arrow turns on the wells' spring so both settle together; the press is a quick ease-out.
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : {
-                  ...(instant ? { duration: 0 } : { type: "spring", duration: 0.5, bounce: 0.12 }),
-                  scale: { duration: 0.15, ease: EASE_OUT },
-                }
-          }
+          transition={{ ...slide, scale: { duration: 0.15, ease: EASE_OUT } }}
         >
           <svg
             className="size-4"
@@ -416,8 +580,10 @@ export function SwapWidget({
             key="details"
             initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
             animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={FADE}
+            exit={
+              reduceMotion ? { opacity: 0, transition: detailsOut } : { height: 0, opacity: 0, transition: detailsOut }
+            }
+            transition={detailsIn}
             className="overflow-hidden"
           >
             <SwapDetails
@@ -438,69 +604,74 @@ export function SwapWidget({
               }}
               instant={instant}
               animateRate={!payFocused && !instant}
-              transition={FADE}
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      <button
-        type="button"
-        disabled={!canSwap && !busy}
-        aria-disabled={busy || undefined}
-        onClick={swap}
-        className={cn(
-          "mt-2 grid h-14 w-full place-items-center overflow-hidden rounded-2xl text-base font-semibold",
-          "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
-          "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-          phase === "done"
-            ? "bg-positive/15 text-positive"
-            : canSwap || phase === "swapping"
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : insufficient
-                ? "bg-negative/10 text-negative"
-                : "bg-muted text-muted-foreground",
-          busy && "pointer-events-none"
-        )}
-      >
-        {/* Keyed by phase: labels that change while typing swap in place; only the swap's own steps animate. */}
-        <AnimatePresence initial={false} mode="popLayout">
-          <motion.span
-            key={phase}
-            className="col-start-1 row-start-1 flex items-center gap-2"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, filter: "blur(3px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={
-              reduceMotion
-                ? { opacity: 0, transition: FADE_OUT }
-                : { opacity: 0, y: -10, filter: "blur(3px)", transition: FADE_OUT }
-            }
-            transition={FADE}
-          >
-            {phase === "swapping" && <Spinner />}
-            {phase === "done" && (
-              <svg
-                className="size-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <motion.path
-                  d="M5 12.5l4.5 4.5L19 7.5"
-                  initial={reduceMotion ? false : { pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={DRAW}
-                />
-              </svg>
-            )}
-            {label}
-          </motion.span>
-        </AnimatePresence>
-      </button>
+      {action === undefined ? (
+        <button
+          type="button"
+          // Never `disabled`, which would drop the focus of whoever pressed it from the keyboard.
+          aria-disabled={!(canSwap || canRetry) || undefined}
+          onClick={swap}
+          className={cn(
+            "mt-2 grid h-14 w-full touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none",
+            "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] aria-disabled:pointer-events-none",
+            "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+            phase === "done"
+              ? "bg-positive/15 text-positive"
+              : canSwap || refreshing || phase === "swapping"
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                : insufficient
+                  ? "bg-negative/10 text-negative"
+                  : canRetry
+                    ? "bg-muted text-foreground hover:bg-accent"
+                    : "bg-muted text-muted-foreground"
+          )}
+        >
+          {/* Keyed by phase: labels that change while typing swap in place; only the swap's own steps animate. */}
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.span
+              key={phase}
+              className="col-start-1 row-start-1 flex items-center gap-2"
+              {...labelSwap(reduceMotion)}
+            >
+              {phase === "swapping" && <Spinner />}
+              {phase === "done" && (
+                <svg
+                  className="size-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <motion.path
+                    d="M5 12.5l4.5 4.5L19 7.5"
+                    initial={reduceMotion ? false : { pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={DRAW_INLINE}
+                  />
+                </svg>
+              )}
+              {label}
+            </motion.span>
+          </AnimatePresence>
+        </button>
+      ) : (
+        <div className="mt-2">{action}</div>
+      )}
+      {message && (
+        <p aria-hidden className="px-3 pt-2 pb-1 text-center text-[0.8125rem] leading-5 text-negative">
+          {message}
+        </p>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {announcement}
+      </span>
     </div>
   )
 }
@@ -518,7 +689,6 @@ interface SwapDetailsProps {
   /** The last action came from the keyboard: open, close and turn without animating. */
   instant: boolean
   animateRate: boolean
-  transition: Transition
 }
 
 function SwapDetails({
@@ -533,9 +703,9 @@ function SwapDetails({
   onOpenChange,
   instant,
   animateRate,
-  transition: transitionProp,
 }: SwapDetailsProps) {
-  const transition: Transition = instant ? { duration: 0 } : transitionProp
+  const transition: Transition = instant ? { duration: 0 } : REVEAL
+  const exitTransition: Transition = instant ? { duration: 0 } : REVEAL_OUT
   const rate = Number(quote.amountOut) / Number(amountIn)
   const shownRate = inverted ? 1 / rate : rate
   const base = inverted ? to : from
@@ -546,24 +716,25 @@ function SwapDetails({
     (parseUnits(quote.amountOut, decimals) * BigInt(Math.round((100 - slippage) * 1e4))) / BigInt(1e6),
     decimals
   )
-  const impact = quote.priceImpact ?? 0
+  const impact = quote.priceImpact
   const detailsId = React.useId()
   const reduceMotion = usePrefersReducedMotion()
 
   return (
-    <div className="px-3 pt-2.5 text-[13px]">
-      <div className="flex items-center justify-between gap-2">
+    <div className="@container px-3 pt-2.5 text-[0.8125rem]">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <button
           type="button"
           onClick={(event) => onInvert(event.detail === 0)}
           // Wraps rather than cuts: "1 PT-sUSDE-27MAR2025 = …" must still show the rate.
-          className="min-w-0 text-left [overflow-wrap:anywhere] text-muted-foreground tabular-nums transition-colors duration-150 hover:text-foreground active:text-foreground"
+          className="min-w-0 flex-1 basis-32 text-start [overflow-wrap:anywhere] text-muted-foreground tabular-nums transition-colors duration-150 hover:text-foreground active:text-foreground"
         >
           1 {base.symbol} ={" "}
           <RollingNumber value={shownRate} format={(value) => formatRate(Number(value))} animated={animateRate} />{" "}
           {counter.symbol}
           {base.usdPrice !== undefined && (
-            <span className="text-muted-foreground/70"> ({formatFiat(base.usdPrice)})</span>
+            // Left out on a narrow card, where it would take a second line.
+            <span className="hidden text-muted-foreground/70 @min-[21rem]:inline"> ({formatPrice(base.usdPrice)})</span>
           )}
         </button>
         <button
@@ -575,12 +746,12 @@ function SwapDetails({
             quote.networkFeeUsd !== undefined ? `Network fee ${formatFiat(quote.networkFeeUsd)}, details` : "Details"
           }
           onClick={(event) => onOpenChange(!open, event.detail === 0)}
-          className="flex shrink-0 items-center gap-1 rounded-md px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:text-foreground"
+          className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:text-foreground"
         >
           {quote.networkFeeUsd !== undefined && (
             <>
               <GasIcon />
-              <span className="tabular-nums">{formatFiat(quote.networkFeeUsd)}</span>
+              <bdi className="tabular-nums">{formatFiat(quote.networkFeeUsd)}</bdi>
             </>
           )}
           <svg
@@ -607,16 +778,23 @@ function SwapDetails({
             id={detailsId}
             initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
             animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            exit={
+              reduceMotion
+                ? { opacity: 0, transition: exitTransition }
+                : { height: 0, opacity: 0, transition: exitTransition }
+            }
             transition={transition}
             className="overflow-hidden"
           >
             <dl className="space-y-1.5 pt-2.5 pb-1 tabular-nums">
-              <DetailRow label="Price impact">
-                <span className={cn(impact >= 3 ? "text-negative" : impact >= 1 ? "text-warning" : "text-foreground")}>
-                  {impact < 0.01 ? "<0.01%" : formatPercent(impact, { signed: false })}
-                </span>
-              </DetailRow>
+              {/* Not known isn't the same as none: without a figure there is no row. */}
+              {impact !== undefined && Number.isFinite(impact) && (
+                <DetailRow label="Price impact">
+                  <span className={impactTone(impact)}>
+                    {impact < 0.01 ? "<0.01%" : formatPercent(impact, { signed: false })}
+                  </span>
+                </DetailRow>
+              )}
               <DetailRow label="Max slippage">{formatPercent(slippage, { signed: false })}</DetailRow>
               <DetailRow label="Minimum received">
                 {formatAmount(minimum, { maximumFractionDigits: 6 })} {to.symbol}
@@ -636,7 +814,9 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-foreground">{children}</dd>
+      <dd className="text-foreground">
+        <bdi>{children}</bdi>
+      </dd>
     </div>
   )
 }
@@ -681,6 +861,40 @@ function resolveKey(tokens: TokenOption[], wanted: string | undefined) {
   return match ? tokenKey(match) : null
 }
 
+type Slots = Record<Slot, string | null>
+
+/** Gives each empty side its default, or the first token the other side doesn't have. */
+function fillSlots(slots: Slots, tokens: TokenOption[], defaultFrom?: string, defaultTo?: string): Slots {
+  if ((slots.a && slots.b) || tokens.length === 0) return slots
+  const firstBut = (taken: string | null) => {
+    const token = tokens.find((candidate) => tokenKey(candidate) !== taken)
+    return token ? tokenKey(token) : null
+  }
+  const wantedTo = resolveKey(tokens, defaultTo)
+  const a = slots.a ?? resolveKey(tokens, defaultFrom) ?? firstBut(slots.b ?? wantedTo)
+  const b = slots.b ?? (wantedTo !== a ? wantedTo : null) ?? firstBut(a)
+  return a === slots.a && b === slots.b ? slots : { a, b }
+}
+
+/** Checks a quote as it arrives, while a bad one can still be reported as no price. */
+function readQuote(quote: SwapQuote): SwapQuote {
+  const amountOut = toDecimalString(quote.amountOut)
+  if (amountOut.startsWith("-") || isZeroAmount(amountOut)) throw new Error("The quote pays nothing out.")
+  return { ...quote, amountOut }
+}
+
+/**
+ * A refused keystroke, or a comma turned into a point, makes React write the value back,
+ * which sends the caret to the end. This puts it back where the person was typing.
+ */
+function keepCaret(input: HTMLInputElement, raw: string, clean: string) {
+  if (clean === raw) return
+  const position = Math.max(0, (input.selectionStart ?? clean.length) - (raw.length - clean.length))
+  requestAnimationFrame(() => {
+    if (document.activeElement === input) input.setSelectionRange(position, position)
+  })
+}
+
 function quoteKey(from: TokenOption, to: TokenOption, amountIn: string) {
   return `${tokenKey(from)}>${tokenKey(to)}:${toDecimalString(amountIn)}`
 }
@@ -700,6 +914,10 @@ function formatOut(value: number | string) {
   return formatAmount(value, { maximumFractionDigits: Math.min(6, Math.max(0, 10 - wholeDigits)) })
 }
 
+function impactTone(impact: number) {
+  return impact >= 3 ? "text-negative" : impact >= COSTLY ? CAUTION_TEXT : "text-foreground"
+}
+
 /** Width of an amount in digits: grouping and decimal marks are about half as wide. Never below 4. */
 function digitWidths(text: string) {
   const digits = text.replace(/\D/g, "").length
@@ -708,8 +926,9 @@ function digitWidths(text: string) {
 
 function formatRate(rate: number) {
   if (!Number.isFinite(rate)) return "–"
-  const digits = rate >= 1000 ? 2 : rate >= 1 ? 4 : 6
-  return formatAmount(toDecimalString(rate), { maximumFractionDigits: digits })
+  if (rate >= 1) return formatAmount(toDecimalString(rate), { maximumFractionDigits: rate >= 1000 ? 2 : 4 })
+  // Four significant digits below one, so a memecoin's price in ETH is still a number.
+  return new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 }).format(rate)
 }
 
 /** Demo pricing from each token's `usdPrice`, with a 0.3% pool fee. Pass `getQuote` in real apps. */

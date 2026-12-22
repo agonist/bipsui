@@ -11,7 +11,7 @@ export default function CardInputBrands() {
         // An American Express number, which this shop doesn't take.
         defaultValue={{ number: "378282246310005" }}
       />
-      <p className="mt-3 px-1 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         Visa and Mastercard only. Try <span className="font-mono whitespace-nowrap">4242 4242 4242 4242</span> instead.
       </p>
     </div>

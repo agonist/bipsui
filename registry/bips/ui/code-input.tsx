@@ -4,11 +4,16 @@ import * as React from "react"
 import { motion, useAnimate } from "motion/react"
 
 import { cn } from "@/lib/utils"
-import { SPIN_DURATION, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { EASE_OUT, SPIN_DURATION, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { toLatinDigits } from "@/registry/bips/lib/payment-format"
+import { useFormReset } from "@/registry/bips/lib/use-form-reset"
 
 type Status = "idle" | "checking" | "wrong" | "right"
 
-export interface CodeInputProps {
+export interface CodeInputProps extends Omit<
+  React.ComponentProps<"input">,
+  "value" | "defaultValue" | "onChange" | "type" | "size" | "pattern" | "readOnly"
+> {
   /** How many characters the code has. Default 6. */
   length?: number
   /** "numeric" (the default) takes digits; "alphanumeric" takes letters too, uppercased. */
@@ -30,16 +35,12 @@ export interface CodeInputProps {
   label?: string
   /** Shown after a wrong code. */
   errorMessage?: string
-  /** Sends a new code. Adds "Resend code", available after `resendAfter` seconds. */
+  /** Sends a new code. Adds "Resend code", available after `resendAfter` seconds. Throw to say it didn't go through. */
   onResend?: () => void | Promise<void>
   /** Seconds before a new code can be asked for. Default 30. */
   resendAfter?: number
-  /** Form field name for the code. */
-  name?: string
-  disabled?: boolean
   /** Focuses the field on mount: right for a screen that exists only to take the code. */
   autoFocus?: boolean
-  className?: string
 }
 
 /**
@@ -59,18 +60,28 @@ export function CodeInput({
   errorMessage = "That code didn't work. Check it and try again.",
   onResend,
   resendAfter = 30,
-  name,
   disabled = false,
   autoFocus,
   className,
+  ref,
+  onFocus,
+  onBlur,
+  onPaste,
+  onSelect,
+  "aria-describedby": describedBy,
+  ...props
 }: CodeInputProps) {
   const messageId = `code-${React.useId().replace(/[^\w-]/g, "")}-message`
   const inputRef = React.useRef<HTMLInputElement>(null)
+  React.useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
   const [ownValue, setOwnValue] = React.useState(() => clean(defaultValue, characters).slice(0, length))
   const code = clean(value ?? ownValue, characters).slice(0, length)
-  const [status, setStatus] = React.useState<Status>("idle")
+  const [verdict, setVerdict] = React.useState<{ status: Status; code: string }>({ status: "idle", code: "" })
+  // "Code accepted" is about the code that was checked: an app that clears the field takes it away.
+  // A wrong one still says so over an empty field, as many apps clear the code themselves.
+  const status = verdict.status === "right" && verdict.code !== code ? "idle" : verdict.status
   const [focused, setFocused] = React.useState(false)
-  const [notice, setNotice] = React.useState("")
+  const [notice, setNotice] = React.useState<{ text: string; failed: boolean } | null>(null)
   const reduceMotion = usePrefersReducedMotion()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   // Which attempt is current, so a slow check of an old code can't overwrite a newer one.
@@ -82,6 +93,13 @@ export function CodeInput({
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
+  useFormReset(inputRef, () => {
+    attempt.current++
+    setVerdict({ status: "idle", code: "" })
+    setNotice(null)
+    update(clean(defaultValue, characters).slice(0, length))
+  })
+
   function update(next: string) {
     if (value === undefined) setOwnValue(next)
     onValueChange?.(next)
@@ -90,7 +108,7 @@ export function CodeInput({
   async function check(full: string) {
     if (!onComplete) return
     const current = ++attempt.current
-    setStatus("checking")
+    setVerdict({ status: "checking", code: full })
     let right = true
     try {
       right = (await onComplete(full)) !== false
@@ -98,21 +116,22 @@ export function CodeInput({
       right = false
     }
     if (current !== attempt.current) return
-    setStatus(right ? "right" : "wrong")
+    setVerdict({ status: right ? "right" : "wrong", code: full })
     if (!right && !reduceMotion && scope.current) {
-      void animate(scope.current, { x: [0, -8, 7, -5, 3, 0] }, { duration: 0.4, ease: "easeOut" })
+      // From wherever it is: a second wrong code mid-shake carries on instead of snapping back.
+      void animate(scope.current, { x: [null, -8, 7, -5, 3, 0] }, { duration: 0.35, ease: EASE_OUT })
     }
   }
 
-  function enter(next: string) {
-    // A letter in a numeric code, or a character past the end, leaves the code as it was:
-    // it must not send the same code to be checked again.
-    if (next === code) return
+  function enter(next: string, { pasted = false } = {}) {
+    // A letter in a numeric code, or a character past the end, leaves the code as it was: it must
+    // not send the same code to be checked again. Pasting it again after it was refused does.
+    if (next === code && !(pasted && status === "wrong")) return
     attempt.current++
-    setNotice("")
+    setNotice(null)
     update(next)
     if (next.length === length) void check(next)
-    else setStatus("idle")
+    else setVerdict({ status: "idle", code: next })
   }
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -123,10 +142,33 @@ export function CodeInput({
   }
 
   function handlePaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    onPaste?.(event)
+    if (event.defaultPrevented) return
     const found = findCode(event.clipboardData.getData("text"), length, characters)
     if (!found) return
     event.preventDefault()
-    enter(found)
+    enter(found, { pasted: true })
+  }
+
+  /** Sends a new code. Says whether it went through. */
+  async function resend() {
+    const before = attempt.current
+    setNotice(null)
+    try {
+      await onResend?.()
+    } catch {
+      setNotice({ text: "Couldn't send a new code. Try again.", failed: true })
+      return false
+    }
+    setNotice({ text: "We sent a new code.", failed: false })
+    // A code typed while it was sending may be the new one: it stays.
+    if (attempt.current === before) {
+      attempt.current++
+      update("")
+      setVerdict({ status: "idle", code: "" })
+    }
+    inputRef.current?.focus()
+    return true
   }
 
   const sizes = groups ?? (length % 2 === 0 && length >= 6 ? [length / 2, length / 2] : [length])
@@ -138,12 +180,14 @@ export function CodeInput({
         ? "Checking…"
         : status === "right"
           ? "Code accepted"
-          : notice
+          : (notice?.text ?? "")
+  const failed = status === "wrong" || (status === "idle" && notice?.failed)
 
   const offsets = sizes.map((_, group) => sizes.slice(0, group).reduce((total, size) => total + size, 0))
   return (
     <div className={cn("w-full", className)}>
-      <div ref={scope} className="relative">
+      {/* A code reads left to right in every language. */}
+      <div ref={scope} dir="ltr" className="relative">
         <div aria-hidden className={cn("flex items-center justify-center gap-1.5 sm:gap-2", disabled && "opacity-50")}>
           {sizes.map((size, group) => {
             const cells = Array.from({ length: size }, (_, offset) => offsets[group] + offset)
@@ -164,10 +208,10 @@ export function CodeInput({
           })}
         </div>
         <input
-          ref={inputRef}
-          name={name}
           aria-label={label}
-          aria-describedby={messageId}
+          {...props}
+          ref={inputRef}
+          aria-describedby={describedBy ? `${messageId} ${describedBy}` : messageId}
           aria-invalid={status === "wrong" || undefined}
           aria-busy={status === "checking" || undefined}
           inputMode={characters === "numeric" ? "numeric" : "text"}
@@ -175,7 +219,8 @@ export function CodeInput({
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          pattern={characters === "numeric" ? "[0-9]*" : "[A-Za-z0-9]*"}
+          // A form with half a code in it isn't sent.
+          pattern={`${characters === "numeric" ? "[0-9]" : "[A-Za-z0-9]"}{${length}}`}
           disabled={disabled}
           readOnly={status === "checking"}
           value={code}
@@ -184,39 +229,40 @@ export function CodeInput({
           onFocus={(event) => {
             setFocused(true)
             keepCaretAtEnd(event.currentTarget)
+            onFocus?.(event)
           }}
-          onBlur={() => setFocused(false)}
-          onSelect={(event) => keepCaretAtEnd(event.currentTarget)}
+          onBlur={(event) => {
+            setFocused(false)
+            onBlur?.(event)
+          }}
+          onSelect={(event) => {
+            keepCaretAtEnd(event.currentTarget)
+            onSelect?.(event)
+          }}
           // Covers the cells so a tap on any of them focuses it; 16px stops iOS zooming in.
           className="absolute inset-0 size-full cursor-text bg-transparent text-base text-transparent caret-transparent opacity-0 outline-none selection:bg-transparent disabled:cursor-not-allowed"
         />
       </div>
 
-      <div className="mt-3 flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] leading-5">
+      <div className="mt-3 flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.8125rem] leading-5">
         <p
           id={messageId}
           className={cn(
             "flex items-center gap-1.5",
-            status === "wrong" ? "text-negative" : status === "right" ? "text-positive" : "text-muted-foreground"
+            failed ? "text-negative" : status === "right" ? "text-positive" : "text-muted-foreground"
           )}
         >
-          {status === "checking" && <Spinner />}
+          {status === "checking" && <Spinner reduceMotion={reduceMotion} />}
           {message}
         </p>
         {onResend && (
           <Resend
             after={resendAfter}
             disabled={disabled}
+            reduceMotion={reduceMotion}
             // Hidden, not removed, while a code is checked: the countdown keeps its place.
             hidden={status === "checking" || status === "right"}
-            onResend={async () => {
-              await onResend()
-              attempt.current++
-              update("")
-              setStatus("idle")
-              setNotice("We sent a new code.")
-              inputRef.current?.focus()
-            }}
+            onResend={resend}
           />
         )}
       </div>
@@ -267,22 +313,36 @@ function Cell({
 function Resend({
   after,
   disabled,
+  reduceMotion,
   hidden,
   onResend,
 }: {
   after: number
   disabled: boolean
+  reduceMotion: boolean
   hidden: boolean
-  onResend: () => Promise<void>
+  onResend: () => Promise<boolean>
 }) {
   const [remaining, setRemaining] = React.useState(after)
   const [sending, setSending] = React.useState(false)
+  const [sends, setSends] = React.useState(0)
 
+  // Counted from the clock: timers fall behind while a phone is locked or the tab is in the
+  // background, which is where people are while they wait for the message.
   React.useEffect(() => {
-    if (remaining <= 0) return
-    const timer = window.setTimeout(() => setRemaining(remaining - 1), 1000)
-    return () => window.clearTimeout(timer)
-  }, [remaining])
+    const endsAt = Date.now() + after * 1000
+    const count = () => {
+      const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000))
+      setRemaining(left)
+      if (left === 0) window.clearInterval(timer)
+    }
+    const timer = window.setInterval(count, 1000)
+    document.addEventListener("visibilitychange", count)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", count)
+    }
+  }, [after, sends])
 
   if (hidden) return null
   if (remaining > 0) {
@@ -299,12 +359,11 @@ function Resend({
       onClick={async () => {
         if (sending || disabled) return
         setSending(true)
-        try {
-          await onResend()
-          setRemaining(after)
-        } finally {
-          setSending(false)
-        }
+        const sent = await onResend()
+        setSending(false)
+        if (!sent) return
+        setRemaining(after)
+        setSends((count) => count + 1)
       }}
       className={cn(
         "relative inline-grid touch-manipulation rounded-md px-1.5 py-0.5 font-medium text-foreground select-none hover:bg-accent",
@@ -322,20 +381,20 @@ function Resend({
           !sending && "invisible"
         )}
       >
-        {sending ? <Spinner /> : <span className="size-3.5" />}
+        {sending ? <Spinner reduceMotion={reduceMotion} /> : <span className="size-3.5" />}
         Sending
       </span>
     </button>
   )
 }
 
-function Spinner() {
+function Spinner({ reduceMotion }: { reduceMotion: boolean }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 16 16"
-      className="size-3.5 animate-spin"
-      style={{ animationDuration: SPIN_DURATION }}
+      className={cn("size-3.5", reduceMotion ? "animate-pulse" : "animate-spin")}
+      style={reduceMotion ? undefined : { animationDuration: SPIN_DURATION }}
       fill="none"
     >
       <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
@@ -351,14 +410,17 @@ function keepCaretAtEnd(input: HTMLInputElement) {
 }
 
 function clean(text: string, characters: "numeric" | "alphanumeric") {
-  return characters === "numeric" ? text.replace(/\D/g, "") : text.toUpperCase().replace(/[^A-Z0-9]/g, "")
+  // An Arabic or Hindi keyboard types its own digits.
+  const latin = toLatinDigits(text)
+  return characters === "numeric" ? latin.replace(/\D/g, "") : latin.toUpperCase().replace(/[^A-Z0-9]/g, "")
 }
 
 /**
  * Picks the code out of pasted text: "Your code is 482 913. It expires in 10 minutes."
  * gives 482913, not 4829131. Prefers a run of exactly the right length.
  */
-function findCode(text: string, length: number, characters: "numeric" | "alphanumeric") {
+function findCode(pasted: string, length: number, characters: "numeric" | "alphanumeric") {
+  const text = toLatinDigits(pasted)
   // Digits may be spaced or dashed ("482 913"); letter codes may only be dashed, or every word would join up.
   const runs =
     (characters === "numeric" ? text.match(/\d(?:[\s-]?\d)*/g) : text.match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/g)) ?? []

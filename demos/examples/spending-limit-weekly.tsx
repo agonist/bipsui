@@ -50,7 +50,7 @@ export default function SpendingLimitWeekly() {
                 cardRef.current?.querySelector("button")?.focus()
               }}
               className={cn(
-                "h-8 flex-1 rounded-full text-[13px] font-medium tabular-nums transition-colors duration-150",
+                "h-8 flex-1 rounded-full text-[0.8125rem] font-medium tabular-nums transition-colors duration-150",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                 amount === budget ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}

@@ -38,7 +38,7 @@ interface Morph {
   baselineTo: number
 }
 
-export interface MiniChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
+export interface MiniChartProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** The values to plot, oldest first. Anything that isn't a finite number is skipped. */
   data: readonly number[]
   /** A value to compare against, such as the previous close. Draws a dashed line and decides the colour. */

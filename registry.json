@@ -158,7 +158,7 @@
       "type": "registry:ui",
       "title": "Order Book",
       "description": "Live bids and asks with the depth behind each price and the spread, grouped into price steps exactly; a size that changes flashes without moving anything.",
-      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/crypto-format", "@bipsui/motion-presets"],
       "files": [
         {
           "path": "registry/bips/ui/order-book.tsx",
@@ -208,6 +208,23 @@
       "files": [
         {
           "path": "registry/bips/ui/wallet-address.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "address-input",
+      "type": "registry:ui",
+      "title": "Address Input",
+      "description": "A recipient field for addresses and ENS names: checks the checksum, resolves names, recognises saved addresses, and warns about lookalikes.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/use-form-reset", "@bipsui/wallet-address"],
+      "files": [
+        {
+          "path": "registry/bips/lib/evm-address.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/bips/ui/address-input.tsx",
           "type": "registry:ui"
         }
       ]
@@ -274,7 +291,8 @@
         "@bipsui/crypto-format",
         "@bipsui/motion-presets",
         "@bipsui/rolling-number",
-        "@bipsui/token-icon"
+        "@bipsui/token-icon",
+        "@bipsui/payment-format"
       ],
       "files": [
         {
@@ -364,6 +382,18 @@
       ]
     },
     {
+      "name": "use-form-reset",
+      "type": "registry:lib",
+      "title": "Use form reset",
+      "description": "A hook that puts a formatted field back to its starting value when the form around it is reset.",
+      "files": [
+        {
+          "path": "registry/bips/lib/use-form-reset.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "card-brand-icon",
       "type": "registry:ui",
       "title": "Card Brand Icon",
@@ -377,11 +407,35 @@
       ]
     },
     {
+      "name": "payment-method-select",
+      "type": "registry:ui",
+      "title": "Payment Method Select",
+      "description": "Saved cards, bank accounts and wallets as one list to pick from. Expired cards stay in place, switched off, with a way to update them.",
+      "dependencies": ["motion"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/motion-presets",
+        "@bipsui/payment-format",
+        "@bipsui/card-brand-icon"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/payment-method-select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "card-input",
       "type": "registry:ui",
       "title": "Card Input",
       "description": "Card number, expiry and security code in one field: grouped as printed, the brand as soon as it is known, and each part moving on when complete.",
-      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format", "@bipsui/card-brand-icon"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/payment-format",
+        "@bipsui/card-brand-icon",
+        "@bipsui/use-form-reset"
+      ],
       "files": [
         {
           "path": "registry/bips/ui/card-input.tsx",
@@ -421,7 +475,7 @@
       "name": "spending-limit",
       "type": "registry:ui",
       "title": "Spending Limit",
-      "description": "A card's spending limit or a budget: what is left, spent and still pending as an exact bar that turns amber near the limit and red past it, and when it resets.",
+      "description": "A card's spending limit or a budget: what is left, spent and still pending as an exact bar that turns amber near the limit and red at it, and when it resets.",
       "dependencies": ["motion"],
       "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/payment-format"],
       "files": [
@@ -436,7 +490,7 @@
       "type": "registry:ui",
       "title": "IBAN Input",
       "description": "An IBAN field that groups in fours as you type, names the country, counts to its length and checks the check digits.",
-      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format", "@bipsui/use-form-reset"],
       "files": [
         {
           "path": "registry/bips/ui/iban-input.tsx",
@@ -450,10 +504,60 @@
       "title": "Code Input",
       "description": "A one-time code field: fills from a text message or a pasted sentence, checks the full code at once, shakes when it is wrong, and offers a resend after a countdown.",
       "dependencies": ["motion"],
-      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/motion-presets",
+        "@bipsui/payment-format",
+        "@bipsui/use-form-reset"
+      ],
       "files": [
         {
           "path": "registry/bips/ui/code-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "money-input",
+      "type": "registry:ui",
+      "title": "Money Input",
+      "description": "An amount of money in any currency: groups digits in the person's locale as they type, reads pastes in any country's format, and gives back an exact decimal.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format", "@bipsui/use-form-reset"],
+      "files": [
+        {
+          "path": "registry/bips/ui/money-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "currency-select",
+      "type": "registry:ui",
+      "title": "Currency Select",
+      "description": "A currency picker with flags or symbols, balances, recent picks, and search by code, name, symbol or country.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/payment-format"],
+      "files": [
+        {
+          "path": "registry/bips/ui/currency-select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "currency-converter",
+      "type": "registry:ui",
+      "title": "Currency Converter",
+      "description": "Money sent in one currency to arrive in another: type either amount, see the fee and the rate in between, and how long that rate holds.",
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/payment-format",
+        "@bipsui/money-input",
+        "@bipsui/currency-select"
+      ],
+      "files": [
+        {
+          "path": "registry/bips/ui/currency-converter.tsx",
           "type": "registry:ui"
         }
       ]

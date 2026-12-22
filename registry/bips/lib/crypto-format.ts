@@ -9,6 +9,9 @@
 export type AmountLike = string | number | bigint
 
 const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/
+const EXPONENT_PATTERN = /^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$/i
+// Past any token's supply or decimals. It keeps "1e999999999" from becoming a gigabyte of zeros.
+const MAX_EXPONENT = 400
 
 /** Converts base units into a decimal string: `formatUnits(1500000000000000000n, 18)` → `"1.5"`. */
 export function formatUnits(value: bigint, decimals: number): string {
@@ -32,7 +35,10 @@ export function parseUnits(value: AmountLike, decimals: number): bigint {
   return negative ? -units : units
 }
 
-/** Normalizes any amount into a plain decimal string without exponent notation. */
+/**
+ * Normalizes any amount into a plain decimal string: ".5" → "0.5", "+2" → "2", and "1.08e-7", which
+ * `String()` gives for a small number, → "0.000000108". Throws on text that isn't an amount.
+ */
 export function toDecimalString(value: AmountLike): string {
   if (typeof value === "bigint") return value.toString()
   if (typeof value === "number") {
@@ -41,11 +47,44 @@ export function toDecimalString(value: AmountLike): string {
   }
   const trimmed = value.trim()
   if (trimmed === "" || trimmed === "-") return "0"
-  const withLeadingZero = trimmed.replace(/^(-?)\./, "$10.").replace(/\.$/, "")
-  if (!DECIMAL_PATTERN.test(withLeadingZero)) {
-    throw new Error(`Not a decimal amount: "${value}"`)
+  const decimal = trimmed
+    .replace(/^\+/, "")
+    .replace(/^(-?)\./, "$10.")
+    .replace(/\.$/, "")
+  if (DECIMAL_PATTERN.test(decimal)) return decimal
+  const expanded = expandExponent(decimal)
+  if (expanded === undefined) throw new Error(`Not a decimal amount: "${value}"`)
+  return expanded
+}
+
+/** Like toDecimalString, for text that may be anything: undefined instead of an error. */
+export function tryDecimalString(value: AmountLike | null | undefined): string | undefined {
+  if (value === undefined || value === null || (typeof value === "number" && !Number.isFinite(value))) return undefined
+  try {
+    return toDecimalString(value)
+  } catch {
+    return undefined
   }
-  return withLeadingZero
+}
+
+/** Moves the decimal mark by the exponent, digit by digit: "1.08e-7" → "0.000000108". */
+function expandExponent(text: string): string | undefined {
+  const match = EXPONENT_PATTERN.exec(text)
+  if (!match) return undefined
+  const [, sign, whole, fraction = "", power] = match
+  const exponent = Number(power)
+  if (Math.abs(exponent) > MAX_EXPONENT) return undefined
+  const digits = whole + fraction
+  const mark = whole.length + exponent
+  const wholePart =
+    mark <= 0
+      ? "0"
+      : digits
+          .slice(0, mark)
+          .padEnd(mark, "0")
+          .replace(/^0+(?=\d)/, "")
+  const fractionPart = (mark <= 0 ? "0".repeat(-mark) + digits : digits.slice(mark)).replace(/0+$/, "")
+  return `${sign}${wholePart}${fractionPart ? `.${fractionPart}` : ""}`
 }
 
 /** Compares two amounts exactly. Returns -1, 0 or 1. */
@@ -112,13 +151,19 @@ export function formatAmount(value: AmountLike, options: FormatAmountOptions = {
   const separators = getSeparators(locale)
 
   if (BigInt(whole) === BigInt(0) && /^0*$/.test(cut) && /[1-9]/.test(fraction)) {
-    const smallest = maximumFractionDigits > 0 ? `0${separators.decimal}${"0".repeat(maximumFractionDigits - 1)}1` : "1"
-    return `${negative ? ">-" : "<"}${smallest}`
+    const smallest = maximumFractionDigits > 0 ? `0.${"0".repeat(maximumFractionDigits - 1)}1` : "1"
+    return `${negative ? ">-" : "<"}${localDigits(smallest, locale).replace(".", separators.decimal)}`
   }
 
   const groupedWhole = new Intl.NumberFormat(locale, { useGrouping: true }).format(BigInt(whole))
   const isZero = BigInt(whole) === BigInt(0) && /^0*$/.test(cut)
-  return `${negative && !isZero ? "-" : ""}${groupedWhole}${cut ? `${separators.decimal}${cut}` : ""}`
+  return `${negative && !isZero ? "-" : ""}${groupedWhole}${cut ? `${separators.decimal}${localDigits(cut, locale)}` : ""}`
+}
+
+/** Writes 0-9 in the digits a locale prints: Egyptian Arabic has its own, and one number uses one set. */
+function localDigits(text: string, locale: string) {
+  const numerals = [...new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210)].reverse()
+  return numerals[0] === "0" ? text : text.replace(/\d/g, (digit) => numerals[Number(digit)])
 }
 
 export interface FormatFiatOptions {
@@ -130,7 +175,10 @@ export interface FormatFiatOptions {
   compact?: boolean
 }
 
-/** Formats a fiat value. Values between zero and one cent read as "<$0.01". */
+/**
+ * Formats a fiat value. Values between zero and one cent read as "<$0.01", and one that can't be
+ * worked out (`NaN`) as "–".
+ */
 export function formatFiat(value: number, options: FormatFiatOptions = {}): string {
   const { currency = "USD", locale = "en-US", compact = false } = options
   const formatter = new Intl.NumberFormat(locale, {
@@ -139,9 +187,14 @@ export function formatFiat(value: number, options: FormatFiatOptions = {}): stri
     notation: compact ? "compact" : "standard",
     maximumFractionDigits: compact ? 2 : undefined,
   })
-  if (value > 0 && value < 0.01) return `<${formatter.format(0.01)}`
+  if (!Number.isFinite(value)) return UNKNOWN
+  const smallest = 10 ** -(formatter.resolvedOptions().maximumFractionDigits ?? 2)
+  if (value > 0 && value < smallest) return `<${formatter.format(smallest)}`
+  if (value < 0 && value > -smallest) return `>${formatter.format(-smallest)}`
   return formatter.format(value)
 }
+
+const UNKNOWN = "–"
 
 /**
  * Formats a price: cents from a dollar up, four significant digits below, so a memecoin
@@ -149,7 +202,7 @@ export function formatFiat(value: number, options: FormatFiatOptions = {}): stri
  */
 export function formatPrice(value: number, options: Omit<FormatFiatOptions, "compact"> = {}): string {
   const { currency = "USD", locale = "en-US" } = options
-  if (value === 0 || Math.abs(value) >= 1) return formatFiat(value, { currency, locale })
+  if (!Number.isFinite(value) || value === 0 || Math.abs(value) >= 1) return formatFiat(value, { currency, locale })
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -161,6 +214,7 @@ export function formatPrice(value: number, options: Omit<FormatFiatOptions, "com
 /** Formats a percentage given in percent units: `formatPercent(1.234)` → `"+1.23%"`. */
 export function formatPercent(value: number, options: { signed?: boolean; locale?: string } = {}): string {
   const { signed = true, locale = "en-US" } = options
+  if (!Number.isFinite(value)) return UNKNOWN
   return new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 2,
@@ -189,7 +243,8 @@ export interface SanitizeAmountOptions {
  * Cleans what a person types into an amount field: keeps digits and one decimal
  * mark (a comma counts as one), drops leading zeros and caps the fraction at
  * `maxDecimals`. Returns the cleaned string, or the previous value when the
- * keystroke would make it invalid.
+ * keystroke would make it invalid. Digits of other keyboards (Arabic, Persian,
+ * full-width) become 0-9.
  */
 export function sanitizeAmountInput(
   raw: string,
@@ -198,7 +253,10 @@ export function sanitizeAmountInput(
   options: SanitizeAmountOptions = {}
 ): string {
   const { pasted = false } = options
-  let text = raw.replace(/\s/g, "")
+  let text = latinDigits(raw)
+  // A symbol beside the number goes before the spaces do: "50 1INCH" is 50, not 501.
+  if (pasted) text = text.trim().replace(/^\S*\p{L}\S*\s+|\s+\S*\p{L}\S*$/gu, "")
+  text = text.replace(/\s/g, "")
   if (pasted) text = ungroup(text.replace(/['’]/g, "").replace(/^[^\d.,-]+|[^\d.,]+$/g, ""))
   text = text.replace(/,/g, ".")
   if (text === "") return ""
@@ -207,7 +265,10 @@ export function sanitizeAmountInput(
   const cleanWhole = whole.replace(/^0+(?=\d)/, "") || (fraction !== undefined ? "0" : "")
   if (fraction === undefined) return cleanWhole
   if (fraction.length > maxDecimals || maxDecimals === 0) {
-    if (!pasted) return previous
+    // A value that already has too many (the token changed under it) is cut by the next edit
+    // instead of refusing every key, backspace included.
+    const overLong = (previous.split(".")[1]?.length ?? 0) > maxDecimals
+    if (!pasted && !overLong) return previous
     const cut = fraction.slice(0, maxDecimals)
     return cut ? `${cleanWhole}.${cut}` : cleanWhole
   }
@@ -225,6 +286,24 @@ function ungroup(text: string): string {
     return text.replace(/\./g, "").replace(",", ".")
   }
   return text
+}
+
+// Where the digits 0 to 9 of other scripts start: Arabic, Persian, Devanagari, Bengali, Gurmukhi,
+// Gujarati, Tamil, Telugu, Kannada, Malayalam, Thai, Lao, Burmese, Khmer, and full-width.
+const ZEROS = [
+  0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0x1040, 0x17e0, 0xff10,
+]
+
+/** Turns the digits and marks other keyboards type into 0-9, "." and ",". */
+function latinDigits(text: string) {
+  return text
+    .replace(/[^\p{ASCII}]/gu, (character) => {
+      const code = character.charCodeAt(0)
+      const zero = ZEROS.find((start) => code >= start && code < start + 10)
+      return zero === undefined ? character : String(code - zero)
+    })
+    .replace(/[٫．。]/g, ".")
+    .replace(/[٬，]/g, ",")
 }
 
 function getSeparators(locale: string) {

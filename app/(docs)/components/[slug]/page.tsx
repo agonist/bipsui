@@ -15,6 +15,7 @@ import { PAGES } from "@/lib/nav"
 import { socialMetadata } from "@/lib/og"
 import { getItem, installedPath, readSource } from "@/lib/registry"
 import { SITE_NAME } from "@/lib/site"
+import { findInterface } from "@/lib/source-types"
 import { cn } from "@/lib/utils"
 
 function sectionsFor(hasExamples: boolean) {
@@ -25,6 +26,12 @@ function sectionsFor(hasExamples: boolean) {
     { id: "api-reference", label: "API reference" },
     { id: "source", label: "Source" },
   ]
+}
+
+function requiredFields(file: string, title: string) {
+  return findInterface(file, title)
+    ?.fields.filter((field) => field.required)
+    .map((field) => field.name)
 }
 
 // Only the documented components exist: the site is built once into static files.
@@ -54,6 +61,8 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
   const demoCode = readSource(demo.file)
   const demoHtml = await highlight(demoCode)
   const Demo = demo.component
+  // An item can bring a helper along; the component is the file named after it.
+  const mainFile = item.files?.find((file) => file.path.includes(`/${slug}.`))
   const examples = await Promise.all(
     (EXAMPLES[slug] ?? []).map(async (example) => {
       const code = readSource(example.file)
@@ -193,7 +202,12 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
 
         <Section id="api-reference" title="API reference">
           {doc.api.map((table) => (
-            <PropsTable key={table.title} title={table.title} props={table.props} />
+            <PropsTable
+              key={table.title}
+              title={table.title}
+              props={table.props}
+              required={mainFile && requiredFields(mainFile.path, table.title)}
+            />
           ))}
         </Section>
 

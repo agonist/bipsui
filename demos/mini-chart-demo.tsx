@@ -68,7 +68,7 @@ export default function MiniChartDemo() {
               </div>
               <MiniChart
                 data={item.prices}
-                className="w-12 @min-[16rem]:w-14 @xs:w-20"
+                className="hidden w-12 @min-[13rem]:block @min-[16rem]:w-14 @xs:w-20"
                 aria-label={`${item.token.name}, last 24 hours`}
               />
               <div className="text-right">
@@ -81,7 +81,7 @@ export default function MiniChartDemo() {
                     percent > 0 ? "text-positive" : percent < 0 ? "text-negative" : "text-muted-foreground"
                   )}
                 >
-                  {formatPercent(percent)}
+                  <bdi>{formatPercent(percent)}</bdi>
                 </div>
               </div>
             </li>

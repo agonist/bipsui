@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import { compareAmounts, isZeroAmount } from "@/registry/bips/lib/crypto-format"
-import { DRAW, FADE, FADE_OUT, SPIN_DURATION, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { DRAW_INLINE, SPIN_DURATION, labelSwap, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 
 /** Passed to `onApprove` and `onAction`. */
 export interface ApproveStep {
@@ -13,9 +13,9 @@ export interface ApproveStep {
   submitted: () => void
 }
 
-export interface ApproveButtonProps {
-  /** The token that needs approving. */
-  token: { symbol: string }
+export interface ApproveButtonProps extends Omit<React.ComponentProps<"div">, "children"> {
+  /** The token that needs approving. Its address, when there is one, tells apart two tokens with the same symbol. */
+  token: { symbol: string; address?: string }
   /** The amount the action spends, as a decimal string. */
   amount: string
   /** What the app may already spend, as a decimal string. Undefined while it is being read. */
@@ -34,7 +34,14 @@ export interface ApproveButtonProps {
   disabled?: boolean
   /** Shown while disabled, such as "Enter an amount". */
   disabledLabel?: string
-  className?: string
+}
+
+/** An approval this button got confirmed. */
+interface Approval {
+  token: string
+  amount: string
+  /** The allowance the app had read by then. */
+  allowance: string | undefined
 }
 
 type Phase = "idle" | "approve-wallet" | "approve-chain" | "action-wallet" | "action-chain" | "done"
@@ -56,36 +63,48 @@ export function ApproveButton({
   disabled = false,
   disabledLabel,
   className,
+  ...props
 }: ApproveButtonProps) {
   const reduceMotion = usePrefersReducedMotion()
   const [phase, setPhase] = React.useState<Phase>("idle")
+  const tokenId = token.address?.toLowerCase() ?? token.symbol
   // What this button approved, so step 2 opens before the app has read the new allowance back.
-  const [approvedFor, setApprovedFor] = React.useState<string | null>(null)
+  const [approval, setApproval] = React.useState<Approval | null>(null)
   // The amount whose approval just confirmed. The track animates only for that moment: typing
   // a new amount, or the reset after the action, moves it at once.
   const [confirmedFor, setConfirmedFor] = React.useState<string | null>(null)
-  const [failed, setFailed] = React.useState<"approve" | "action" | null>(null)
+  const [failure, setFailure] = React.useState<{ step: "approve" | "action"; token: string } | null>(null)
+  const allowanceNow = React.useRef(allowance)
+  React.useEffect(() => {
+    allowanceNow.current = allowance
+  })
   const resetTimer = React.useRef<number | undefined>(undefined)
   React.useEffect(() => () => window.clearTimeout(resetTimer.current), [])
 
   const hasAmount = amount !== "" && !isZeroAmount(amount)
+  // The approval holds for its own token, and until the app reads a new allowance: a cap lowered in
+  // the wallet makes that one smaller than what was asked for, and it is the one the chain goes by.
+  const reread =
+    allowance !== undefined && approval?.allowance !== undefined && compareAmounts(allowance, approval.allowance) !== 0
+  const approvedFor = approval && approval.token === tokenId && !reread ? approval.amount : null
+  const failed = failure?.token === tokenId ? failure.step : null
   const covered = (value: string) =>
     (allowance !== undefined && compareAmounts(value, allowance) <= 0) ||
     (approvedFor !== null && compareAmounts(value, approvedFor) <= 0)
   const needsApproval = hasAmount && allowance !== undefined && !covered(amount)
   const checking = hasAmount && allowance === undefined && approvedFor === null
   // Step 1 is done once this button approved enough for the amount now in the field.
-  const approved = approvedFor !== null && !needsApproval
+  const ownApproval = approval !== null && approval.token === tokenId
+  const approved = ownApproval && !needsApproval
   // The track shows whenever approving is part of this flow: before typing too, when nothing is approved yet.
-  const showSteps =
-    approvedFor !== null || needsApproval || (!hasAmount && allowance !== undefined && isZeroAmount(allowance))
+  const showSteps = ownApproval || needsApproval || (!hasAmount && allowance !== undefined && isZeroAmount(allowance))
   const busy = phase !== "idle"
   const filling = confirmedFor !== null && confirmedFor === amount && !reduceMotion
 
   async function run() {
     if (busy || disabled || checking || !hasAmount) return
     window.clearTimeout(resetTimer.current)
-    setFailed(null)
+    setFailure(null)
     const approving = needsApproval
     const amountNow = amount
     setPhase(approving ? "approve-wallet" : "action-wallet")
@@ -94,12 +113,12 @@ export function ApproveButton({
         submitted: () => setPhase(approving ? "approve-chain" : "action-chain"),
       })
     } catch {
-      setFailed(approving ? "approve" : "action")
+      setFailure({ step: approving ? "approve" : "action", token: tokenId })
       setPhase("idle")
       return
     }
     if (approving) {
-      setApprovedFor(amountNow)
+      setApproval({ token: tokenId, amount: amountNow, allowance: allowanceNow.current })
       setConfirmedFor(amountNow)
       setPhase("idle")
       return
@@ -107,7 +126,7 @@ export function ApproveButton({
     setPhase("done")
     resetTimer.current = window.setTimeout(() => {
       setPhase("idle")
-      setApprovedFor(null)
+      setApproval(null)
       setConfirmedFor(null)
     }, 1800)
   }
@@ -137,10 +156,10 @@ export function ApproveButton({
         ? `${actionLabel} didn't go through.`
         : ""
   // Labels change on each step of the flow; between steps the button keeps its text in place.
-  const labelKey = phase === "idle" ? `idle-${needsApproval}` : phase
+  const labelKey = phase === "idle" ? "idle" : phase
 
   return (
-    <div className={cn("w-full", className)}>
+    <div {...props} className={cn("w-full", className)}>
       {showSteps && (
         <ol className="mb-3 flex items-center gap-2 px-1 text-xs font-medium">
           <Step number={1} done={approved} current={!approved} animated={filling} reduceMotion={reduceMotion}>
@@ -151,6 +170,7 @@ export function ApproveButton({
             <span
               className={cn(
                 "absolute inset-0 origin-left bg-positive",
+                // BAR from motion-presets, typed out: Tailwind only sees whole class names.
                 filling && "transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)]",
                 approved ? "scale-x-100" : "scale-x-0"
               )}
@@ -194,14 +214,7 @@ export function ApproveButton({
           <motion.span
             key={labelKey}
             className="col-start-1 row-start-1 flex max-w-full min-w-0 items-center gap-2"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, filter: "blur(3px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={
-              reduceMotion
-                ? { opacity: 0, transition: FADE_OUT }
-                : { opacity: 0, y: -10, filter: "blur(3px)", transition: FADE_OUT }
-            }
-            transition={FADE}
+            {...labelSwap(reduceMotion)}
           >
             {(checking ||
               phase === "approve-wallet" ||
@@ -213,7 +226,7 @@ export function ApproveButton({
           </motion.span>
         </AnimatePresence>
       </button>
-      <p role="status" className={cn("px-1 text-[13px] leading-5 text-negative", message && "mt-2")}>
+      <p role="status" className={cn("px-1 text-[0.8125rem] leading-5 text-negative", message && "mt-2")}>
         {message}
       </p>
       {/* The button's new name isn't announced while it has focus, so progress is said here. */}
@@ -254,7 +267,7 @@ function Step({
     >
       <span
         className={cn(
-          "grid size-5 shrink-0 place-items-center rounded-full text-[11px] tabular-nums",
+          "grid size-5 shrink-0 place-items-center rounded-full text-[0.6875rem] tabular-nums",
           fade,
           done
             ? "bg-positive text-background"
@@ -287,7 +300,7 @@ function Check({ reduceMotion, className }: { reduceMotion: boolean; className?:
         d="M5 12.5l4.5 4.5L19 7.5"
         initial={reduceMotion ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={DRAW}
+        transition={DRAW_INLINE}
       />
     </svg>
   )

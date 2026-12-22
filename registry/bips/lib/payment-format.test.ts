@@ -1,25 +1,38 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  findIban,
+  amountToConvert,
+  cardBrandInfo,
   cardNumberMaxLength,
   cardNumberStatus,
   checkIban,
+  compareMoney,
+  convertMoney,
   currencyDigits,
+  currencyName,
+  currencySymbol,
   detectCardBrand,
   expiryStatus,
   formatCardNumber,
   formatExpiry,
   formatIban,
   formatMoney,
+  formatMoneyInput,
   fromMinorUnits,
-  toMinorUnits,
   isExpiryPrefix,
   isIbanPrefix,
   luhnCheck,
   maskCardNumber,
+  numberMarks,
   parseExpiry,
+  parseMoney,
   reformatInput,
   sumMoney,
+  toLatinDigits,
+  toMinorUnits,
+  withLatinDigits,
+  type CardBrand,
 } from "./payment-format"
 
 describe("formatMoney", () => {
@@ -55,6 +68,15 @@ describe("money helpers", () => {
     expect(currencyDigits("USD")).toBe(2)
     expect(currencyDigits("JPY")).toBe(0)
     expect(currencyDigits("KWD")).toBe(3)
+    expect(currencyDigits("CLF")).toBe(4)
+    expect(currencyDigits("usd")).toBe(2)
+  })
+
+  it("follows ISO 4217, not the browser, which may show forints without decimals", () => {
+    for (const currency of ["HUF", "COP", "IDR", "PKR", "RSD"]) expect(currencyDigits(currency)).toBe(2)
+    expect(currencyDigits("IQD")).toBe(3)
+    expect(fromMinorUnits("425050", "HUF")).toBe("4250.50")
+    expect(formatMoney("1234.56", "HUF")).toBe("HUF\u00a01,234.56")
   })
 
   it("turns minor units into decimal strings", () => {
@@ -73,6 +95,11 @@ describe("money helpers", () => {
     expect(sumMoney(["0.10", "0.20"])).toBe("0.30")
     expect(sumMoney(["-42.50", "1250", "-0.05"])).toBe("1207.45")
     expect(sumMoney([])).toBe("0")
+    expect(sumMoney(["+42.50", "-2.50"])).toBe("40.00")
+  })
+
+  it("reads the digits of other keyboards", () => {
+    expect(toLatinDigits("٤٢ ４２ ۴۲ 42 €")).toBe("42 42 42 42 €")
   })
 })
 
@@ -152,6 +179,8 @@ describe("card numbers", () => {
     expect(detectCardBrand("6011")).toBe("discover")
     expect(detectCardBrand("62")).toBe("unionpay")
     expect(detectCardBrand("6759")).toBe("maestro")
+    expect(detectCardBrand("5000 5500 0000 0029")).toBe("maestro")
+    expect(detectCardBrand("5641 8211 1116 6669")).toBe("maestro")
     expect(detectCardBrand("")).toBeUndefined()
   })
 
@@ -172,6 +201,8 @@ describe("card numbers", () => {
   it("says where a number stands", () => {
     expect(cardNumberStatus("")).toBe("empty")
     expect(cardNumberStatus("4242 4242")).toBe("incomplete")
+    // The first 13 digits of a longer Visa number pass the checksum too.
+    expect(cardNumberStatus("4012888888881")).toBe("incomplete")
     expect(cardNumberStatus("4242 4242 4242 4242")).toBe("complete")
     expect(cardNumberStatus("4242 4242 4242 4241")).toBe("invalid")
     expect(cardNumberStatus("3782 822463 10005")).toBe("complete")
@@ -183,6 +214,15 @@ describe("card numbers", () => {
     expect(cardNumberMaxLength("amex")).toBe(15)
     expect(cardNumberMaxLength("visa")).toBe(19)
     expect(cardNumberMaxLength(undefined)).toBe(19)
+  })
+
+  it("has a plain answer for a brand it doesn't know", () => {
+    expect(cardBrandInfo("unknown" as CardBrand)).toMatchObject({ name: "Card", cvcLength: 3 })
+    expect(formatCardNumber("4242424242424242", "eftpos" as CardBrand)).toBe("4242 4242 4242 4242")
+  })
+
+  it("reads digits typed on other keyboards", () => {
+    expect(formatCardNumber("٤٢٤٢４２４２")).toBe("4242 4242")
   })
 
   it("masks all but the last four digits", () => {
@@ -266,5 +306,119 @@ describe("IBANs", () => {
     expect(isIbanPrefix("7")).toBe(false)
     expect(isIbanPrefix("FRA")).toBe(false)
     expect(isIbanPrefix("FR7A")).toBe(false)
+  })
+})
+
+describe("parseMoney", () => {
+  it.each([
+    ["1234.50", "USD", "en-US", "1234.50"],
+    ["$1,234.50", "USD", "en-US", "1234.50"],
+    ["1.234,50 €", "EUR", "en-US", "1234.50"],
+    ["1\u202f234,50 €", "EUR", "fr-FR", "1234.50"],
+    ["CHF 1’234.50", "CHF", "de-CH", "1234.50"],
+    ["US$12", "USD", "en-US", "12"],
+    ["12 EUR", "EUR", "en-US", "12"],
+    ["1,234,567", "USD", "en-US", "1234567"],
+    ["1.234.567", "EUR", "en-US", "1234567"],
+    ["12,5", "EUR", "en-US", "12.5"],
+    [".5", "USD", "en-US", "0.5"],
+    ["007", "USD", "en-US", "7"],
+    ["42.999", "USD", "en-US", "42.99"],
+    ["12,34,567.89", "INR", "en-IN", "1234567.89"],
+    ["١٢٣٫", "EGP", "ar-EG", "123"],
+    ["١٬٢٣٤٫٥٠", "EGP", "ar-EG", "1234.50"],
+    ["1234.56", "HUF", "en-US", "1234.56"],
+  ])("reads %s (%s, %s) as %s", (text, currency, locale, expected) => {
+    expect(parseMoney(text, currency, locale)).toBe(expected)
+  })
+
+  it("a lone mark before three digits follows the locale", () => {
+    expect(parseMoney("1,234", "USD", "en-US")).toBe("1234")
+    expect(parseMoney("1.234", "USD", "en-US")).toBe("1.23")
+    expect(parseMoney("1.234", "EUR", "de-DE")).toBe("1234")
+    expect(parseMoney("1,234", "EUR", "de-DE")).toBe("1.23")
+    // Yen have no decimals, so there it can only group. Dinars have three.
+    expect(parseMoney("1.234", "JPY", "en-US")).toBe("1234")
+    expect(parseMoney("1.234", "BHD", "en-US")).toBe("1.234")
+  })
+
+  it("refuses text that isn't one positive amount", () => {
+    for (const text of ["", "abc", "-42.50", "(42.50)", "12 to 15", "1e5", "."]) {
+      expect(parseMoney(text, "USD")).toBeUndefined()
+    }
+  })
+})
+
+describe("formatMoneyInput", () => {
+  it("groups the whole part and leaves the rest as typed", () => {
+    expect(formatMoneyInput("")).toBe("")
+    expect(formatMoneyInput("1234")).toBe("1,234")
+    expect(formatMoneyInput("1234.")).toBe("1,234.")
+    expect(formatMoneyInput("1234.50")).toBe("1,234.50")
+    expect(formatMoneyInput("1234567.5", "de-DE")).toBe("1.234.567,5")
+    expect(formatMoneyInput("1234567", "en-IN")).toBe("12,34,567")
+    expect(formatMoneyInput("9007199254740993", "en-US")).toBe("9,007,199,254,740,993")
+    // Digits a keyboard types, in a locale that prints its own.
+    expect(formatMoneyInput("12", "ar-EG")).toBe("12")
+  })
+
+  it("has a locale for the amounts beside a field, in the same digits", () => {
+    expect(formatMoney("1234.5", "EGP", { locale: withLatinDigits("ar-EG") })).toMatch(/1,234\.50/)
+    expect(formatMoney("1234.5", "EUR", { locale: withLatinDigits("de-DE") })).toBe(
+      formatMoney("1234.5", "EUR", { locale: "de-DE" })
+    )
+  })
+})
+
+describe("currencies", () => {
+  it("names, symbols and the side they go on", () => {
+    expect(currencyName("GBP")).toBe("British Pound")
+    expect(currencyName("GBP", "fr-FR")).toBe("livre sterling")
+    expect(currencySymbol("EUR", "en-US")).toEqual({ symbol: "€", position: "before" })
+    expect(currencySymbol("EUR", "fr-FR")).toEqual({ symbol: "€", position: "after" })
+    expect(currencySymbol("CAD", "en-US")).toEqual({ symbol: "$", position: "before" })
+    expect(numberMarks("de-DE")).toEqual({ decimal: ",", group: "." })
+    // Spanish groups only from five digits up, so the mark has to be looked for in a longer number.
+    expect(numberMarks("es-ES").group).toBe(".")
+  })
+})
+
+describe("exchange", () => {
+  it("converts exactly and cuts what is left", () => {
+    expect(convertMoney("995.88", "0.8421", "GBP")).toBe("838.63")
+    expect(convertMoney("0.10", "3", "USD")).toBe("0.30")
+    expect(convertMoney("100", "162.35", "JPY")).toBe("16235")
+    expect(convertMoney("90071992547409.93", "1", "USD")).toBe("90071992547409.93")
+  })
+
+  it("works back to the least that gives an amount, never short", () => {
+    expect(amountToConvert("838.63", "0.8421", "EUR")).toBe("995.88")
+    expect(amountToConvert("1000", "0.8421", "EUR")).toBe("1187.51")
+    for (let cents = 1; cents < 5000; cents += 37) {
+      const wanted = (cents / 100).toFixed(2)
+      const needed = amountToConvert(wanted, "0.8421", "EUR")
+      expect(compareMoney(convertMoney(needed, "0.8421", "GBP"), wanted)).toBeGreaterThanOrEqual(0)
+    }
+    expect(() => amountToConvert("1", "0", "EUR")).toThrow("Not an exchange rate")
+  })
+
+  it("compares without floats", () => {
+    expect(compareMoney("0.30", "0.3")).toBe(0)
+    expect(compareMoney("10", "9.99")).toBe(1)
+    expect(compareMoney("90071992547409.92", "90071992547409.93")).toBe(-1)
+  })
+})
+
+describe("findIban", () => {
+  it("finds a valid IBAN inside a line of text", () => {
+    expect(findIban("Pay Mara, FR76 3000 6000 0112 3456 7890 189, by Friday")).toBe("FR7630006000011234567890189")
+    expect(findIban("iban:de89-3704-0044-0532-0130-00")).toBe("DE89370400440532013000")
+  })
+
+  it("finds nothing in one with a mistake, one cut short, or one with more glued on", () => {
+    expect(findIban("FR76 3000 6000 0112 3456 7890 188")).toBeUndefined()
+    expect(findIban("FR76 3000 6000")).toBeUndefined()
+    expect(findIban("DE89 3704 0044 0532 0130 0099")).toBeUndefined()
+    expect(findIban("REF-XDE89370400440532013000")).toBeUndefined()
   })
 })

@@ -45,11 +45,11 @@ export default function OrderBookDemo() {
       <OrderBook
         label={
           <span className="flex items-center gap-2">
-            <span className="flex -space-x-1.5">
+            <span className="flex shrink-0 -space-x-1.5">
               <TokenIcon token={ETH} size={20} />
               <TokenIcon token={USDC} size={20} />
             </span>
-            ETH/USDC
+            <span className="min-w-0 truncate">ETH/USDC</span>
           </span>
         }
         bids={bids}
@@ -62,7 +62,7 @@ export default function OrderBookDemo() {
       />
       <div className="mt-2 rounded-2xl bg-muted/60 px-3 py-2.5 focus-within:ring-[3px] focus-within:ring-ring/50">
         <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor={fieldId} className="text-[13px] text-muted-foreground">
+          <label htmlFor={fieldId} className="text-[0.8125rem] text-muted-foreground">
             Limit price
           </label>
           <span className="truncate text-xs text-muted-foreground">Pick one in the book</span>

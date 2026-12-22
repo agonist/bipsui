@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { shortenAddress } from "@/registry/bips/lib/crypto-format"
 import { iconSwap, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 
-export interface WalletAddressProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children" | "onCopy"> {
+export interface WalletAddressProps extends Omit<React.ComponentProps<"button">, "children" | "onCopy" | "type"> {
   /** The full address. This is what gets copied. */
   address: string
   /** A readable name such as an ENS name, shown instead of the shortened address. */
@@ -20,19 +20,29 @@ export interface WalletAddressProps extends Omit<React.ButtonHTMLAttributes<HTML
   onCopy?: (address: string) => void
 }
 
-/** A wallet address as a pill: generated avatar, short form or name, and copy on click. */
+/**
+ * A wallet address as a pill: generated avatar, short form or name, and copy on click. An `onClick` of
+ * your own runs first; call `preventDefault()` in it to do something else than copy.
+ */
 export function WalletAddress({
   address,
   name,
   chars = 4,
   hideAvatar = false,
   onCopy,
+  onClick,
   className,
   ...props
 }: WalletAddressProps) {
   const [status, setStatus] = React.useState<"idle" | "copied" | "failed">("idle")
   // A copy from the keyboard swaps the icon at once; the swap back, 1.6 s later, still fades.
   const [instant, setInstant] = React.useState(false)
+  // Another account has not been copied: the check goes as soon as the address changes.
+  const [statusFor, setStatusFor] = React.useState(address)
+  if (statusFor !== address) {
+    setStatusFor(address)
+    setStatus("idle")
+  }
   const timeout = React.useRef<number | undefined>(undefined)
   const reduceMotion = usePrefersReducedMotion()
   const swap = iconSwap(reduceMotion)
@@ -64,20 +74,23 @@ export function WalletAddress({
     <>
       <button
         type="button"
-        onClick={(event) => void copy(event.detail === 0)}
+        onClick={(event) => {
+          onClick?.(event)
+          if (!event.defaultPrevented) void copy(event.detail === 0)
+        }}
         title={name ? `${name}\n${address}` : address}
         aria-label={`Copy address ${name ?? address}`}
         className={cn(
-          "group inline-flex h-9 max-w-full items-center gap-2 rounded-full border bg-card pr-3 pl-1 text-sm font-medium text-card-foreground shadow-xs",
+          "group inline-flex h-9 max-w-full touch-manipulation items-center gap-2 rounded-full border bg-card ps-1 pe-3 text-sm font-medium text-card-foreground shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-          hideAvatar && "pl-3",
+          hideAvatar && "ps-3",
           className
         )}
         {...props}
       >
         {!hideAvatar && <AddressAvatar address={address} size={28} />}
-        <span className={cn("min-w-0 truncate tabular-nums", !name && "font-mono text-[13px] tracking-tight")}>
+        <span className={cn("min-w-0 truncate tabular-nums", !name && "font-mono text-[0.8125rem] tracking-tight")}>
           {name ?? shortenAddress(address, chars)}
         </span>
         <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground transition-colors group-hover:text-foreground">
@@ -108,7 +121,8 @@ export function WalletAddress({
   )
 }
 
-export interface AddressAvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
+export interface AddressAvatarProps extends Omit<React.ComponentProps<"span">, "children"> {
+  /** The address the colours are worked out from. */
   address: string
   /** Diameter in pixels. Default 24. */
   size?: number

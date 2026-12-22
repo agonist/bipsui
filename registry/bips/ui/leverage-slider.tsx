@@ -4,9 +4,9 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 import { formatPrice, sanitizeAmountInput } from "@/registry/bips/lib/crypto-format"
-import { usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { EASE_OUT_CSS, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 
-export interface LeverageSliderProps {
+export interface LeverageSliderProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** The leverage: 10 means 10×. */
   value: number
   onValueChange: (value: number) => void
@@ -16,16 +16,19 @@ export interface LeverageSliderProps {
   max?: number
   /** Smallest change. Default 1, so leverage moves in whole numbers. */
   step?: number
-  /** Labelled stops under the track; a click moves there. Default: about five, evenly spaced. */
+  /** Labelled stops under the track; a click sets exactly that value. Default: about five, evenly spaced. */
   marks?: number[]
+  /** Which way the position bets, so the message can say whether a drop or a rise liquidates it. */
+  side?: "long" | "short"
   /** The liquidation price at this leverage, by your protocol's rules. */
   liquidationPrice?: number
   /** The current price, to say how far away liquidation is. */
   markPrice?: number
+  /** Turns the liquidation price into text. Default: US dollars. */
+  format?: (price: number) => string
   /** Default "Leverage". */
   label?: string
   disabled?: boolean
-  className?: string
 }
 
 type Tone = "info" | "warning" | "danger"
@@ -36,8 +39,7 @@ const DANGER_BELOW = 0.05
 // Half the thumb: its centre travels this far in from each end, so it never hangs past them.
 const INSET = 10
 // A click on the track or a mark glides the thumb there. A drag, the keys and the buttons don't.
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)"
-const GLIDE = `200ms ${EASE_OUT}`
+const GLIDE = `200ms ${EASE_OUT_CSS}`
 // Holding − or + repeats after a pause, then speeds up.
 const HOLD_DELAY = 400
 const HOLD_SLOW = 80
@@ -57,11 +59,14 @@ export function LeverageSlider({
   max = 50,
   step = 1,
   marks: marksProp,
+  side,
   liquidationPrice,
   markPrice,
+  format = formatPrice,
   label = "Leverage",
   disabled = false,
   className,
+  ...props
 }: LeverageSliderProps) {
   const reduceMotion = usePrefersReducedMotion()
   const trackRef = React.useRef<HTMLDivElement>(null)
@@ -81,23 +86,31 @@ export function LeverageSlider({
   const [pointerFocus, setPointerFocus] = React.useState(false)
   const [editing, setEditing] = React.useState(false)
   const [text, setText] = React.useState("")
+  // The field holds something typed that isn't committed yet. Leaving it untouched changes nothing.
+  const typed = React.useRef(false)
+  // Renders again after each report, so an app that keeps its own value is read back.
+  const [, readBack] = React.useReducer((count: number) => count + 1, 0)
   const id = React.useId().replace(/[^\w-]/g, "")
   const labelId = `leverage-${id}-label`
   const messageId = `leverage-${id}-message`
 
   const decimals = decimalsOf(step)
-  const marks = marksProp ?? defaultMarks(min, max)
-  const current = clamp(value, min, max)
+  // A mark outside the range has no place on the track.
+  const marks = marksProp
+    ? [...new Set(marksProp)].filter((mark) => mark >= min && mark <= max).sort((a, b) => a - b)
+    : defaultMarks(min, max)
+  const current = clamp(Number.isNaN(value) ? min : value, min, max)
   const ratio = max > min ? (current - min) / (max - min) : 0
-  const message = describe(current, liquidationPrice, markPrice)
+  const message = describe({ leverage: current, side, liquidationPrice, markPrice, format })
   const glide = gliding && !reduceMotion
   const marksKey = marks.join()
 
   // The latest value and callback, for a held button whose timer outlives the render it started in.
-  const latest = React.useRef(current)
+  // The value as given, not clamped: a value above a lowered max is reported once it moves to max.
+  const latest = React.useRef(value)
   const onChangeRef = React.useRef(onValueChange)
   React.useLayoutEffect(() => {
-    latest.current = current
+    latest.current = value
     onChangeRef.current = onValueChange
   })
 
@@ -129,20 +142,31 @@ export function LeverageSlider({
 
   /** Rounds onto the step grid, clamps, and reports it if it changed. Returns where it landed. */
   function change(next: number, { glideTo = false } = {}) {
-    const rounded = Number(clamp(Math.round((next - min) / step) * step + min, min, max).toFixed(decimals))
-    setGliding(glideTo)
-    if (rounded !== latest.current) {
-      latest.current = rounded
-      onChangeRef.current(rounded)
-    }
-    return rounded
+    const rounded = Math.round((next - min) / step) * step + min
+    // Two decimals more than the step, for a min or a max that isn't on its grid.
+    return report(Number(clamp(rounded, min, max).toFixed(decimals + 2)), { glideTo })
   }
 
-  /** Steps up or down. A fine step still moves by whole leverage here: 12.3 → 13 or 12. */
-  function nudge(direction: 1 | -1, times = 1, from = latest.current) {
-    if (step >= 1) return change(from + direction * step * times)
-    const next = direction > 0 ? Math.floor(from + 1e-9) + 1 : Math.ceil(from - 1e-9) - 1
-    return change(next + direction * (times - 1))
+  function report(next: number, { glideTo = false } = {}) {
+    setGliding(glideTo)
+    if (next !== latest.current) {
+      latest.current = next
+      onChangeRef.current(next)
+      readBack()
+    }
+    return next
+  }
+
+  /**
+   * Steps up or down, onto the grid first from a value between two steps. A fine step still moves
+   * by whole leverage here: 12.3 → 13 or 12.
+   */
+  function nudge(direction: 1 | -1, times = 1) {
+    const from = clamp(Number.isNaN(latest.current) ? min : latest.current, min, max)
+    const [origin, unit] = step >= 1 ? [min, step] : [0, 1]
+    const at = (from - origin) / unit
+    const next = direction > 0 ? Math.floor(at + 1e-9) + 1 : Math.ceil(at - 1e-9) - 1
+    return change(origin + (next + direction * (times - 1)) * unit)
   }
 
   // The window listeners of the hold in progress, so they can be removed again.
@@ -159,7 +183,7 @@ export function LeverageSlider({
 
   function startHold(direction: 1 | -1) {
     stopHold()
-    const before = latest.current
+    const before = clamp(latest.current, min, max)
     nudge(direction)
     let repeats = 0
     // Once it speeds up, a long range moves faster too: 1 to 1001 doesn't take half a minute.
@@ -176,7 +200,7 @@ export function LeverageSlider({
     // A touch the browser takes for a scroll before any repeat undoes its first step.
     const up = () => stopHold()
     const cancel = () => {
-      if (repeats === 0) change(before)
+      if (repeats === 0) report(before)
       stopHold()
     }
     holdEnd.current = { up, cancel }
@@ -237,7 +261,7 @@ export function LeverageSlider({
   function onPointerCancel(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerId !== dragPointer.current) return
     // The browser took the touch for a scroll: put the leverage back as it was.
-    if (press.current.live) change(press.current.value)
+    if (press.current.live) report(press.current.value)
     endDrag(event)
   }
 
@@ -291,7 +315,7 @@ export function LeverageSlider({
         }}
         className={cn(
           // The before: box makes a 36×44 target for a finger without spacing the buttons out.
-          "relative grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground select-none [-webkit-touch-callout:none]",
+          "relative grid size-7 shrink-0 touch-manipulation place-items-center rounded-lg text-muted-foreground select-none [-webkit-touch-callout:none]",
           "before:absolute before:-inset-x-1 before:-inset-y-2",
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
           "hover:bg-background hover:text-foreground active:scale-95",
@@ -319,15 +343,22 @@ export function LeverageSlider({
   // Wide enough for the largest value, so the field doesn't change size while typing.
   const fieldWidth = `${formatLeverage(max, 0).length + (decimals > 0 ? decimals + 1 : 0) + 0.25}ch`
 
+  function commit() {
+    if (typed.current && text !== "") change(Number(text))
+    typed.current = false
+  }
+
   return (
-    <div className={cn("w-full", disabled && "opacity-50", className)}>
-      <div className="flex items-center justify-between gap-3">
-        <span id={labelId} className="min-w-0 text-sm font-medium">
+    <div {...props} className={cn("w-full", disabled && "opacity-50", className)}>
+      {/* The field goes under the label where the two don't fit side by side, as with large text. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span id={labelId} className="text-sm font-medium">
           {label}
         </span>
         <div
+          dir="ltr"
           className={cn(
-            "flex h-9 shrink-0 items-center rounded-xl bg-muted p-1 text-sm font-semibold tabular-nums",
+            "ms-auto flex h-9 shrink-0 items-center rounded-xl bg-muted p-1 text-sm font-semibold tabular-nums",
             "has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50"
           )}
         >
@@ -341,38 +372,45 @@ export function LeverageSlider({
             value={shown}
             onFocus={(event) => {
               setEditing(true)
+              typed.current = false
               setText(formatLeverage(current, shownDecimals))
               event.currentTarget.select()
             }}
             onChange={(event) => {
               const next = sanitizeAmountInput(event.target.value, decimals, text)
               setText(next)
+              typed.current = true
               // Typing moves the thumb at once, without a glide: it changes on every key. Above max
               // it waits at max; below min it waits, as "1" may be on its way to "1.5".
-              const typed = Number(next)
-              if (next !== "" && typed >= min) change(typed)
+              if (next !== "" && Number(next) >= min) change(Number(next))
             }}
             onBlur={() => {
               setEditing(false)
-              if (text !== "") change(Number(text))
+              commit()
             }}
             onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur()
+              if (event.key === "Enter") {
+                // Commits and stays in the field, showing what it landed on: 80 typed over a max of 50 reads 50.
+                commit()
+                setText(formatLeverage(clamp(latest.current, min, max), shownDecimals))
+              }
               if (event.key === "ArrowUp" || event.key === "ArrowDown") {
                 event.preventDefault()
+                typed.current = false
                 setText(formatLeverage(nudge(event.key === "ArrowUp" ? 1 : -1), shownDecimals))
               }
             }}
             // 16px on touch screens: iOS zooms the page into a smaller field when it takes focus.
-            className="ml-1 bg-transparent text-right text-base outline-none pointer-fine:text-sm"
+            className="ms-1 bg-transparent text-end text-base outline-none pointer-fine:text-sm"
             style={{ width: fieldWidth }}
           />
-          <span className="mr-1 text-muted-foreground">×</span>
+          <span className="me-1 text-muted-foreground">×</span>
           {stepButton(1)}
         </div>
       </div>
 
       <div
+        dir="ltr"
         className={cn(
           "relative mt-1 touch-pan-y py-3 select-none",
           // A taller band to press than to see: up into the gap, down over the marks row.
@@ -437,10 +475,12 @@ export function LeverageSlider({
       {/* Lets presses through to the track's band, except on the labels themselves. */}
       <div
         ref={marksRef}
+        dir="ltr"
         className="pointer-events-none relative h-4 text-xs text-muted-foreground tabular-nums select-none"
       >
         {marks.map((mark, index) => {
-          const at = (mark - min) / (max - min)
+          const atStart = mark === min
+          const atEnd = mark === max && !atStart
           return (
             <button
               key={mark}
@@ -453,17 +493,18 @@ export function LeverageSlider({
                 event.preventDefault()
                 focusThumb()
               }}
-              onClick={() => change(mark, { glideTo: true })}
+              // Exactly the mark, even one between two steps.
+              onClick={() => report(mark, { glideTo: true })}
               className={cn(
-                "pointer-events-auto absolute top-0 transition-colors duration-150 hover:text-foreground",
+                "pointer-events-auto absolute top-0 touch-manipulation hover:text-foreground",
+                // Marks light up as the thumb passes them: a fade only while it glides, at once otherwise.
+                glide && "transition-colors duration-150",
                 // The end labels line up with the track's ends instead of hanging past them.
-                index === 0 || index === marks.length - 1 ? "" : "-translate-x-1/2",
+                !atStart && !atEnd && "-translate-x-1/2",
                 current >= mark && "text-foreground",
                 hiddenMarks.includes(index) && "invisible"
               )}
-              style={
-                index === marks.length - 1 && marks.length > 1 ? { right: 0 } : { left: index === 0 ? 0 : along(at) }
-              }
+              style={atEnd ? { right: 0 } : { left: atStart ? 0 : along((mark - min) / (max - min)) }}
             >
               {formatLeverage(mark, 2)}×
             </button>
@@ -475,7 +516,7 @@ export function LeverageSlider({
         id={messageId}
         className={cn(
           // Two lines kept free, so the message going from one line to two doesn't move what's below.
-          "mt-3 flex min-h-10 items-start gap-1.5 text-[13px] leading-5",
+          "mt-3 flex min-h-10 items-start gap-1.5 text-[0.8125rem] leading-5",
           message.tone === "danger"
             ? "text-negative"
             : message.tone === "warning"
@@ -498,28 +539,48 @@ export function LeverageSlider({
   )
 }
 
-function describe(
-  leverage: number,
-  liquidationPrice: number | undefined,
+function describe({
+  leverage,
+  side,
+  liquidationPrice,
+  markPrice,
+  format,
+}: {
+  leverage: number
+  side: LeverageSliderProps["side"]
+  liquidationPrice: number | undefined
   markPrice: number | undefined
-): { tone: Tone; text: string } {
-  if (liquidationPrice !== undefined && markPrice !== undefined && markPrice > 0) {
+  format: (price: number) => string
+}): { tone: Tone; text: string } {
+  // A price that isn't known yet reads as if it wasn't given.
+  if (liquidationPrice !== undefined && Number.isFinite(liquidationPrice)) {
+    if (liquidationPrice <= 0) return { tone: "info", text: "No price would liquidate this position." }
+    if (markPrice === undefined || !(markPrice > 0)) {
+      return { tone: toneFor(1 / leverage), text: `Liquidation at ${format(liquidationPrice)}.` }
+    }
+    const reached =
+      (side === "long" && liquidationPrice >= markPrice) || (side === "short" && liquidationPrice <= markPrice)
+    if (reached) {
+      return { tone: "danger", text: `The current price is already past liquidation, at ${format(liquidationPrice)}.` }
+    }
     const distance = Math.abs(markPrice - liquidationPrice) / markPrice
     return {
       tone: toneFor(distance),
-      text: `Liquidation at ${formatPrice(liquidationPrice)}, ${percent(distance)} ${liquidationPrice < markPrice ? "below" : "above"} the current price.`,
+      text: `Liquidation at ${format(liquidationPrice)}, ${percent(distance)} ${liquidationPrice < markPrice ? "below" : "above"} the current price.`,
     }
   }
-  if (liquidationPrice !== undefined) {
-    return { tone: toneFor(1 / leverage), text: `Liquidation at ${formatPrice(liquidationPrice)}.` }
-  }
-  if (leverage <= 1) {
+  // At 1× a long can only lose its margin at a price of zero. A short still can: the price can double.
+  if (leverage <= 1 && side !== "short") {
     return { tone: "info", text: "No leverage: your margin covers the whole position." }
   }
   // Without a price, 1 ÷ leverage is the move that wipes out the margin; liquidation comes a little sooner.
+  const move = percent(1 / leverage)
   return {
     tone: toneFor(1 / leverage),
-    text: `A move of less than ${percent(1 / leverage)} against you liquidates the position.`,
+    text:
+      side === undefined
+        ? `A move of less than ${move} against you liquidates the position.`
+        : `A ${side === "long" ? "drop" : "rise"} of less than ${move} liquidates the position.`,
   }
 }
 

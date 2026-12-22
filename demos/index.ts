@@ -1,5 +1,6 @@
 import type { ComponentType } from "react"
 
+import AddressInputDemo from "./address-input-demo"
 import AllocationBarDemo from "./allocation-bar-demo"
 import AmountInputDemo from "./amount-input-demo"
 import ApproveButtonDemo from "./approve-button-demo"
@@ -7,15 +8,19 @@ import CardBrandIconDemo from "./card-brand-icon-demo"
 import CardInputDemo from "./card-input-demo"
 import CodeInputDemo from "./code-input-demo"
 import CryptoFormatDemo from "./crypto-format-demo"
+import CurrencyConverterDemo from "./currency-converter-demo"
+import CurrencySelectDemo from "./currency-select-demo"
 import GasSelectorDemo from "./gas-selector-demo"
 import HealthFactorDemo from "./health-factor-demo"
 import IbanInputDemo from "./iban-input-demo"
 import LeverageSliderDemo from "./leverage-slider-demo"
 import MiniChartDemo from "./mini-chart-demo"
+import MoneyInputDemo from "./money-input-demo"
 import NetworkSelectDemo from "./network-select-demo"
 import OrderBookDemo from "./order-book-demo"
 import PaymentCardDemo from "./payment-card-demo"
 import PaymentFormatDemo from "./payment-format-demo"
+import PaymentMethodSelectDemo from "./payment-method-select-demo"
 import ReceiveCardDemo from "./receive-card-demo"
 import RollingNumberDemo from "./rolling-number-demo"
 import SlippageSettingsDemo from "./slippage-settings-demo"
@@ -59,4 +64,9 @@ export const DEMOS: Record<string, { component: ComponentType; file: string }> =
   "order-book": { component: OrderBookDemo, file: "demos/order-book-demo.tsx" },
   "vesting-schedule": { component: VestingScheduleDemo, file: "demos/vesting-schedule-demo.tsx" },
   "spending-limit": { component: SpendingLimitDemo, file: "demos/spending-limit-demo.tsx" },
+  "address-input": { component: AddressInputDemo, file: "demos/address-input-demo.tsx" },
+  "currency-converter": { component: CurrencyConverterDemo, file: "demos/currency-converter-demo.tsx" },
+  "currency-select": { component: CurrencySelectDemo, file: "demos/currency-select-demo.tsx" },
+  "money-input": { component: MoneyInputDemo, file: "demos/money-input-demo.tsx" },
+  "payment-method-select": { component: PaymentMethodSelectDemo, file: "demos/payment-method-select-demo.tsx" },
 }

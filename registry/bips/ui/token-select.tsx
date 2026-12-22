@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, type Variants } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import { formatAmount, formatFiat, shortenAddress } from "@/registry/bips/lib/crypto-format"
-import { FADE, FADE_OUT, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { placePopover, popoverMotion, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 import { TokenIcon, tokenKey, type Token } from "@/registry/bips/ui/token-icon"
 
 export interface TokenOption extends Token {
@@ -20,36 +20,35 @@ export interface TokenOption extends Token {
   reserve?: string
 }
 
-export interface TokenSelectProps {
+export interface TokenSelectProps extends Omit<
+  React.ComponentProps<"button">,
+  "value" | "type" | "children" | "onClick"
+> {
   /** Every token the person can pick. */
   tokens: TokenOption[]
   /** The selected token. */
   value?: TokenOption | null
-  /** Called with the token the person picks. */
-  onValueChange?: (token: TokenOption) => void
+  /**
+   * Called with the token the person picks, and whether they picked it with the keyboard,
+   * so what it changes can happen at once instead of animating.
+   */
+  onValueChange?: (token: TokenOption, details: { keyboard: boolean }) => void
   /** Tokens shown as one-tap chips above the list. Default: the first four of `tokens`. */
   quickPicks?: TokenOption[]
   /** Which edge of the trigger the list lines up with. Default "start". */
   align?: "start" | "end"
   /** Trigger text when nothing is selected. Default "Select token". */
   placeholder?: string
-  disabled?: boolean
-  className?: string
+  /** Called as the person searches, to look a token up elsewhere and add it to `tokens`. */
+  onQueryChange?: (query: string) => void
+  /** Tokens are on their way: shows placeholders instead of "No tokens match". */
+  loading?: boolean
 }
 
-type PopoverExit = "instant" | "fade" | "scale"
-
-// The exit is picked when the popover closes, so it is read from AnimatePresence's `custom`.
-const POPOVER_VARIANTS: Variants = {
-  exit: (mode: PopoverExit) =>
-    mode === "instant"
-      ? { opacity: 0, transition: { duration: 0 } }
-      : mode === "fade"
-        ? { opacity: 0, transition: FADE_OUT }
-        : { opacity: 0, scale: 0.97, transition: FADE_OUT },
-}
-
-/** A token picker: a pill that opens a searchable list with balances. */
+/**
+ * A token picker: a pill that opens a searchable list with balances. The other props of a button,
+ * such as `id` and `aria-label`, go to the pill.
+ */
 export function TokenSelect({
   tokens,
   value,
@@ -57,8 +56,11 @@ export function TokenSelect({
   quickPicks,
   align = "start",
   placeholder = "Select token",
-  disabled,
+  onQueryChange,
+  loading = false,
   className,
+  ref,
+  ...props
 }: TokenSelectProps) {
   const [open, setOpen] = React.useState(false)
   const [openInstant, setOpenInstant] = React.useState(false)
@@ -67,6 +69,7 @@ export function TokenSelect({
   const [activeIndex, setActiveIndex] = React.useState(0)
   const rootRef = React.useRef<HTMLDivElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
+  React.useImperativeHandle(ref, () => triggerRef.current as HTMLButtonElement)
   const inputRef = React.useRef<HTMLInputElement>(null)
   const listRef = React.useRef<HTMLUListElement | null>(null)
   const reduceMotion = usePrefersReducedMotion()
@@ -94,10 +97,15 @@ export function TokenSelect({
 
   function openList(fromKeyboard: boolean) {
     const selectedIndex = filterTokens(tokens, "").findIndex((token) => tokenKey(token) === selectedKey)
-    setQuery("")
+    search("")
     setActiveIndex(selectedIndex > 0 && selectedIndex < MAX_ROWS ? selectedIndex : 0)
     setOpenInstant(fromKeyboard)
     setOpen(true)
+  }
+
+  function search(text: string) {
+    setQuery(text)
+    if (text !== query) onQueryChange?.(text)
   }
 
   function close({ restoreFocus, instant }: { restoreFocus: boolean; instant: boolean }) {
@@ -107,7 +115,7 @@ export function TokenSelect({
   }
 
   function select(token: TokenOption, { instant }: { instant: boolean }) {
-    onValueChange?.(token)
+    onValueChange?.(token, { keyboard: instant })
     close({ restoreFocus: true, instant })
   }
 
@@ -142,7 +150,7 @@ export function TokenSelect({
     }
   }
 
-  const exitMode: PopoverExit = closeInstant ? "instant" : reduceMotion ? "fade" : "scale"
+  const popover = popoverMotion({ reduceMotion, openInstant, closeInstant })
 
   // On open, the list scrolls to the selected token, centred, as the highlight starts there.
   const attachList = React.useCallback((node: HTMLUListElement | null) => {
@@ -152,30 +160,31 @@ export function TokenSelect({
   }, [])
 
   return (
-    <div ref={rootRef} className="relative inline-flex">
+    <div ref={rootRef} className="relative inline-flex max-w-full min-w-0">
       <button
+        aria-label={value ? `Token: ${value.symbol}${onNetwork(value)}` : undefined}
+        {...props}
         ref={triggerRef}
         type="button"
-        disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={(event) =>
           open ? close({ restoreFocus: false, instant: event.detail === 0 }) : openList(event.detail === 0)
         }
         className={cn(
-          "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border text-base font-semibold whitespace-nowrap shadow-xs",
+          "inline-flex h-10 min-w-0 touch-manipulation items-center gap-2 rounded-full border text-base font-semibold whitespace-nowrap shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           value
-            ? "bg-card pr-3 pl-1.5 text-card-foreground hover:bg-accent"
-            : "border-transparent bg-primary pr-3 pl-4 text-primary-foreground hover:bg-primary/90",
+            ? "bg-card ps-1.5 pe-3 text-card-foreground hover:bg-accent"
+            : "border-transparent bg-primary ps-4 pe-3 text-primary-foreground hover:bg-primary/90",
           className
         )}
       >
         {value ? (
           <>
             <TokenIcon token={value} size={28} />
-            <span title={value.symbol} className="max-w-[5.5rem] truncate">
+            <span title={value.symbol} className="max-w-[5.5rem] min-w-0 truncate">
               {value.symbol}
             </span>
           </>
@@ -184,7 +193,7 @@ export function TokenSelect({
         )}
         <ChevronIcon
           className={cn(
-            "size-4 opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+            "size-4 shrink-0 opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
             // Turns at once when the keyboard opened or closed the list, as the list itself does.
             (open ? openInstant : closeInstant) && "transition-none",
             open && "rotate-180"
@@ -192,27 +201,24 @@ export function TokenSelect({
         />
       </button>
 
-      <AnimatePresence custom={exitMode}>
+      <AnimatePresence custom={popover.custom}>
         {open && (
           <motion.div
             role="dialog"
             aria-label="Select a token"
-            initial={openInstant ? false : reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0, transition: FADE }}
-            variants={POPOVER_VARIANTS}
-            exit="exit"
-            style={{ transformOrigin: align === "end" ? "top right" : "top left" }}
+            {...popover.props}
+            ref={placePopover}
             // A click on the padding or the footer would move focus to the page, where the keys do nothing.
             onMouseDown={(event) => {
               if (event.target !== inputRef.current) event.preventDefault()
             }}
             className={cn(
               "absolute top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/5",
-              align === "end" ? "right-0" : "left-0"
+              align === "end" ? "end-0" : "start-0"
             )}
           >
             <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 ref={inputRef}
                 autoFocus
@@ -227,14 +233,14 @@ export function TokenSelect({
                 spellCheck={false}
                 value={query}
                 onChange={(event) => {
-                  setQuery(event.target.value)
+                  search(event.target.value)
                   setActiveIndex(0)
                   // Back to the top, where the highlight now is: Enter picks a row you can see.
                   if (listRef.current) listRef.current.scrollTop = 0
                 }}
                 onKeyDown={onInputKeyDown}
                 // 16px on touch screens: iOS zooms the page into a smaller field when it takes focus.
-                className="h-10 w-full rounded-xl bg-muted pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 pointer-fine:text-sm"
+                className="h-10 w-full rounded-xl bg-muted ps-9 pe-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 pointer-fine:text-sm"
               />
             </div>
 
@@ -247,7 +253,7 @@ export function TokenSelect({
                     tabIndex={-1}
                     onClick={(event) => select(token, { instant: event.detail === 0 })}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1 rounded-full border pr-2 pl-0.5 text-[13px] font-medium",
+                      "inline-flex h-7 items-center gap-1 rounded-full border ps-0.5 pe-2 text-[0.8125rem] font-medium",
                       "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
                       tokenKey(token) === selectedKey && "bg-accent"
                     )}
@@ -296,15 +302,20 @@ export function TokenSelect({
                           </>
                         )}
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">{token.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {token.name}
+                        {onNetwork(token)}
+                      </div>
                     </div>
                     {token.balance && (
-                      <div className="shrink-0 text-right tabular-nums">
+                      <div className="shrink-0 text-end tabular-nums">
                         <div className="text-sm">
-                          {formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}
+                          <bdi>{formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}</bdi>
                         </div>
                         {worth !== undefined && (
-                          <div className="text-xs text-muted-foreground">{formatFiat(worth)}</div>
+                          <div className="text-xs text-muted-foreground">
+                            <bdi>{formatFiat(worth)}</bdi>
+                          </div>
                         )}
                       </div>
                     )}
@@ -312,18 +323,33 @@ export function TokenSelect({
                 )
               })}
             </ul>
-            {results.length === 0 && (
+            {results.length === 0 && loading && (
+              <ul aria-hidden className="mt-1 border-t pt-1 motion-safe:animate-pulse">
+                {[0, 1, 2].map((row) => (
+                  <li key={row} className="flex items-center gap-3 px-2.5 py-2">
+                    <span className="size-[34px] rounded-full bg-muted" />
+                    <span className="flex-1">
+                      <span className="block h-3.5 w-14 rounded-md bg-muted" />
+                      <span className="mt-1.5 block h-3 w-24 rounded-md bg-muted" />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {results.length === 0 && !loading && (
               <p className="mt-1 border-t px-3 py-8 text-center text-sm [overflow-wrap:anywhere] text-muted-foreground">
                 {query.trim() ? `No tokens match “${describeQuery(query.trim())}”` : "No tokens to show"}
               </p>
             )}
             {/* What a search found, for screen readers: the list itself isn't announced as it changes. */}
             <span className="sr-only" aria-live="polite">
-              {query.trim()
-                ? matches.length > 0
-                  ? `${matches.length.toLocaleString("en-US")} ${matches.length === 1 ? "token" : "tokens"}`
-                  : "No tokens match"
-                : ""}
+              {loading && matches.length === 0
+                ? "Loading tokens"
+                : query.trim()
+                  ? matches.length > 0
+                    ? `${matches.length.toLocaleString("en-US")} ${matches.length === 1 ? "token" : "tokens"}`
+                    : "No tokens match"
+                  : ""}
             </span>
             {matches.length > results.length && (
               <p className="px-3 pt-2 pb-1 text-center text-xs text-muted-foreground">
@@ -339,14 +365,23 @@ export function TokenSelect({
 
 const MAX_ROWS = 100
 
-/** A pasted address reads better shortened: "0x1f98…F984". */
+/** A pasted address reads better shortened: "0x1f98…F984", or "EPjF…Dt1v" on Solana. */
 function describeQuery(query: string) {
-  return /^0x[0-9a-f]{40}$/i.test(query) ? shortenAddress(query) : query
+  return /^(0x)?[0-9a-z]{32,}$/i.test(query) ? shortenAddress(query) : query
 }
+
+/** Two tokens can share a symbol and a name on different networks. */
+function onNetwork(token: TokenOption) {
+  return token.network ? ` on ${token.network.name}` : ""
+}
+
+// From this many characters on, a search can be the start of an address too. 0x starts one at once.
+const ADDRESS_FROM = 6
 
 /** Matches symbol, name or address, held tokens first (by value), then symbol matches first. */
 function filterTokens(tokens: TokenOption[], query: string) {
   const search = query.trim().toLowerCase()
+  const maybeAddress = search.startsWith("0x") || search.length >= ADDRESS_FROM
   const worth = (token: TokenOption) =>
     token.balance && Number(token.balance) > 0 ? Number(token.balance) * (token.usdPrice ?? 0) || Number.EPSILON : 0
 
@@ -356,7 +391,7 @@ function filterTokens(tokens: TokenOption[], query: string) {
         search === "" ||
         token.symbol.toLowerCase().includes(search) ||
         token.name.toLowerCase().includes(search) ||
-        (search.startsWith("0x") && token.address?.toLowerCase().startsWith(search))
+        (maybeAddress && token.address?.toLowerCase().startsWith(search))
     )
     .map((token, order) => ({ token, order }))
     .sort((a, b) => {

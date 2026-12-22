@@ -1,10 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, type Variants } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
-import { FADE, FADE_OUT, SPIN_DURATION, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { SPIN_DURATION, placePopover, popoverMotion, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 import { TokenIcon } from "@/registry/bips/ui/token-icon"
 
 export interface Network {
@@ -20,39 +20,30 @@ export interface Network {
   testnet?: boolean
 }
 
-export interface NetworkSelectProps {
+export interface NetworkSelectProps extends Omit<
+  React.ComponentProps<"button">,
+  "value" | "type" | "children" | "onClick" | "onKeyDown"
+> {
   /** The networks the app supports. */
   networks: Network[]
   /** Chain id the wallet is on. One that is not in `networks` shows "Wrong network". */
   value?: number | null
   /**
    * Called with the network the person picks. Return the wallet's switch request: the
-   * row waits on it, and a rejection shows under the list.
+   * row waits on it until it settles or `value` gets there, and a rejection shows under the list.
+   * Picking another network meanwhile replaces it.
    */
   onValueChange?: (network: Network) => void | Promise<unknown>
   /** Only the icon in the trigger, for a tight header. The name stays in its label. */
   compact?: boolean
   /** Which edge of the trigger the list lines up with. Default "start". */
   align?: "start" | "end"
-  disabled?: boolean
-  className?: string
-}
-
-type PopoverExit = "instant" | "fade" | "scale"
-
-// The exit is picked when the list closes, so it is read from AnimatePresence's `custom`.
-const POPOVER_VARIANTS: Variants = {
-  exit: (mode: PopoverExit) =>
-    mode === "instant"
-      ? { opacity: 0, transition: { duration: 0 } }
-      : mode === "fade"
-        ? { opacity: 0, transition: FADE_OUT }
-        : { opacity: 0, scale: 0.97, transition: FADE_OUT },
 }
 
 /**
  * Shows the network the wallet is on and switches it. A network the app doesn't support
- * reads "Wrong network", and a switch waits on the wallet before the list closes.
+ * reads "Wrong network", and a switch waits on the wallet before the list closes. The other
+ * props of a button, such as `id`, go to the trigger.
  */
 export function NetworkSelect({
   networks,
@@ -60,8 +51,9 @@ export function NetworkSelect({
   onValueChange,
   compact = false,
   align = "start",
-  disabled,
   className,
+  ref,
+  ...props
 }: NetworkSelectProps) {
   const [open, setOpen] = React.useState(false)
   const [openInstant, setOpenInstant] = React.useState(false)
@@ -73,6 +65,10 @@ export function NetworkSelect({
   const [failedOn, setFailedOn] = React.useState<number | null | undefined>(undefined)
   const rootRef = React.useRef<HTMLDivElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
+  React.useImperativeHandle(ref, () => triggerRef.current as HTMLButtonElement)
+  // The latest switch asked for. An older one that settles afterwards has nothing left to say.
+  const requestRef = React.useRef(0)
+  const askedFor = React.useRef<number | null>(null)
   const reduceMotion = usePrefersReducedMotion()
   const id = React.useId().replace(/[^\w-]/g, "")
   const listId = `network-${id}-list`
@@ -124,8 +120,23 @@ export function NetworkSelect({
     if (restoreFocus && rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
   }
 
+  // Some wallets switch without ever answering the request: being on the network is the answer.
+  if (pending !== null && pending === value) {
+    setPending(null)
+    setCloseInstant(false)
+    setOpen(false)
+  }
+  React.useEffect(() => {
+    if (value == null || askedFor.current !== value) return
+    askedFor.current = null
+    requestRef.current++
+    if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
+  }, [value])
+
   async function pick(network: Network, { instant }: { instant: boolean }) {
-    if (pending !== null) return
+    if (network.id === pending) return
+    const own = ++requestRef.current
+    setPending(null)
     if (network.id === value) {
       close({ restoreFocus: true, instant })
       return
@@ -136,13 +147,16 @@ export function NetworkSelect({
       close({ restoreFocus: true, instant })
       return
     }
+    askedFor.current = network.id
     setPending(network.id)
     try {
       await request
-      close({ restoreFocus: true, instant })
+      if (requestRef.current === own) close({ restoreFocus: true, instant })
     } catch {
-      setFailedOn(value ?? null)
-    } finally {
+      if (requestRef.current === own) setFailedOn(value ?? null)
+    }
+    if (requestRef.current === own) {
+      askedFor.current = null
       setPending(null)
     }
   }
@@ -198,7 +212,7 @@ export function NetworkSelect({
     }
   }
 
-  const exitMode: PopoverExit = closeInstant ? "instant" : reduceMotion ? "fade" : "scale"
+  const popover = popoverMotion({ reduceMotion, openInstant, closeInstant })
 
   function option(network: Network) {
     const index = ordered.indexOf(network)
@@ -210,14 +224,10 @@ export function NetworkSelect({
         id={optionId(index)}
         role="option"
         aria-selected={isCurrent}
-        aria-disabled={pending !== null && pending !== network.id}
         data-active={index === activeIndex}
         onPointerMove={() => index !== activeIndex && setActiveIndex(index)}
         onClick={(event) => void pick(network, { instant: event.detail === 0 })}
-        className={cn(
-          "flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-sm data-[active=true]:bg-accent",
-          "aria-disabled:cursor-default aria-disabled:opacity-50"
-        )}
+        className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-sm data-[active=true]:bg-accent"
       >
         <TokenIcon token={{ symbol: network.name, logo: network.logo, color: network.color }} size={28} />
         <span title={network.name} className="min-w-0 flex-1 truncate font-medium">
@@ -238,11 +248,11 @@ export function NetworkSelect({
   return (
     <div ref={rootRef} className="relative inline-flex">
       <button
-        ref={triggerRef}
-        type="button"
-        disabled={disabled}
         aria-label={label}
         title={compact ? label : undefined}
+        {...props}
+        ref={triggerRef}
+        type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -256,12 +266,12 @@ export function NetworkSelect({
           }
         }}
         className={cn(
-          "inline-flex h-10 max-w-full shrink-0 items-center gap-2 rounded-full border pr-2.5 text-sm font-semibold whitespace-nowrap shadow-xs",
+          "inline-flex h-10 max-w-full shrink-0 touch-manipulation items-center gap-2 rounded-full border pe-2.5 text-sm font-semibold whitespace-nowrap shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           wrong
-            ? "border-negative/25 bg-negative/10 pl-3 text-negative hover:bg-negative/15"
-            : cn("bg-card text-card-foreground hover:bg-accent", current ? "pl-1.5" : "pl-4"),
+            ? "border-negative/25 bg-negative/10 ps-3 text-negative hover:bg-negative/15"
+            : cn("bg-card text-card-foreground hover:bg-accent", current ? "ps-1.5" : "ps-4"),
           className
         )}
       >
@@ -292,25 +302,22 @@ export function NetworkSelect({
         )}
       </button>
 
-      <AnimatePresence custom={exitMode}>
+      <AnimatePresence custom={popover.custom}>
         {open && (
           <motion.div
-            initial={openInstant ? false : reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0, transition: FADE }}
-            variants={POPOVER_VARIANTS}
-            exit="exit"
-            style={{ transformOrigin: align === "end" ? "top right" : "top left" }}
+            {...popover.props}
+            ref={placePopover}
             // A click on the padding or a note would move focus to the page, where the keys do nothing.
             onMouseDown={(event) => event.preventDefault()}
             className={cn(
               "absolute top-full z-50 mt-2 w-[min(17rem,calc(100vw-2rem))] rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/5",
-              align === "end" ? "right-0" : "left-0"
+              align === "end" ? "end-0" : "start-0"
             )}
           >
             {wrong && (
               <p
                 id={`network-${id}-wrong`}
-                className="mb-1 flex items-start gap-2 rounded-xl bg-negative/10 px-3 py-2 text-[13px] leading-5 text-negative"
+                className="mb-1 flex items-start gap-2 rounded-xl bg-negative/10 px-3 py-2 text-[0.8125rem] leading-5 text-negative"
               >
                 <WarningIcon className="mt-[3px]" />
                 <span>Your wallet is on a network this app doesn't support (chain {value}). Pick one to switch.</span>
@@ -347,7 +354,7 @@ export function NetworkSelect({
               )}
             </div>
             {failed && (
-              <p role="alert" className="px-2.5 pt-2 pb-1 text-[13px] leading-5 text-negative">
+              <p role="alert" className="px-2.5 pt-2 pb-1 text-[0.8125rem] leading-5 text-negative">
                 The wallet didn't switch networks. Try again.
               </p>
             )}

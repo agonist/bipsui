@@ -4,7 +4,6 @@ import Link from "next/link"
 import { DOCS, type ComponentDoc } from "@/content/docs"
 import { DEMOS } from "@/demos"
 import { getItem } from "@/lib/registry"
-import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: "Components",
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 
 const GROUPS: { group: ComponentDoc["group"]; body: string }[] = [
   { group: "Crypto", body: "Swaps, wallets, fees and transactions." },
-  { group: "Payments", body: "Cards, bank transfers, statements and codes." },
+  { group: "Payments", body: "Cards, amounts, conversions, transfers and statements." },
   { group: "Utilities", body: "The exact formatting the components share, usable on its own." },
 ]
 
@@ -52,9 +51,6 @@ export default function ComponentsIndex() {
   )
 }
 
-// Demos that keep room free below for their popover, which never opens here.
-const POPOVER_DEMOS = new Set(["token-select", "network-select"])
-
 /**
  * The live demo, shrunk and inert, above the name and description. The whole card is the link;
  * a demo taller than the preview shows its top, which is where each one starts.
@@ -66,12 +62,7 @@ function ComponentCard({ slug }: { slug: string }) {
     <li className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] has-[a:active]:scale-[0.99] has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
       {Demo && (
         <div inert className="preview-canvas relative h-44 overflow-hidden border-b select-none">
-          <div
-            className={cn(
-              "absolute top-0 left-1/2 flex h-[17.6rem] w-[44rem] origin-top -translate-x-1/2 scale-[0.625] [align-items:safe_center] justify-center p-6",
-              POPOVER_DEMOS.has(slug) && "*:min-h-0 *:pt-0"
-            )}
-          >
+          <div className="absolute top-0 left-1/2 flex h-[17.6rem] w-[44rem] origin-top -translate-x-1/2 scale-[0.625] [align-items:safe_center] justify-center p-6">
             <Demo />
           </div>
         </div>

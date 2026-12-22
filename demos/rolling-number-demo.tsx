@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { cn } from "@/lib/utils"
 import { formatFiat, formatPercent } from "@/registry/bips/lib/crypto-format"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
 import { TokenIcon } from "@/registry/bips/ui/token-icon"
@@ -23,6 +24,7 @@ export default function RollingNumberDemo() {
   }, [inView])
 
   const change = ((price - OPEN) / OPEN) * 100
+  const text = formatPercent(change)
 
   return (
     <div ref={ref} className="w-full max-w-xs rounded-3xl border bg-card p-5 shadow-sm">
@@ -34,7 +36,13 @@ export default function RollingNumberDemo() {
       <div className="mt-4 text-4xl font-semibold tracking-tight">
         <RollingNumber value={price} format={(value) => formatFiat(Number(value))} flash />
       </div>
-      <div className={change >= 0 ? "mt-1 text-sm text-positive" : "mt-1 text-sm text-negative"}>
+      <div
+        className={cn(
+          "mt-1 text-sm",
+          // What reads 0.00% is neither up nor down.
+          !/[1-9]/.test(text) ? "text-muted-foreground" : change > 0 ? "text-positive" : "text-negative"
+        )}
+      >
         <RollingNumber value={change} format={(value) => formatPercent(Number(value))} /> today
       </div>
     </div>

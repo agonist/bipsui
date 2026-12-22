@@ -16,19 +16,20 @@ const LOW = 0.05
 const RISKY = 1
 const HIGH = 5
 
-export interface SlippageSettingsProps {
+export interface SlippageSettingsProps extends Omit<React.ComponentProps<"div">, "children" | "role"> {
   /** The slippage in percent, or "auto". */
   value: Slippage
   onValueChange: (value: Slippage) => void
   /** Quick picks, in percent. */
   presets?: number[]
-  /** What Auto picks for this trade, in percent. Without it there is no Auto option. */
-  autoValue?: number
+  /** What Auto picks for this trade, in percent. Null while that isn't known yet; without it there is no Auto option. */
+  autoValue?: number | null
   /** Highest slippage that can be typed, in percent. */
   max?: number
-  /** Label for screen readers. */
+  /** Stops the choice, for example while the swap is being signed. */
+  disabled?: boolean
+  /** Label for screen readers. Default "Max slippage". */
   "aria-label"?: string
-  className?: string
 }
 
 /**
@@ -41,8 +42,10 @@ export function SlippageSettings({
   presets = [0.1, 0.5, 1],
   autoValue,
   max = 50,
+  disabled = false,
   "aria-label": ariaLabel = "Max slippage",
   className,
+  ...props
 }: SlippageSettingsProps) {
   const reduceMotion = usePrefersReducedMotion()
   const id = React.useId().replace(/[^\w-]/g, "")
@@ -74,7 +77,8 @@ export function SlippageSettings({
   }, [])
   const [customFocused, setCustomFocused] = React.useState(false)
 
-  const options: Slippage[] = autoValue === undefined ? presets : ["auto", ...presets]
+  const hasAuto = autoValue !== undefined || value === "auto"
+  const options: Slippage[] = hasAuto ? ["auto", ...presets] : presets
   const isCustom = (candidate: Slippage): candidate is number =>
     typeof candidate === "number" && !options.includes(candidate)
 
@@ -89,8 +93,8 @@ export function SlippageSettings({
 
   const customActive = customFocused || customText !== ""
   const selectedIndex = customActive ? -1 : options.indexOf(value)
-  const fallback: Slippage = autoValue === undefined ? (presets[1] ?? presets[0] ?? 0.5) : "auto"
-  const effective = value === "auto" ? autoValue : value
+  const fallback: Slippage = hasAuto ? "auto" : (presets[1] ?? presets[0] ?? 0.5)
+  const effective = value === "auto" ? (autoValue ?? undefined) : value
 
   function pick(index: number) {
     setCustomText("")
@@ -106,6 +110,7 @@ export function SlippageSettings({
           : 0
     if (!step) return
     event.preventDefault()
+    if (disabled) return
     const from = Math.max(selectedIndex, 0)
     const next = (from + step + options.length) % options.length
     pick(next)
@@ -138,15 +143,18 @@ export function SlippageSettings({
 
   const message = describe(value, effective)
   const highlightTransition = keyboard || reduceMotion ? { duration: 0 } : HIGHLIGHT
+  // The highlight is measured only when it moves, not on every keystroke in the custom field.
+  const highlighted = customActive ? "custom" : value
 
   return (
-    <div className={cn("w-full", className)}>
+    <div {...props} className={cn("w-full", className)}>
       {/* The custom field wraps under the options when the row is too narrow for both. */}
-      <div className="flex flex-wrap gap-1 rounded-2xl bg-muted p-1">
+      <div className={cn("flex flex-wrap gap-1 rounded-2xl bg-muted p-1", disabled && "opacity-60")}>
         <div
           role="radiogroup"
           aria-label={ariaLabel}
           aria-describedby={messageId}
+          aria-disabled={disabled || undefined}
           className="grid gap-1 text-sm"
           // Options never shrink below their text: the custom field moves to its own line first, then
           // the options wrap onto a second row.
@@ -166,19 +174,21 @@ export function SlippageSettings({
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                disabled={disabled}
                 // With the custom field in use, the first option keeps the group reachable by Tab.
                 tabIndex={selected || (selectedIndex === -1 && index === 0) ? 0 : -1}
                 onKeyDown={onRadioKeyDown}
                 onClick={() => pick(index)}
                 className={cn(
                   "relative h-9 touch-manipulation rounded-xl px-1.5 font-medium whitespace-nowrap tabular-nums outline-none select-none",
-                  "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+                  "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] enabled:active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 )}
               >
                 {selected && (
                   <motion.span
                     layoutId={`${id}-highlight`}
+                    layoutDependency={highlighted}
                     aria-hidden
                     className="absolute inset-0 rounded-xl border bg-card shadow-sm"
                     style={{ borderRadius: radius }}
@@ -202,13 +212,14 @@ export function SlippageSettings({
         <label
           className={cn(
             // 16px on touch screens: iOS zooms the page into a smaller field when it takes focus.
-            "relative flex h-9 flex-[1_1_4.75rem] cursor-text items-center gap-0.5 rounded-xl px-2.5 text-base font-medium pointer-fine:text-sm",
+            "relative flex h-9 flex-[1_1_4.75rem] cursor-text items-center justify-center gap-0.5 rounded-xl px-2 text-base font-medium pointer-fine:text-sm",
             "has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50"
           )}
         >
           {customActive && (
             <motion.span
               layoutId={`${id}-highlight`}
+              layoutDependency={highlighted}
               aria-hidden
               className="absolute inset-0 rounded-xl border bg-card shadow-sm"
               style={{ borderRadius: radius }}
@@ -220,13 +231,17 @@ export function SlippageSettings({
             autoComplete="off"
             spellCheck={false}
             placeholder="Custom"
+            disabled={disabled}
             aria-label="Custom slippage, in percent"
             aria-describedby={messageId}
             value={customText}
             onChange={(event) => onCustomChange(event.currentTarget)}
             onFocus={() => setCustomFocused(true)}
             onBlur={onCustomBlur}
-            className="relative w-full min-w-0 bg-transparent text-right tabular-nums outline-none placeholder:text-left placeholder:text-muted-foreground"
+            className="relative max-w-full min-w-0 bg-transparent text-center tabular-nums outline-none placeholder:text-muted-foreground"
+            // As wide as what it holds, so the number and its % sit in the middle together. The label
+            // around it takes the clicks.
+            style={{ width: customText === "" ? "100%" : `${customText.length + 0.25}ch` }}
           />
           {customText !== "" && <span className="relative text-muted-foreground">%</span>}
         </label>
@@ -234,7 +249,7 @@ export function SlippageSettings({
       <p
         id={messageId}
         className={cn(
-          "mt-2 flex min-h-5 items-start gap-1.5 px-1 text-[13px] leading-5",
+          "mt-2 flex min-h-5 items-start gap-1.5 px-1 text-[0.8125rem] leading-5",
           message.tone === "danger"
             ? "text-negative"
             : message.tone === "warning"
@@ -279,6 +294,7 @@ function describe(
   if (value === "auto" && effective !== undefined) {
     return { tone: "info", text: `Auto picks ${formatSlippage(effective)}% for this trade.` }
   }
+  if (value === "auto") return { tone: "info", text: "Auto picks the slippage once the swap has a price." }
   return { tone: "info", text: "The swap stops if the price moves more than this before it goes through." }
 }
 

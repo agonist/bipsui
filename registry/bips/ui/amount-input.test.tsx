@@ -124,7 +124,7 @@ describe("AmountInput", () => {
   it("fills the balance less the reserve with Max, as an exact string", async () => {
     const { user, input, onValueChange, view } = setup({ token: ETH })
     // The balance reads cut to 4 decimals: 2.48199 is not rounded up to 2.4820.
-    expect(screen.getByText("Balance 2.4819")).toBeTruthy()
+    expect(screen.getByText("2.4819").parentElement?.textContent).toBe("Balance 2.4819")
     const max = screen.getByRole("button", { name: "Max" })
     expect(max.getAttribute("title")).toBe("Keeps 0.002 ETH for network fees")
 

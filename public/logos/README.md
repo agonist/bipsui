@@ -1,10 +1,11 @@
 # Logos
 
-The token and network logos here are for the demos on this site only; they are not
-part of the registry. Each logo is a trademark of its project.
+The token, network and currency images here are for the demos on this site only;
+they are not part of the registry. Each logo is a trademark of its project.
 
-They come from SmolDapp/tokenAssets (https://github.com/SmolDapp/tokenAssets), under
-this licence. The Base mark (networks/8453.svg) is drawn from Base's brand kit.
+The Base mark (networks/8453.svg) is drawn from Base's brand kit. The other
+tokens and networks come from SmolDapp/tokenAssets
+(https://github.com/SmolDapp/tokenAssets), under this licence:
 
 ```
 MIT License
@@ -29,3 +30,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The flags in currencies/ come from HatScripts/circle-flags
+(https://github.com/HatScripts/circle-flags), under the same MIT License:
+Copyright (c) 2026 HatScripts.

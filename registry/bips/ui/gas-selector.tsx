@@ -21,14 +21,15 @@ export interface GasOption {
   eta: string
 }
 
-export interface GasSelectorProps {
+export interface GasSelectorProps extends Omit<React.ComponentProps<"div">, "children" | "role"> {
   options: GasOption[]
-  /** The id of the selected option. */
-  value: string
+  /** The id of the selected option. Null, or an id that isn't in `options`, selects none. */
+  value: string | null
   onValueChange: (id: string) => void
+  /** Stops the choice, for example while the transaction is being signed. */
+  disabled?: boolean
   /** Label for screen readers. Default "Network fee". */
   "aria-label"?: string
-  className?: string
 }
 
 /**
@@ -39,17 +40,18 @@ export function GasSelector({
   options,
   value,
   onValueChange,
+  disabled = false,
   "aria-label": ariaLabel = "Network fee",
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
   className,
+  ...props
 }: GasSelectorProps) {
   const [keyboard, setKeyboard] = React.useState(false)
   const buttons = React.useRef<(HTMLButtonElement | null)[]>([])
   const reduceMotion = usePrefersReducedMotion()
   const layoutGroup = React.useId()
-  const selectedIndex = Math.max(
-    options.findIndex((option) => option.id === value),
-    0
-  )
+  const selectedIndex = options.findIndex((option) => option.id === value)
 
   function onKeyDown(event: React.KeyboardEvent) {
     const step =
@@ -60,7 +62,9 @@ export function GasSelector({
           : 0
     if (!step) return
     event.preventDefault()
-    const next = (selectedIndex + step + options.length) % options.length
+    if (disabled) return
+    // With none selected, the arrows start from the option that has focus: the first.
+    const next = (Math.max(selectedIndex, 0) + step + options.length) % options.length
     setKeyboard(true)
     onValueChange(options[next].id)
     buttons.current[next]?.focus()
@@ -68,15 +72,22 @@ export function GasSelector({
 
   // Four or more speeds don't fit a phone in one row: they go two by two until the container reaches 22rem.
   const wrap = options.length > 3
-  const columns = `repeat(${options.length}, minmax(0, 1fr))`
 
   return (
-    <div className={cn("@container w-full", className)}>
+    <div {...props} className={cn("@container w-full", className)}>
       <div
         role="radiogroup"
-        aria-label={ariaLabel}
-        className={cn("grid gap-1 rounded-2xl bg-muted p-1", wrap && "grid-cols-2 @min-[22rem]:grid-cols-(--columns)")}
-        style={wrap ? ({ "--columns": columns } as React.CSSProperties) : { gridTemplateColumns: columns }}
+        aria-label={labelledBy ? undefined : ariaLabel}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        aria-disabled={disabled || undefined}
+        className={cn(
+          "grid gap-1 rounded-2xl bg-muted p-1",
+          disabled && "opacity-60",
+          // Up to three share a row, unless the text is very large: then they stack.
+          wrap ? "grid-cols-2 @min-[22rem]:grid-cols-(--columns)" : "@min-[14rem]:grid-cols-(--columns)"
+        )}
+        style={{ "--columns": `repeat(${options.length}, minmax(0, 1fr))` } as React.CSSProperties}
       >
         {options.map((option, index) => {
           const selected = index === selectedIndex
@@ -89,13 +100,14 @@ export function GasSelector({
               type="button"
               role="radio"
               aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
+              disabled={disabled}
+              tabIndex={selected || (selectedIndex === -1 && index === 0) ? 0 : -1}
               onKeyDown={onKeyDown}
               onPointerDown={() => setKeyboard(false)}
               onClick={() => onValueChange(option.id)}
               className={cn(
-                "relative flex flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-left outline-none",
-                "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+                "relative flex touch-manipulation flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-start outline-none select-none",
+                "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] enabled:active:scale-[0.97]",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50"
               )}
             >
@@ -110,7 +122,9 @@ export function GasSelector({
               )}
               <span
                 className={cn(
-                  "relative text-xs font-medium transition-colors duration-200",
+                  "relative text-xs font-medium",
+                  // The label changes colour with the highlight: at once from the keyboard, as the highlight does.
+                  !keyboard && !reduceMotion && "transition-colors duration-200",
                   selected ? "text-foreground" : "text-muted-foreground"
                 )}
               >
@@ -120,9 +134,11 @@ export function GasSelector({
                 <RollingNumber value={option.feeUsd} format={(fee) => formatFiat(Number(fee))} />
               </span>
               {/* Each part brings its own "·"; the parent clips the one that starts a line, so a wrap never leaves a dot hanging. */}
-              <span className="relative overflow-hidden text-[11px] text-muted-foreground tabular-nums">
-                <span className="-ml-2.5 flex flex-wrap">
-                  <span className={META_PART}>{option.eta}</span>
+              <span className="relative overflow-hidden text-[0.6875rem] text-muted-foreground tabular-nums">
+                <span className="-ms-2.5 flex flex-wrap">
+                  <span className={META_PART}>
+                    <bdi>{option.eta}</bdi>
+                  </span>
                   <span className={META_PART}>
                     <RollingNumber value={option.gwei} format={(gwei) => formatGwei(Number(gwei))} />
                   </span>

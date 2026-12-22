@@ -36,7 +36,7 @@ export default function CardInputDemo() {
 
   return (
     <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-4 text-card-foreground shadow-sm">
-      <div className="mb-4 flex items-baseline justify-between gap-3 px-1">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
         <h3 className="text-base font-semibold">Pay with card</h3>
         <span className="text-sm text-muted-foreground tabular-nums">€49.00</span>
       </div>
@@ -66,7 +66,7 @@ export default function CardInputDemo() {
       >
         {phase === "paying" ? "Paying…" : phase === "paid" ? "Paid" : "Pay €49.00"}
       </button>
-      <p className="mt-3 px-1 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         Try <span className="font-mono">4242 4242 4242 4242</span>, or{" "}
         <span className="font-mono">4000 0000 0000 0002</span> for a decline.
       </p>

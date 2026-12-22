@@ -1,5 +1,6 @@
 import type { ComponentType } from "react"
 
+import AddressInputStates from "./address-input-states"
 import AllocationBarSavings from "./allocation-bar-savings"
 import AllocationBarStates from "./allocation-bar-states"
 import AmountInputError from "./amount-input-error"
@@ -7,20 +8,26 @@ import AmountInputMinimal from "./amount-input-minimal"
 import ApproveButtonStates from "./approve-button-states"
 import CardInputBrands from "./card-input-brands"
 import CodeInputBackup from "./code-input-backup"
+import CurrencyConverterSimple from "./currency-converter-simple"
+import CurrencySelectShort from "./currency-select-short"
 import HealthFactorLevels from "./health-factor-levels"
 import IbanInputCountries from "./iban-input-countries"
 import LeverageSliderRange from "./leverage-slider-range"
 import MiniChartOptions from "./mini-chart-options"
+import MoneyInputLocales from "./money-input-locales"
 import NetworkSelectCompact from "./network-select-compact"
 import OrderBookMemecoin from "./order-book-memecoin"
 import OrderBookStates from "./order-book-states"
 import PaymentCardLight from "./payment-card-light"
+import PaymentMethodSelectForm from "./payment-method-select-form"
 import ReceiveCardBare from "./receive-card-bare"
 import ReceiveCardRequest from "./receive-card-request"
 import RollingNumberLocale from "./rolling-number-locale"
 import SlippageSettingsStablecoins from "./slippage-settings-stablecoins"
 import SpendingLimitStates from "./spending-limit-states"
 import SpendingLimitWeekly from "./spending-limit-weekly"
+import SwapWidgetSlots from "./swap-widget-slots"
+import SwapWidgetStates from "./swap-widget-states"
 import TokenBalancesStates from "./token-balances-states"
 import TokenSelectEmpty from "./token-select-empty"
 import TransactionListStates from "./transaction-list-states"
@@ -39,6 +46,70 @@ export interface Example {
 
 /** More examples for a docs page, shown under Usage: the states and options the main demo doesn't show. */
 export const EXAMPLES: Record<string, Example[]> = {
+  "swap-widget": [
+    {
+      id: "states",
+      title: "States",
+      description: "A price that costs too much, more than the wallet holds, and no price at all.",
+      component: SwapWidgetStates,
+      file: "demos/examples/swap-widget-states.tsx",
+    },
+    {
+      id: "slots",
+      title: "Your own settings and button",
+      description: "A button that opens SlippageSettings in the corner, and Connect wallet until there is one.",
+      component: SwapWidgetSlots,
+      file: "demos/examples/swap-widget-slots.tsx",
+    },
+  ],
+  "address-input": [
+    {
+      id: "states",
+      title: "Your own address, and one you refuse",
+      description: "It says when the address is the sender's own. A problem your app finds takes the message's place.",
+      component: AddressInputStates,
+      file: "demos/examples/address-input-states.tsx",
+    },
+  ],
+  "money-input": [
+    {
+      id: "locales",
+      title: "Other countries",
+      description:
+        "Grouping, the decimal mark and the side of the symbol follow the locale; the decimals follow the currency.",
+      component: MoneyInputLocales,
+      file: "demos/examples/money-input-locales.tsx",
+    },
+  ],
+  "currency-select": [
+    {
+      id: "short",
+      title: "A short list",
+      description:
+        "Up to seven currencies there is no search box, and without icons the symbols stand in. Press a letter to jump.",
+      component: CurrencySelectShort,
+      file: "demos/examples/currency-select-short.tsx",
+    },
+  ],
+  "currency-converter": [
+    {
+      id: "simple",
+      title: "Only a rate",
+      description:
+        "Without a fee, an expiry or onContinue it is a plain calculator. When there is no rate, it offers to try again.",
+      component: CurrencyConverterSimple,
+      file: "demos/examples/currency-converter-simple.tsx",
+    },
+  ],
+  "payment-method-select": [
+    {
+      id: "form",
+      title: "In a form",
+      description: "With a name, the picked id is submitted like any radio button, and required asks for one.",
+      component: PaymentMethodSelectForm,
+      file: "demos/examples/payment-method-select-form.tsx",
+    },
+  ],
   "tx-status": [
     {
       id: "states",

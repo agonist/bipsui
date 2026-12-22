@@ -26,7 +26,10 @@ export default function IbanInputDemo() {
       <button
         type="button"
         aria-disabled={!ready || undefined}
-        onClick={() => setIban("")}
+        onClick={() => {
+          setIban("")
+          setDetails(null)
+        }}
         className={cn(
           "mt-2 h-14 w-full rounded-2xl px-4 text-base font-semibold",
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",

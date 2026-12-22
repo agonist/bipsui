@@ -57,7 +57,7 @@ export default function AllocationBarDemo() {
 
   return (
     <div ref={ref} className="w-full max-w-sm rounded-[1.75rem] border bg-card p-3 text-card-foreground shadow-sm">
-      <div className="mb-3 flex items-center justify-between gap-2 px-1">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold">Allocation</h3>
         <WalletAddress address={DEMO_ADDRESS} name="mara.eth" />
       </div>

@@ -39,6 +39,8 @@ export function Swap() {
 }`,
     notes: [
       "Without getQuote, the widget estimates from each token's usdPrice. That is for demos: pass your own quote source in a real app.",
+      "The price is asked for again every 15 seconds while the page is in view, and once more on the way back to it. Set refreshInterval to change that.",
+      "The corner and the button are yours to replace: pass settings to open your own slippage settings, and action for Connect wallet or an ApproveButton. onChange tells you what they need to know.",
       "Picking the token that is already on the other side flips the pair, as people expect.",
       "Amounts are never cut off: the type shrinks to fit, so 72 million SHIB still reads in full on a phone.",
     ],
@@ -85,6 +87,28 @@ export function Swap() {
             default: "0.5",
             description: "Maximum slippage in percent, used for Minimum received.",
           },
+          {
+            name: "refreshInterval",
+            type: "number",
+            default: "15000; 0 never does",
+            description: "Asks for the price again this often, in milliseconds, while the page is visible.",
+          },
+          {
+            name: "onChange",
+            type: "(state: SwapState) => void",
+            description: "Called after the first render and when the pair, the amount or the price changes.",
+          },
+          {
+            name: "settings",
+            type: "ReactNode",
+            description:
+              "Replaces the slippage shown in the corner, for example with a button that opens SlippageSettings.",
+          },
+          {
+            name: "action",
+            type: "ReactNode",
+            description: 'Replaces the Swap button, for example with "Connect wallet" or an ApproveButton.',
+          },
         ],
       },
       {
@@ -94,9 +118,27 @@ export function Swap() {
           {
             name: "priceImpact",
             type: "number",
-            description: "Price impact in percent. Turns amber at 1% and red at 3%.",
+            description:
+              "Price impact in percent. From 1% it shows beside the amount received, amber, then red from 3%.",
           },
           { name: "networkFeeUsd", type: "number", description: "Network fee in USD." },
+        ],
+      },
+      {
+        title: "SwapState",
+        props: [
+          { name: "from", type: "TokenOption | null", description: "The token to pay with." },
+          { name: "to", type: "TokenOption | null", description: "The token to receive." },
+          {
+            name: "amountIn",
+            type: "string",
+            description: "Amount to pay, as a decimal string. Empty while nothing is typed.",
+          },
+          {
+            name: "quote",
+            type: "SwapQuote | null",
+            description: "The price for exactly this pair and amount. Null while there is none to swap at.",
+          },
         ],
       },
     ],
@@ -111,6 +153,8 @@ import { formatFiat } from "@/lib/crypto-format"
     notes: [
       "Digits are keyed by their distance from the decimal mark, so 9.99 → 10.00 rolls the fraction and slides a new digit in on the left.",
       "Screen readers get the full formatted value once, not each digit.",
+      "With reduced motion, digits crossfade in place instead of rolling.",
+      "The number never wraps or truncates. Size the text for the longest value at your narrowest width, for example with a container query unit.",
     ],
     api: [
       {
@@ -125,13 +169,15 @@ import { formatFiat } from "@/lib/crypto-format"
             name: "format",
             type: "(value) => string",
             default: "en-US, 2 decimals",
-            description: "Turns the value into the text on screen.",
+            description:
+              "Turns the value into the text on screen. Without it, a number gets two decimals and a string shows as it is.",
           },
           {
             name: "flash",
             type: "boolean",
             default: "false",
-            description: "Tints green or red for a moment when the value rises or falls.",
+            description:
+              "Tints green or red for a moment when the value rises or falls. Without it, the number changes colour with its parent, at once.",
           },
           {
             name: "decimalSeparator",
@@ -144,6 +190,13 @@ import { formatFiat } from "@/lib/crypto-format"
             type: "Transition",
             default: "spring 0.3s, no bounce",
             description: "Motion transition for the digits.",
+          },
+          {
+            name: "animated",
+            type: "boolean",
+            default: "true",
+            description:
+              "Set false while the value follows typing, such as a quote under the field someone types in: the number then changes in place.",
           },
         ],
       },
@@ -161,6 +214,7 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
       "Tokens you hold come first, ordered by value. Search matches symbol, name or a pasted address.",
       "Arrow keys move, Enter picks, Escape closes and returns focus. Opening from the keyboard skips the animation.",
       "A full token list opens fast: the first 100 matches show, and typing narrows the rest.",
+      "The list opens in place, not in a portal. Inside a parent with a transform, a z-index or overflow hidden, lift that parent while the list is open, for example with has-[[role=dialog]]:z-20, as SwapWidget does.",
     ],
     api: [
       {
@@ -168,7 +222,12 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
         props: [
           { name: "tokens", type: "TokenOption[]", description: "Every token the person can pick." },
           { name: "value", type: "TokenOption | null", description: "The selected token." },
-          { name: "onValueChange", type: "(token: TokenOption) => void", description: "Called with the picked token." },
+          {
+            name: "onValueChange",
+            type: "(token: TokenOption, details: { keyboard: boolean }) => void",
+            description:
+              "Called with the picked token, and whether it was picked with the keyboard, so what it changes can skip animating.",
+          },
           {
             name: "quickPicks",
             type: "TokenOption[]",
@@ -187,18 +246,33 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
             default: '"Select token"',
             description: "Trigger text when nothing is selected.",
           },
+          { name: "disabled", type: "boolean", default: "false", description: "Turns the trigger off." },
+          {
+            name: "onQueryChange",
+            type: "(query: string) => void",
+            description: "Called as the person searches, to look a token up elsewhere and add it to tokens.",
+          },
+          {
+            name: "loading",
+            type: "boolean",
+            description: 'Tokens are on their way: shows placeholders instead of "No tokens match".',
+          },
         ],
       },
       {
         title: "TokenOption",
         props: [
-          {
-            name: "symbol, name, decimals",
-            type: "string, string, number",
-            description: "The token's ticker, full name and base-unit decimals.",
-          },
+          { name: "symbol", type: "string", description: "The token's ticker." },
+          { name: "name", type: "string", description: "Its full name." },
+          { name: "decimals", type: "number", description: "Decimals of its base unit: 18 for ETH, 6 for USDC." },
           { name: "address", type: "string", description: "Contract address. Used as identity when present." },
-          { name: "logo / color", type: "string", description: "Logo URL, or the colour of the fallback disc." },
+          { name: "logo", type: "string", description: "URL of the logo." },
+          { name: "color", type: "string", description: "Colour of the disc that stands in for a missing logo." },
+          {
+            name: "network",
+            type: "TokenNetwork",
+            description: "The network it is on, for a wallet that spans several. Shown as a badge on the logo.",
+          },
           { name: "balance", type: "string", description: "Amount held, as a decimal string." },
           { name: "usdPrice", type: "number", description: "Price of one token in USD." },
           {
@@ -250,6 +324,26 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
           { name: "label", type: "ReactNode", default: '"Total balance"', description: "Shown above the total." },
         ],
       },
+      {
+        title: "TokenBalance",
+        props: [
+          {
+            name: "balance",
+            type: "string",
+            description: "Amount held, as a decimal string. Tokens with none are left out.",
+          },
+          {
+            name: "usdPrice",
+            type: "number",
+            description: "Price of one token in USD. Without it the token shows no value and stays out of the total.",
+          },
+          {
+            name: "change24h",
+            type: "number",
+            description: "Price change over 24 hours, in percent: 1.8 means +1.8%.",
+          },
+        ],
+      },
     ],
   },
   {
@@ -265,13 +359,13 @@ const holdings: Allocation[] = [
 
 <AllocationBar items={holdings} label="Wallet value" />`,
     notes: [
-      "Holdings are sorted by value, largest first. Ones worth nothing are left out.",
-      "Past maxSegments, and under minPercent, the smallest holdings join Other, which comes last and says how many it holds. Other needs two: a lone small holding keeps its own name.",
+      "Holdings are sorted by value, largest first. Ones worth zero or less are left out.",
+      "Past maxSegments, and under minPercent, the smallest holdings join Other, which comes last and says how many it holds. Other needs two: a lone small holding keeps its own name. The largest holding always keeps its name, so the bar is never only Other.",
       "Percentages are worked out exactly from the decimal strings and split by largest remainder, so they add up to exactly 100 as shown and none is more than a step off. A holding that rounds to 0.0% reads <0.1% instead, and adds nothing to the 100.",
-      "Hovering or focusing a legend row lights up its segment and dims the others; hovering the bar, or sliding a finger along it, lights up the row. The legend is a list for screen readers, and the bar a picture whose text gives the split.",
-      "When values change, the segments slide to their new places. Each is two layers that only translate, so the round ends and the 2px gaps stay crisp at any width. With reduced motion they move at once, and a highlight from the keyboard shows without a fade.",
+      "Hovering a legend row, or tabbing to it, lights up its segment and dims the others; hovering the bar, or sliding a finger along it, lights up the row. Whichever moved last, pointer or keyboard, wins. The legend is a list for screen readers, and the bar a picture whose text gives the split; Other's row also reads out the holdings it groups.",
+      "When values change, the segments slide to their new places, and a legend row that changes place slides there with them. A holding that appears grows in from its start. Each segment is two layers that only translate, so the round ends and the 2px gaps stay crisp at any width. With reduced motion they move at once, and a highlight from the keyboard shows without a fade.",
       "Without a color, segments take greys from the theme, darkest for the largest. Other is always the lightest. A sliver too thin to see is drawn a little wider; the legend keeps the true number.",
-      "splitAllocation is exported, for a table or a chart of your own that needs the same split.",
+      "splitAllocation is exported, for a table or a chart of your own that needs the same split. Its percentages add up to exactly 100 at the precision shown: round each to percentDecimals before adding, as floats may come to 99.99999999999999.",
     ],
     api: [
       {
@@ -306,7 +400,8 @@ const holdings: Allocation[] = [
             name: "format",
             type: "(value: string) => string",
             default: "US dollars",
-            description: "Formats values and the total; it gets the exact decimal string.",
+            description:
+              "Formats values and the total; it gets the exact decimal string. The default cuts to the cent and shortens from $1M in the legend, $1B in the total.",
           },
           {
             name: "locale",
@@ -320,6 +415,12 @@ const holdings: Allocation[] = [
             default: '"Nothing held yet."',
             description: "Shown when nothing is held.",
           },
+          {
+            name: "currency",
+            type: "string",
+            default: '"USD"',
+            description: "ISO 4217 code of the currency the values are in.",
+          },
         ],
       },
       {
@@ -330,7 +431,7 @@ const holdings: Allocation[] = [
           {
             name: "value",
             type: "string",
-            description: 'What it is worth, as a decimal string: "8469.74". Zero leaves it out.',
+            description: 'What it is worth, as a decimal string: "8469.74". Zero or less leaves it out.',
           },
           {
             name: "color",
@@ -365,6 +466,7 @@ const { switchChainAsync } = useSwitchChain()
       "Return the wallet's request from onValueChange: the row shows Confirm in wallet until it settles, and a rejection shows under the list.",
       "Arrow keys, Home and End move through the list, and a letter jumps to the next network that starts with it. Opened from the keyboard, it appears without animating.",
       "Testnets are listed apart, under their own heading. compact shows only the icon, for a tight header.",
+      "The list opens in place, not in a portal. Inside a parent with a transform, a z-index or overflow hidden, lift that parent while the list is open, for example with has-[[role=listbox]]:z-20.",
     ],
     api: [
       {
@@ -388,6 +490,21 @@ const { switchChainAsync } = useSwitchChain()
             default: '"start"',
             description: "Which edge the list lines up with.",
           },
+          { name: "disabled", type: "boolean", default: "false", description: "Turns the trigger off." },
+        ],
+      },
+      {
+        title: "Network",
+        props: [
+          { name: "id", type: "number", description: "Chain id: 1 for Ethereum, 8453 for Base." },
+          { name: "name", type: "string", description: 'Name shown in the list, such as "Base".' },
+          {
+            name: "logo",
+            type: "string",
+            description: "URL of the network's logo. Without one, a coloured disc with the first letter stands in.",
+          },
+          { name: "color", type: "string", description: "Colour of the fallback disc." },
+          { name: "testnet", type: "boolean", description: 'Listed apart, under "Testnets".' },
         ],
       },
     ],
@@ -422,6 +539,21 @@ const { switchChainAsync } = useSwitchChain()
           { name: "value", type: "string", description: "The id of the selected option." },
           { name: "onValueChange", type: "(id: string) => void", description: "Called with the picked option's id." },
           { name: "aria-label", type: "string", default: '"Network fee"', description: "Label for screen readers." },
+          {
+            name: "disabled",
+            type: "boolean",
+            description: "Stops the choice, for example while the transaction is being signed.",
+          },
+        ],
+      },
+      {
+        title: "GasOption",
+        props: [
+          { name: "id", type: "string", description: 'Stable identifier, such as "fast".' },
+          { name: "label", type: "string", description: 'Name shown on the option, such as "Fast".' },
+          { name: "feeUsd", type: "number", description: "Fee in USD for this speed." },
+          { name: "gwei", type: "number", description: "Gas price in gwei." },
+          { name: "eta", type: "string", description: 'Rough wait, such as "~12 sec".' },
         ],
       },
     ],
@@ -441,7 +573,7 @@ const { switchChainAsync } = useSwitchChain()
 />`,
     notes: [
       "It works on its own or as the body of a toast, for example with Sonner's toast.custom().",
-      "Long titles get two lines before they are cut. On narrow screens the hash steps aside; the explorer link still has it.",
+      "Titles wrap and are never cut. On narrow screens the hash steps aside; the explorer link still has it.",
     ],
     api: [
       {
@@ -468,7 +600,7 @@ const { switchChainAsync } = useSwitchChain()
     group: "Crypto",
     usage: `import { WalletAddress } from "@/components/ui/wallet-address"
 
-<WalletAddress address="0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d" name="mara.eth" />`,
+<WalletAddress address="0x8a3f1e7c29B04D6C5e0A91bf7d24C6E3A5F0B19d" name="mara.eth" />`,
     notes: [
       "The avatar is generated from the address, so the same wallet always looks the same. AddressAvatar is exported on its own too.",
     ],
@@ -488,15 +620,129 @@ const { switchChainAsync } = useSwitchChain()
           { name: "onCopy", type: "(address: string) => void", description: "Called after the address is copied." },
         ],
       },
+      {
+        title: "AddressAvatar",
+        props: [
+          { name: "address", type: "string", description: "The address the colours are worked out from." },
+          { name: "size", type: "number", default: "24", description: "Diameter in pixels." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "address-input",
+    group: "Crypto",
+    usage: `import { AddressInput, type AddressDetails } from "@/components/ui/address-input"
+
+const [recipient, setRecipient] = React.useState<AddressDetails | null>(null)
+
+<AddressInput
+  known={contacts}
+  self={account.address}
+  // With viem, on Ethereum mainnet.
+  resolveName={(name) => client.getEnsAddress({ name: normalize(name) })}
+  onAddressChange={(_, details) => setRecipient(details)}
+/>
+<button aria-disabled={recipient?.status !== "valid"}>Send</button>`,
+    notes: [
+      "A mixed-case address carries a checksum in its capitals. It is checked with keccak-256, so one mistyped character is caught before the money leaves. An address in one case has none, and is accepted.",
+      "Scammers send dust from addresses that start and end like one you know, hoping you copy theirs from your history. When the address looks like one in known but isn't, the field says so and shows the two side by side.",
+      "The address is never shortened in the field: it wraps, and the ends that people check stand out once it is complete.",
+      "Names resolve once typing pauses. An answer that comes after the text has changed is ignored, and a failed lookup offers to try again.",
+      "A pasted link gives its address: a block explorer's page, or a payment request. For a token request that is the person paid, not the token's contract.",
+    ],
+    api: [
+      {
+        title: "AddressInput",
+        props: [
+          { name: "value", type: "string", description: "What the field holds: an address or a name." },
+          {
+            name: "defaultValue",
+            type: "string",
+            description: "The starting text when the field keeps its own state.",
+          },
+          {
+            name: "onValueChange",
+            type: "(value: string) => void",
+            description: "Called with the text on every edit.",
+          },
+          {
+            name: "onAddressChange",
+            type: "(address: string | undefined, details: AddressDetails) => void",
+            description:
+              "Called when the address to send to changes: undefined until there is one. Names resolve after the last keystroke, so read the recipient here, not from onValueChange.",
+          },
+          {
+            name: "resolveName",
+            type: "(name: string) => Promise<string | null | undefined>",
+            description:
+              'Looks up a name such as "mara.eth". Resolve to null when nobody has it. Without this, only addresses are accepted.',
+          },
+          {
+            name: "known",
+            type: "KnownAddress[]",
+            description:
+              "Addresses the person knows. The field names them, offers them while it is empty, and warns about lookalikes.",
+          },
+          {
+            name: "self",
+            type: "string",
+            description: "The sender's own address, to say so when it is the one entered.",
+          },
+          { name: "label", type: "ReactNode", default: '"To"', description: "Text above the field." },
+          {
+            name: "error",
+            type: "string",
+            description: 'A problem your app found, such as "This address can\'t receive USDC."',
+          },
+          {
+            name: "name",
+            type: "string",
+            description:
+              "Submits the address with a form under this name: the one a name leads to, not the name. Empty until there is one.",
+          },
+        ],
+      },
+      {
+        title: "AddressDetails",
+        props: [
+          {
+            name: "status",
+            type: "AddressInputStatus",
+            description: 'Where the field stands. There is an address to send to only when it is "valid".',
+          },
+          {
+            name: "address",
+            type: "string",
+            description: 'The address to send to, in its checksummed form. Only when the status is "valid".',
+          },
+          { name: "name", type: "string", description: 'The name that was typed and looked up, such as "mara.eth".' },
+          { name: "known", type: "KnownAddress", description: "The known address this one is, when it is one." },
+          {
+            name: "lookalike",
+            type: "KnownAddress",
+            description: "The known address this one imitates: same start and end, different middle.",
+          },
+        ],
+      },
+      {
+        title: "KnownAddress",
+        props: [
+          { name: "address", type: "string", description: "The full address." },
+          { name: "name", type: "string", description: 'What the person calls it: "Mara Okafor", "Ledger".' },
+        ],
+      },
     ],
   },
   {
     slug: "receive-card",
     group: "Crypto",
     usage: `import { ReceiveCard } from "@/components/ui/receive-card"
+// For the payment request below; crypto-format is its own item.
+import { parseUnits } from "@/lib/crypto-format"
 
 <ReceiveCard
-  address="0x8a3F1e7C29b04D6c5E0a91Bf7d24C6e3A5f0B19d"
+  address="0x8a3f1e7c29B04D6C5e0A91bf7d24C6E3A5F0B19d"
   name="mara.eth"
   network={{ name: "Base", logo: "/chains/base.svg" }}
   token={{ symbol: "USDC", logo: "/tokens/usdc.svg" }}
@@ -513,7 +759,9 @@ const { switchChainAsync } = useSwitchChain()
       "With a logo in the middle, error correction goes up to the highest level and the modules behind the logo are left out, so the code still scans.",
       "The address is never shortened. It breaks into groups of four, and the first and last groups, what people check, stand out. One click selects all of it, without the spaces.",
       "With a network, the card says to send only on it. The address is the same on every EVM network, so this line is what stops funds going to the wrong one.",
+      "On networks where many people share an address, such as XRP, Stellar or Cosmos, pass the memo. It gets its own Copy button and a warning, because a transfer without it is lost.",
       "Share appears only where the browser has a share sheet, mostly phones. It is decided after the page loads, so server and browser render the same card.",
+      "A QR code holds about 1,270 bytes with a logo and 2,330 without. A longer value shows a note in place of the code; the address, Copy and Share still work.",
     ],
     api: [
       {
@@ -524,7 +772,8 @@ const { switchChainAsync } = useSwitchChain()
             name: "value",
             type: "string",
             default: "address",
-            description: "What the QR code holds, such as an EIP-681 or BIP-21 link with an amount.",
+            description:
+              "What the QR code holds, such as an EIP-681 or BIP-21 link with an amount. Empty falls back to the address.",
           },
           {
             name: "network",
@@ -539,6 +788,19 @@ const { switchChainAsync } = useSwitchChain()
           },
           { name: "name", type: "string", description: "A readable name, such as an ENS name, above the address." },
           { name: "onCopy", type: "(address: string) => void", description: "Called after the address is copied." },
+          {
+            name: "memo",
+            type: "ReceiveMemo",
+            description:
+              "A memo or tag that has to go with the transfer, as on XRP, Stellar or Cosmos when many people share an address. It gets its own Copy button, goes along with a share, and says it is needed.",
+          },
+        ],
+      },
+      {
+        title: "ReceiveMemo",
+        props: [
+          { name: "label", type: "string", default: '"Memo"', description: "What the network calls it." },
+          { name: "value", type: "string", description: "The memo itself, copied exactly as given." },
         ],
       },
     ],
@@ -571,6 +833,17 @@ const [slippage, setSlippage] = React.useState<Slippage>("auto")
           },
           { name: "presets", type: "number[]", default: "[0.1, 0.5, 1]", description: "Quick picks, in percent." },
           { name: "max", type: "number", default: "50", description: "Highest slippage that can be typed." },
+          {
+            name: "aria-label",
+            type: "string",
+            default: '"Max slippage"',
+            description: "Label for screen readers.",
+          },
+          {
+            name: "disabled",
+            type: "boolean",
+            description: "Stops the choice, for example while the swap is being signed.",
+          },
         ],
       },
     ],
@@ -626,6 +899,18 @@ const tooMuch = amount !== "" && compareAmounts(amount, eth.balance) > 0
           },
         ],
       },
+      {
+        title: "AmountToken",
+        props: [
+          { name: "balance", type: "string", description: "Amount held, as a decimal string." },
+          {
+            name: "usdPrice",
+            type: "number",
+            description: "Price of one token in USD, to show what the amount is worth.",
+          },
+          { name: "reserve", type: "string", description: "Amount that Max leaves behind, for the chain's own token." },
+        ],
+      },
     ],
   },
   {
@@ -655,6 +940,7 @@ const tooMuch = amount !== "" && compareAmounts(amount, eth.balance) > 0
       "Raise the amount above what was approved and step 1 comes back. Amounts are compared exactly, as decimal strings.",
       "Throw from onApprove or onAction, for a rejected request or a reverted transaction, and the button says that step didn't go through.",
       "Approving the exact amount is safer than an unlimited approval. That choice is yours, in onApprove.",
+      "Typing that changes the label, such as Supply becoming Approve USDC, swaps the text in place; only the steps of the flow animate.",
     ],
     api: [
       {
@@ -772,6 +1058,13 @@ const after = (collateralUsd * liquidationThreshold) / (debtUsd + borrowUsd)
           { name: "label", type: "ReactNode", default: '"Health factor"', description: "Shown above the bar." },
         ],
       },
+      {
+        title: "HealthFactorThresholds",
+        props: [
+          { name: "danger", type: "number", description: "Below this the position is close to liquidation." },
+          { name: "safe", type: "number", description: "From this up the position is low risk." },
+        ],
+      },
     ],
   },
   {
@@ -790,7 +1083,7 @@ const [leverage, setLeverage] = React.useState(10)
 />`,
     notes: [
       "Drag it, click the track or a mark, press − or +, or type an exact value in the field. It moves in whole numbers unless you pass a finer step.",
-      "The thumb stays under the pointer while you drag and glides to a click. The keys, the buttons and typing move it at once, without animating.",
+      "The thumb stays under the pointer while you drag and glides to a click, the marks it passes lighting up with it. The keys, the buttons and typing move it at once, without animating.",
       "Holding − or + keeps stepping, faster after a moment. Arrow keys step by one (in the field too), Page Up and Page Down by a tenth of the range, Home and End go to the ends.",
       "With liquidationPrice and markPrice, it says where liquidation is and how far away. Without them, it says what move against you liquidates: less than 1 ÷ leverage. Under 15% away the message turns amber, under 5% red.",
       "It doesn't work out the liquidation price: every exchange has its own rules. Pass yours in.",
@@ -818,6 +1111,18 @@ const [leverage, setLeverage] = React.useState(10)
           { name: "liquidationPrice", type: "number", description: "The liquidation price at this leverage." },
           { name: "markPrice", type: "number", description: "The current price, to say how far away liquidation is." },
           { name: "label", type: "string", default: '"Leverage"', description: "Shown above the track." },
+          { name: "disabled", type: "boolean", default: "false", description: "Turns the slider and buttons off." },
+          {
+            name: "side",
+            type: '"long" | "short"',
+            description: "Which way the position bets, so the message can say whether a drop or a rise liquidates it.",
+          },
+          {
+            name: "format",
+            type: "(price: number) => string",
+            default: "US dollars",
+            description: "Turns the liquidation price into text.",
+          },
         ],
       },
     ],
@@ -839,10 +1144,11 @@ const [leverage, setLeverage] = React.useState(10)
 />`,
     notes: [
       "Pass levels in any order: the book sorts them, merges equal prices, and leaves out sizes of 0, which is how most feeds remove a level.",
-      "Grouping works in exact integers. Bids round down to the step and asks round up, so a grouped price is never better than the orders in it, and prices show the step's decimals.",
+      "Grouping works in exact integers. Bids round down to the step and asks round up, so a grouped price is never better than the orders in it, and prices show the step's decimals. A bid below one step, which would round down to 0, is left out. Without a step, prices show the most decimals the rows on screen have needed in this market.",
       "The spread comes from the best bid and ask as given, before grouping: grouping changes what the rows show, not what crossing costs. Its percent is of the mid price.",
-      "Each bar is the total up to that price against the deeper side, so the two sides compare at a glance. A size that changes flashes briefly; rows keep fixed heights and nothing moves.",
-      "With onPriceClick each row is a button that passes its price as shown, such as 3412.10, to fill an order form. Up and down arrows move between rows, across the spread.",
+      "Each bar is the total up to that price against the deeper side, so the two sides compare at a glance. A size that changes flashes briefly, or just changes under reduced motion; rows keep fixed heights and nothing moves.",
+      "With onPriceClick each row is a button that passes its price as shown, such as 3412.10, to fill an order form. Up and down arrows move between rows, across the spread. When the focused row's level leaves the book, the focus moves to the row now in its place.",
+      "Changing baseSymbol or quoteSymbol starts the book afresh: price and size decimals and the last price's colour don't carry over from the previous market.",
       "Sizes and totals are cut to four decimals or fewer, never rounded, and shorten from a million: 1.28B. In a narrow card the total column gives way; the bars still show it.",
       "The book is not a live region: at several updates a second it would talk over everything. Each row reads as one sentence instead: price, size and total, with their tokens.",
       "groupLevels is exported, for a depth chart or anything else that needs the same grouping.",
@@ -888,7 +1194,8 @@ const [leverage, setLeverage] = React.useState(10)
             name: "defaultTickSize",
             type: "string",
             default: "first of tickSizes",
-            description: "The starting step when the book keeps its own grouping.",
+            description:
+              "The starting step when the book keeps its own grouping. One missing from tickSizes joins the picker, as a controlled tickSize does.",
           },
           { name: "onTickSizeChange", type: "(tickSize: string) => void", description: "Called with the step picked." },
           {
@@ -908,6 +1215,17 @@ const [leverage, setLeverage] = React.useState(10)
             type: "ReactNode",
             default: '"Order book"',
             description: "Shown above the book, and its name for screen readers.",
+          },
+        ],
+      },
+      {
+        title: "OrderBookLevel",
+        props: [
+          { name: "price", type: "string", description: 'Price in the quote token, as a decimal string: "3412.10".' },
+          {
+            name: "size",
+            type: "string",
+            description: "Amount at that price in the base token, as a decimal string. A size of 0 removes the level.",
           },
         ],
       },
@@ -935,10 +1253,10 @@ const [leverage, setLeverage] = React.useState(10)
 />`,
     notes: [
       "Amounts are worked out in base units, as bigints: vested and claimable are cut to the base unit, never rounded up, and never more than the total. Claimable is vested less claimed, and never below zero, even when more was claimed than has vested.",
-      "A linear grant unlocks every moment. A stepped one unlocks equal parts every day, week, month or quarter, counted from the start in UTC, with the end as the last step. At the cliff, everything accrued since the start unlocks at once.",
-      "What comes next is said in words: Cliff in 3 months, Next unlock in 4d 6h, Fully vested on 1 Mar 2028. Under a day the countdown ticks every second; otherwise the schedule wakes only when its text changes, and once fully vested it stops.",
+      "A linear grant unlocks every moment. A stepped one unlocks equal parts every day, week, month or quarter, counted from the start in UTC, with the end as the last step. Months and quarters are calendar months: a step falls on the start's day of the month, or the last day of a shorter month. A contract that counts fixed periods instead (30 days, or 2,629,746 seconds) unlocks on different days, and the gap grows with every step, so the schedule would show tokens as claimable before the contract releases them, or after. At the cliff, everything accrued since the start unlocks at once.",
+      "What comes next is said in words: Cliff in 3 months, Next unlock in 4d 6h, Fully vested on 1 Mar 2028. Under a day the countdown ticks every second; otherwise the schedule wakes when its text changes, and at least once an hour to catch up after a sleep. Once fully vested it stops.",
       "The bar runs from start to end: solid where tokens have unlocked, faded where time has passed but its tokens wait for the cliff or the next step. Up to 24 steps show as segments.",
-      "Without now, the server renders a placeholder and the browser fills in its own time and time zone, so server rendering never mismatches. Pass now, such as the request's time, to render the schedule on the server; it moves on from there.",
+      "Without now, the server renders a placeholder and the browser fills in its own time and time zone, so server rendering never mismatches. Pass now only for a page rendered per request, such as the request's time: the schedule moves on from now, not from the real time, so on a cached or static page it would show the moment the page was made. There, leave now out.",
       "Claim says Claiming… until onClaim settles, then Claimed for a moment. Update claimed before it resolves. Throw, for a rejected request or a reverted transaction, and the button comes back with a message.",
       "getVesting is exported for tables and other places that only need the numbers.",
     ],
@@ -974,7 +1292,8 @@ const [leverage, setLeverage] = React.useState(10)
           {
             name: "now",
             type: "Date",
-            description: "The moment to show, for tests and server rendering. The schedule moves on from it.",
+            description:
+              "The moment to show, for tests or a page rendered per request; leave it out on a cached or static page. The schedule moves on from it, not from the real time.",
           },
           { name: "locale", type: "string", default: '"en-US"', description: "Locale for amounts and dates." },
           { name: "timeZone", type: "string", default: "the viewer's", description: "IANA zone for dates." },
@@ -1026,6 +1345,48 @@ const [leverage, setLeverage] = React.useState(10)
           { name: "size", type: "number", default: "24", description: "Diameter in pixels." },
         ],
       },
+      {
+        title: "Token",
+        props: [
+          { name: "symbol", type: "string", description: 'Ticker shown in the interface, such as "ETH".' },
+          { name: "name", type: "string", description: 'Full name, such as "Ether".' },
+          {
+            name: "decimals",
+            type: "number",
+            description: "Decimals of the token's base unit: 18 for ETH, 6 for USDC.",
+          },
+          {
+            name: "address",
+            type: "string",
+            description: "Contract address. Used as the token's identity when present.",
+          },
+          {
+            name: "logo",
+            type: "string",
+            description: "URL of the token's logo. Without one, a coloured disc with the first letter stands in.",
+          },
+          { name: "color", type: "string", description: "Colour of the fallback disc, in any CSS colour format." },
+          {
+            name: "network",
+            type: "TokenNetwork",
+            description:
+              "The network it is on, for a wallet that spans several: ETH on Ethereum and ETH on Base are two tokens. Shown as a badge on the logo. A Network from Network Select fits as it is.",
+          },
+        ],
+      },
+      {
+        title: "TokenNetwork",
+        props: [
+          { name: "id", type: "number", description: "Chain id: 1 for Ethereum, 8453 for Base." },
+          { name: "name", type: "string", description: 'Its name, such as "Base".' },
+          {
+            name: "logo",
+            type: "string",
+            description: "URL of the network's logo. Without one, a coloured disc with the first letter stands in.",
+          },
+          { name: "color", type: "string", description: "Colour of that disc." },
+        ],
+      },
     ],
   },
   {
@@ -1072,6 +1433,29 @@ const [card, setCard] = React.useState<CardDetails | null>(null)
           { name: "error", type: "string", description: 'A problem your app found, such as "Your card was declined."' },
           { name: "label", type: "ReactNode", description: "Text above the field." },
           { name: "name", type: "string", description: "Prefix for the inputs' names in a form." },
+          { name: "disabled", type: "boolean", default: "false", description: "Turns the three inputs off." },
+          {
+            name: "required",
+            type: "boolean",
+            description: "Keeps a form from being submitted while a part is empty.",
+          },
+          { name: "autoFocus", type: "boolean", description: "Puts focus in the card number on mount." },
+          {
+            name: "inputRef",
+            type: "Ref<HTMLInputElement>",
+            description: "The card number's input, to focus it. ref is the element around the whole field.",
+          },
+        ],
+      },
+      {
+        title: "CardDetails",
+        props: [
+          { name: "number", type: "string", description: "The card number, digits only." },
+          { name: "brand", type: "CardBrand", description: "The network, once the first digits settle it." },
+          { name: "expiry", type: "CardExpiry", description: "Month and four-digit year, once both are typed." },
+          { name: "cvc", type: "string", description: "The security code, digits only." },
+          { name: "complete", type: "boolean", description: "Every part is filled in and passes its checks." },
+          { name: "error", type: "string", description: "The problem the field is showing, if any." },
         ],
       },
     ],
@@ -1129,6 +1513,109 @@ const [revealed, setRevealed] = React.useState(false)
             name: "onCopy",
             type: '(field: "number" | "expiry" | "cvc", value: string) => void',
             description: "Called after a detail is copied.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "payment-method-select",
+    group: "Payments",
+    usage: `import { PaymentMethodSelect } from "@/components/ui/payment-method-select"
+
+const [method, setMethod] = React.useState("visa")
+
+<PaymentMethodSelect
+  methods={[
+    { id: "visa", brand: "visa", last4: "4242", expiry: { month: 8, year: 2029 } },
+    { id: "bank", label: "Everyday account", last4: "3000", description: "Takes 1 to 2 business days" },
+  ]}
+  value={method}
+  onValueChange={setMethod}
+  onAdd={openAddCard}
+/>`,
+    notes: [
+      "They are native radio buttons in a fieldset: arrow keys move, and with a name the picked id goes along with the form.",
+      "An expired card stays where people look for it, switched off, with an Update button when you pass onUpdate. Its month counts until the last day, on the viewer's calendar.",
+      "When a method can't be used, say why in unavailable. The reason stays readable next to it.",
+      "Details open under the picked method: with a click they unfold, from the keyboard they are there at once.",
+    ],
+    api: [
+      {
+        title: "PaymentMethodSelect",
+        props: [
+          {
+            name: "methods",
+            type: "PaymentMethod[]",
+            description: "What the person can pay with, in the order to list it.",
+          },
+          { name: "value", type: "string | null", description: "Id of the picked method, or null for none." },
+          {
+            name: "defaultValue",
+            type: "string",
+            description: "The id picked at first when the list keeps its own state.",
+          },
+          {
+            name: "onValueChange",
+            type: "(id: string) => void",
+            description: "Called with the id of the method the person picks.",
+          },
+          {
+            name: "details",
+            type: "(method: PaymentMethod) => ReactNode",
+            description: "Shown under the picked method, such as a security code to type again or a note.",
+          },
+          { name: "onAdd", type: "() => void", description: "Adds a last row to add another method." },
+          { name: "addLabel", type: "string", default: '"Add a payment method"', description: "Text of that row." },
+          {
+            name: "onUpdate",
+            type: "(method: PaymentMethod) => void",
+            description: "Adds an Update button to an expired card.",
+          },
+          {
+            name: "label",
+            type: "ReactNode",
+            default: '"Pay with"',
+            description: "Text above the list. Null hides it: name the list with aria-label then.",
+          },
+          { name: "name", type: "string", description: "Submits the picked id with a form under this name." },
+          { name: "required", type: "boolean", description: "Keeps a form from being submitted until one is picked." },
+        ],
+      },
+      {
+        title: "PaymentMethod",
+        props: [
+          { name: "id", type: "string", description: "Stable id. Given to onValueChange, and submitted with a form." },
+          {
+            name: "label",
+            type: "string",
+            default: "for a card: its network's name",
+            description: 'What people call it: "Everyday account", "Apple Pay".',
+          },
+          { name: "brand", type: "CardBrand", description: "A card's network. Draws its mark." },
+          { name: "last4", type: "string", description: "The last four digits of the card or the account." },
+          {
+            name: "expiry",
+            type: "{ month: number; year: number }",
+            description: "A card's expiry. Once it has passed, the card can't be picked and says so.",
+          },
+          {
+            name: "description",
+            type: "string",
+            default: "for a card: its expiry",
+            description: 'A second line, such as "Balance €320.50" or "Takes 2 to 3 days".',
+          },
+          {
+            name: "icon",
+            type: "ReactNode",
+            default: "the card's mark, or a bank",
+            description: "What stands for it on the left, such as a wallet's or a bank's logo.",
+          },
+          {
+            name: "unavailable",
+            type: "string",
+            description:
+              'Why it can\'t be used now, such as "Up to €50 only". It stays in the list, switched off, and says why.',
           },
         ],
       },
@@ -1194,7 +1681,21 @@ const transactions: Transaction[] = [
       {
         title: "Transaction",
         props: [
+          { name: "id", type: "string", description: "Stable id: rows are matched by it when the list updates." },
+          {
+            name: "title",
+            type: "string",
+            description: 'Who the money went to or came from: "Blue Bottle Coffee", "Mara Okafor".',
+          },
+          { name: "description", type: "string", description: "A second line: a category, a note or a reference." },
           { name: "amount", type: "string", description: 'Signed decimal string: "-42.50" out, "1250" in.' },
+          { name: "currency", type: "string", description: 'ISO 4217 code, such as "EUR".' },
+          {
+            name: "date",
+            type: "Date | string | number",
+            description:
+              'When it happened: a Date, an ISO string or a timestamp in milliseconds. A day without a time ("2026-12-14"), as many banks send, is that day in every time zone.',
+          },
           {
             name: "status",
             type: '"pending" | "completed" | "declined"',
@@ -1208,6 +1709,12 @@ const transactions: Transaction[] = [
           },
           { name: "logo", type: "string", description: "Logo URL; a coloured disc with the first letter otherwise." },
           { name: "icon", type: "ReactNode", description: "Your own avatar content, such as a transfer icon." },
+          {
+            name: "color",
+            type: "string",
+            default: "one picked from the title",
+            description: "Colour of that disc, in any CSS colour format.",
+          },
         ],
       },
     ],
@@ -1231,9 +1738,9 @@ const transactions: Transaction[] = [
       "Pending card payments count against the limit, as they do for the card. They show as stripes after the money spent, and a pending hold can take the card over the limit on its own.",
       "Amounts are decimal strings, worked out exactly in the currency's own precision: no decimals for yen, three for dinars. Extra digits are cut, never rounded, so spent, pending and left add up to the limit.",
       "The bar is neutral, amber from warnAt (80% of the limit by default) and red once the limit is reached. Past the limit it is full rather than overflowing.",
-      "The reset reads today at a time, tomorrow or in 12 days, then a date such as 1 January. Days are counted in the viewer's time zone, or the one you pass. Without now, the server renders the date and the browser then switches to the words, so server rendering never mismatches.",
+      "The reset reads today at a time, tomorrow or in 12 days, then a date such as 1 January. Days are counted in the viewer's time zone, or the one you pass. Without now, the server renders the date and the browser then switches to the words, so server rendering never mismatches; without timeZone, the server keeps the line's place unseen, since its day could be off by one.",
       "Screen readers get a meter with the amounts in words. Getting close to the limit, reaching it or going over is announced once, not at every payment.",
-      "The bar moves on a spring without bounce, and at once under reduced motion.",
+      "The bar eases to its new length in 300ms without overshooting, and moves at once under reduced motion, where pending stripes still fade in and out.",
     ],
     api: [
       {
@@ -1272,7 +1779,12 @@ const transactions: Transaction[] = [
             type: "() => void",
             description: "Adds an Edit button next to the label, to change the limit.",
           },
-          { name: "locale", type: "string", default: '"en-US"', description: "Locale for amounts and dates." },
+          {
+            name: "locale",
+            type: "string",
+            default: '"en-US"',
+            description: "Locale for amounts, and for the reset date when it is English, as the words around it are.",
+          },
           {
             name: "timeZone",
             type: "string",
@@ -1292,19 +1804,12 @@ const transactions: Transaction[] = [
   {
     slug: "iban-input",
     group: "Payments",
-    usage: `import { IbanInput } from "@/components/ui/iban-input"
+    usage: `import { IbanInput, type IbanDetails } from "@/components/ui/iban-input"
 
-const [iban, setIban] = React.useState("")
-const [valid, setValid] = React.useState(false)
+const [details, setDetails] = React.useState<IbanDetails | null>(null)
 
-<IbanInput
-  value={iban}
-  onValueChange={(next, details) => {
-    setIban(next)
-    setValid(details.valid)
-  }}
-  countries={SEPA_COUNTRIES}
-/>`,
+<IbanInput name="iban" countries={SEPA_COUNTRIES} onValueChange={(_, next) => setDetails(next)} />
+<button aria-disabled={!details?.valid}>Add account</button>`,
     notes: [
       'Characters group in fours and turn uppercase as they are typed, with the caret kept in place. A paste from a statement works in any spacing, even with "IBAN:" in front.',
       "It names the country and counts toward its length, stops typing at that length, and checks the two check digits, which catch any single mistyped character.",
@@ -1317,6 +1822,11 @@ const [valid, setValid] = React.useState(false)
         props: [
           { name: "value", type: "string", description: "The IBAN, with or without spaces." },
           {
+            name: "defaultValue",
+            type: "string",
+            description: "The starting IBAN when the field keeps its own state.",
+          },
+          {
             name: "onValueChange",
             type: "(iban: string, details: IbanDetails) => void",
             description: "Called with the IBAN without spaces, its country, status and whether it is valid.",
@@ -1325,6 +1835,33 @@ const [valid, setValid] = React.useState(false)
           { name: "countries", type: "string[]", default: "all", description: "Countries you can pay." },
           { name: "locale", type: "string", default: '"en-US"', description: "Locale for country names." },
           { name: "error", type: "string", description: "A problem your app found." },
+          {
+            name: "name",
+            type: "string",
+            description: "Submits the IBAN with a form under this name, without the spaces the field shows.",
+          },
+        ],
+      },
+      {
+        title: "IbanDetails",
+        props: [
+          {
+            name: "iban",
+            type: "string",
+            description: 'The IBAN without spaces, uppercased: "DE89370400440532013000".',
+          },
+          { name: "country", type: "string", description: "Two-letter country code, once typed." },
+          { name: "countryName", type: "string", description: "The country's name in the field's locale." },
+          {
+            name: "status",
+            type: "IbanStatus",
+            description: 'Where the IBAN stands: "incomplete" while it is typed, "complete" once it checks out.',
+          },
+          {
+            name: "valid",
+            type: "boolean",
+            description: "Right length for its country, check digits match, and a country you accept.",
+          },
         ],
       },
     ],
@@ -1372,7 +1909,351 @@ const [valid, setValid] = React.useState(false)
             default: '"That code didn\'t work…"',
             description: "Shown after a wrong code.",
           },
-          { name: "value / onValueChange", type: "string", description: "Control the code yourself." },
+          { name: "value", type: "string", description: "The code, to control it yourself." },
+          { name: "onValueChange", type: "(code: string) => void", description: "Called with the code on every edit." },
+          {
+            name: "defaultValue",
+            type: "string",
+            description: "The starting code when the field keeps its own state.",
+          },
+          {
+            name: "label",
+            type: "string",
+            default: '"Verification code"',
+            description: "Names the field for screen readers.",
+          },
+          { name: "name", type: "string", description: "Form field name for the code." },
+          { name: "disabled", type: "boolean", default: "false", description: "Turns the field and Resend off." },
+          {
+            name: "autoFocus",
+            type: "boolean",
+            default: "false",
+            description: "Focuses the field on mount: right for a screen that exists only to take the code.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "money-input",
+    group: "Payments",
+    usage: `import { MoneyInput } from "@/components/ui/money-input"
+
+const [amount, setAmount] = React.useState("")
+
+<MoneyInput
+  label="Amount"
+  value={amount}
+  onValueChange={setAmount}
+  currency="EUR"
+  locale="de-DE"
+  balance="1250.00"
+  quickAmounts={["20", "50", "100"]}
+/>`,
+    notes: [
+      'What you get is always a plain decimal string, "1234.5", whatever marks the locale writes. In German the field reads 1.234,5.',
+      "The other decimal mark works too: a phone's number pad has one key, and it may be the wrong one for the locale.",
+      "A pasted amount is read as it was meant: $1,234.50, 1.234,50 €, 1 234,50 or CHF 1'234.50. Text that isn't an amount changes nothing.",
+      "Decimals follow the currency: two for euros, none for yen, three for Bahraini dinars.",
+      "Amounts are never cut off: the type shrinks until they fit. Put a CurrencySelect inside to let people change the currency.",
+    ],
+    api: [
+      {
+        title: "MoneyInput",
+        props: [
+          { name: "value", type: "string", description: 'The amount, as a decimal string: "1234.5".' },
+          {
+            name: "defaultValue",
+            type: "string",
+            description: "The starting amount when the field keeps its own state.",
+          },
+          {
+            name: "onValueChange",
+            type: "(value: string) => void",
+            description:
+              "Called with the amount as a decimal string, whatever marks the locale writes. Empty when the field is.",
+          },
+          {
+            name: "currency",
+            type: "string",
+            default: '"USD"',
+            description: "ISO 4217 code. Its decimals cap what can be typed: two for euros, none for yen.",
+          },
+          {
+            name: "locale",
+            type: "string",
+            default: '"en-US"',
+            description: "BCP 47 locale for grouping, the decimal mark and the side the symbol goes on.",
+          },
+          { name: "label", type: "ReactNode", description: 'Text above the amount, such as "You send".' },
+          {
+            name: "balance",
+            type: "string",
+            description: "What can be spent, as a decimal string. Shown under the amount; more than it is a problem.",
+          },
+          { name: "balanceLabel", type: "string", default: '"Balance"', description: "Word in front of the balance." },
+          {
+            name: "min",
+            type: "string",
+            description: "The least you accept. Said once the field is left, not while the first digits go in.",
+          },
+          { name: "max", type: "string", description: "The most you accept, said at once." },
+          {
+            name: "quickAmounts",
+            type: "string[]",
+            description: 'Amounts offered as one-tap chips under the field, such as ["20", "50", "100"].',
+          },
+          {
+            name: "hint",
+            type: "ReactNode",
+            description: "A quiet line under the amount, such as a fee or an arrival date. A problem takes its place.",
+          },
+          { name: "error", type: "string", description: "A problem your app found." },
+          {
+            name: "name",
+            type: "string",
+            description: 'Submits the amount with a form under this name, as a plain decimal: "1234.5".',
+          },
+          {
+            name: "children",
+            type: "ReactNode",
+            description: "Replaces the currency code on the right, for example with a CurrencySelect.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "currency-select",
+    group: "Payments",
+    usage: `import { CurrencySelect } from "@/components/ui/currency-select"
+
+const [currency, setCurrency] = React.useState("EUR")
+
+<CurrencySelect
+  currencies={[
+    { code: "EUR", balance: "2140.50", icon: "/flags/eu.svg" },
+    { code: "USD", balance: "860.00", icon: "/flags/us.svg" },
+    "GBP",
+    "JPY",
+  ]}
+  value={currency}
+  onValueChange={setCurrency}
+/>`,
+    notes: [
+      "Codes are enough: names and symbols come from the browser, in the locale you pass. Give an icon to show a flag instead of the symbol.",
+      'Search matches the code, the name, the symbol and the country, so "poland" finds PLN.',
+      "Up to seven currencies there is no search box, and letters jump through the list as in a native select.",
+      "The list opens in place, not in a portal. Inside a parent with a transform, a z-index or overflow hidden, lift that parent while the list is open, for example with has-[[role=dialog]]:z-20.",
+    ],
+    api: [
+      {
+        title: "CurrencySelect",
+        props: [
+          {
+            name: "currencies",
+            type: "(string | CurrencyOption)[]",
+            description: "The currencies to pick from, as codes or with a balance and an icon.",
+          },
+          { name: "value", type: "string | null", description: "The selected currency's code." },
+          {
+            name: "onValueChange",
+            type: "(code: string, details: { keyboard: boolean }) => void",
+            description:
+              "Called with the picked code, and whether the keyboard picked it, so what it changes can happen at once.",
+          },
+          {
+            name: "recent",
+            type: "string[]",
+            description: "Codes listed first, under their own heading, such as the ones the person used last.",
+          },
+          {
+            name: "align",
+            type: '"start" | "end"',
+            default: '"start"',
+            description: "Which edge of the trigger the list lines up with.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "BCP 47 locale for names and balances." },
+          {
+            name: "placeholder",
+            type: "string",
+            default: '"Currency"',
+            description: "Trigger text when nothing is selected.",
+          },
+          {
+            name: "aria-label",
+            type: "string",
+            default: '"Currency"',
+            description: "Name of the control for screen readers.",
+          },
+        ],
+      },
+      {
+        title: "CurrencyOption",
+        props: [
+          { name: "code", type: "string", description: 'ISO 4217 code: "EUR".' },
+          { name: "name", type: "string", default: "the name in the field's locale", description: "Its name." },
+          {
+            name: "balance",
+            type: "string",
+            description: "What the person holds in it, as a decimal string. Shown on the right of its row.",
+          },
+          {
+            name: "icon",
+            type: "string",
+            description:
+              "Address of a square or round image, such as a flag. Without one, the currency's symbol stands in.",
+          },
+        ],
+      },
+      {
+        title: "CurrencyIcon",
+        props: [
+          { name: "currency", type: "string", description: "ISO 4217 code." },
+          {
+            name: "src",
+            type: "string",
+            description: "Address of an image, such as a flag. If it fails to load, the symbol takes its place.",
+          },
+          { name: "size", type: "number", default: "32", description: "Diameter in pixels." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "currency-converter",
+    group: "Payments",
+    usage: `import { CurrencyConverter } from "@/components/ui/currency-converter"
+
+<CurrencyConverter
+  currencies={["EUR", "USD", "GBP", "PLN"]}
+  defaultAmount="500"
+  getQuote={async ({ from, to, amount, side }) => {
+    const quote = await fetchQuote({ from, to, amount, side })
+    return { rate: quote.rate, fee: quote.fee, expiresAt: quote.expiresAt, arrival: "By tomorrow" }
+  }}
+  onContinue={({ quote, sent, received }) => review(quote, sent, received)}
+/>`,
+    notes: [
+      "Type either amount. The other follows, with the fee, what is converted and the rate shown between them, so the sums can be checked by hand.",
+      "Amounts are worked out exactly, in each currency's own precision. What arrives is cut, never rounded up; what it costs to have an amount arrive is rounded up, so it never falls short.",
+      "While a new price is on its way, the amounts follow the typing at the last rate, dimmed. onContinue runs only with a price for exactly the amounts on screen.",
+      "With expiresAt the rate counts down, and a new one is asked for when it runs out. While the page is in the background, that waits until the person is back.",
+      "Picking the currency that is already on the other side switches the two.",
+    ],
+    api: [
+      {
+        title: "CurrencyConverter",
+        props: [
+          {
+            name: "currencies",
+            type: "(string | CurrencyOption)[]",
+            description:
+              "The currencies on offer, as codes or with a balance and an icon. A balance caps what can be sent.",
+          },
+          {
+            name: "defaultFrom",
+            type: "string",
+            default: "the first of currencies",
+            description: "Code of the currency to send at first.",
+          },
+          {
+            name: "defaultTo",
+            type: "string",
+            default: "the first other one",
+            description: "Code of the currency to receive at first.",
+          },
+          { name: "defaultAmount", type: "string", description: "The amount to send at first, as a decimal string." },
+          {
+            name: "getQuote",
+            type: "(request: ConversionRequest) => Promise<ConversionQuote>",
+            description:
+              "Prices a conversion. Asked again when an amount or a currency changes, and once a rate has expired. Throw when there is no price: the converter says so and offers to try again.",
+          },
+          {
+            name: "onChange",
+            type: "(conversion: Conversion) => void",
+            description: "Called when an amount, a currency or the quote changes.",
+          },
+          {
+            name: "onContinue",
+            type: "(conversion: Conversion) => void",
+            description: "Adds a button to go on with the conversion. It works only with a price that still holds.",
+          },
+          { name: "continueLabel", type: "string", default: '"Continue"', description: "Text of that button." },
+          { name: "min", type: "string", description: "The least that can be sent, in the currency sent." },
+          { name: "max", type: "string", description: "The most that can be sent, in the currency sent." },
+          { name: "recent", type: "string[]", description: "Codes listed first in the currency lists." },
+          { name: "sendLabel", type: "string", default: '"You send"', description: "Text above the amount to send." },
+          {
+            name: "receiveLabel",
+            type: "string",
+            default: '"They get"',
+            description: "Text above the amount to receive.",
+          },
+          {
+            name: "locale",
+            type: "string",
+            default: '"en-US"',
+            description: "BCP 47 locale for amounts and currency names.",
+          },
+        ],
+      },
+      {
+        title: "ConversionQuote",
+        props: [
+          {
+            name: "rate",
+            type: "string",
+            description: 'How much of to one unit of from gives, as a decimal string: "0.8421".',
+          },
+          {
+            name: "fee",
+            type: "string",
+            description: "What you charge, in from, as a decimal string. It comes off before the rest is converted.",
+          },
+          {
+            name: "expiresAt",
+            type: "Date | string | number",
+            description:
+              "Until when the rate holds: a Date, an ISO string or milliseconds. The converter counts down, then asks again.",
+          },
+          { name: "arrival", type: "string", description: 'When the money gets there, in a few words: "By Tuesday".' },
+        ],
+      },
+      {
+        title: "ConversionRequest",
+        props: [
+          { name: "from", type: "string", description: "ISO 4217 code of the money sent." },
+          { name: "to", type: "string", description: "ISO 4217 code of the money received." },
+          {
+            name: "amount",
+            type: "string",
+            description: 'What was typed, as a decimal string: in from for the "send" side, in to for "receive".',
+          },
+          { name: "side", type: "ConversionSide", description: "Which amount was typed." },
+        ],
+      },
+      {
+        title: "Conversion",
+        props: [
+          { name: "from", type: "string", description: "ISO 4217 code of the money sent." },
+          { name: "to", type: "string", description: "ISO 4217 code of the money received." },
+          {
+            name: "sent",
+            type: "string",
+            description: "The full cost, fee included, as a decimal string. Empty until it is known.",
+          },
+          {
+            name: "received",
+            type: "string",
+            description: "What arrives, as a decimal string. Empty until it is known.",
+          },
+          {
+            name: "quote",
+            type: "ConversionQuote | null",
+            description: "The quote behind these amounts, or null while there is none for exactly them.",
+          },
         ],
       },
     ],
@@ -1446,6 +2327,12 @@ sanitizeAmountInput("1,5", 6) // "1.5"`,
             description: "Signed percent from percent units: 1.23 → +1.23%.",
           },
           {
+            name: "formatPrice(value, options)",
+            type: "→ string",
+            description:
+              "A price: cents from a dollar up, four significant digits below, so a memecoin reads $0.00001870.",
+          },
+          {
             name: "compareAmounts(a, b)",
             type: "→ -1 | 0 | 1",
             description: "Exact comparison across any number of decimals.",
@@ -1455,7 +2342,60 @@ sanitizeAmountInput("1,5", 6) // "1.5"`,
             type: "→ string",
             description: "Cleans what a person types into an amount field.",
           },
-          { name: "shortenAddress(address, chars)", type: "→ string", description: "0x8a3F…B19d." },
+          { name: "shortenAddress(address, chars)", type: "→ string", description: "0x8a3f…B19d." },
+          {
+            name: "maxSpendable(balance, reserve, decimals)",
+            type: "→ string",
+            description: "What Max can spend: the balance less the reserve, exactly, never below zero.",
+          },
+          { name: "isZeroAmount(value)", type: "→ boolean", description: "True for zero and for an empty field." },
+          {
+            name: "toDecimalString(value)",
+            type: "→ string",
+            description: "Any amount as a plain decimal: 1.08e-7 → 0.000000108. Throws on text that isn't one.",
+          },
+          {
+            name: "tryDecimalString(value)",
+            type: "→ string?",
+            description: "The same, but undefined instead of an error.",
+          },
+        ],
+      },
+      {
+        title: "FormatAmountOptions",
+        props: [
+          {
+            name: "maximumFractionDigits",
+            type: "number",
+            default: "6",
+            description: "Most fraction digits to show. Extra digits are cut off, never rounded up.",
+          },
+          {
+            name: "minimumFractionDigits",
+            type: "number",
+            default: "0",
+            description: "Fewest fraction digits to show, padded with zeros.",
+          },
+          {
+            name: "compact",
+            type: "boolean",
+            default: "false",
+            description: "Shortens large amounts: 1,250,000 → 1.25M.",
+          },
+          {
+            name: "locale",
+            type: "string",
+            default: '"en-US"',
+            description: "BCP 47 locale for grouping and the decimal mark.",
+          },
+        ],
+      },
+      {
+        title: "FormatFiatOptions",
+        props: [
+          { name: "currency", type: "string", default: '"USD"', description: "ISO 4217 currency code." },
+          { name: "locale", type: "string", default: '"en-US"', description: "BCP 47 locale." },
+          { name: "compact", type: "boolean", default: "false", description: "Shortens large values: $1.25M." },
         ],
       },
     ],
@@ -1484,6 +2424,55 @@ checkIban("DE89 3704 0044 0532 0130 00").status // "complete"`,
             description: 'Exact; sign "auto", "always" or "never".',
           },
           { name: "sumMoney(values)", type: "→ string", description: "Adds decimal strings exactly." },
+          { name: "compareMoney(a, b)", type: "→ -1 | 0 | 1", description: "Compares two amounts exactly." },
+          {
+            name: "convertMoney(amount, rate, to)",
+            type: "→ string",
+            description:
+              "Converts at a rate, exactly. What is left over is cut, so the result is one the rate really gives.",
+          },
+          {
+            name: "amountToConvert(wanted, rate, from)",
+            type: "→ string",
+            description:
+              "The other way round: the least to convert to get an amount, rounded up so it never falls short.",
+          },
+          {
+            name: "parseMoney(text, currency, locale)",
+            type: "→ string?",
+            description: "Reads $1,234.50, 1.234,50 € or CHF 1'234.50. Undefined for text that isn't one amount.",
+          },
+          {
+            name: "formatMoneyInput(value, locale)",
+            type: "→ string",
+            description: "An amount grouped while it is typed: 12. stays 12.",
+          },
+          {
+            name: "currencyDigits(currency)",
+            type: "→ number",
+            description: "Digits after the decimal mark: 2 for EUR, 0 for JPY, 3 for BHD.",
+          },
+          { name: "currencyName(currency, locale)", type: "→ string", description: "GBP → British Pound." },
+          {
+            name: "currencySymbol(currency, locale)",
+            type: "→ { symbol, position }",
+            description: "The symbol, and the side of the number the locale writes it on.",
+          },
+          {
+            name: "numberMarks(locale)",
+            type: "→ { decimal, group }",
+            description: "The marks a locale writes numbers with.",
+          },
+          {
+            name: "withLatinDigits(locale)",
+            type: "→ string",
+            description: "The same locale writing 0-9, so an amount beside a field uses the field's digits.",
+          },
+          {
+            name: "toLatinDigits(text)",
+            type: "→ string",
+            description: "Digits from Arabic, Persian and full-width keyboards as 0-9.",
+          },
           { name: "fromMinorUnits(minor, currency)", type: "→ string", description: "4250, USD → 42.50." },
           {
             name: "toMinorUnits(value, currency)",
@@ -1498,14 +2487,55 @@ checkIban("DE89 3704 0044 0532 0130 00").status // "complete"`,
           { name: "formatCardNumber(number)", type: "→ string", description: "Grouped the way the brand prints it." },
           { name: "cardNumberStatus(number)", type: "→ status", description: "Length and Luhn check." },
           { name: "maskCardNumber(number)", type: "→ string", description: "•••• •••• •••• 4242." },
-          { name: "parseExpiry(text) / expiryStatus(text)", type: "", description: "Reads and checks expiry dates." },
+          { name: "parseExpiry(text)", type: "→ CardExpiry?", description: "Reads 12/27, 12 / 2027 or 1227." },
+          {
+            name: "expiryStatus(text)",
+            type: "→ status",
+            description:
+              "Empty, incomplete, past, invalid or complete. A card works through the last day of its month.",
+          },
           { name: "checkIban(text)", type: "→ IbanCheck", description: "Country, length and mod-97 check digits." },
           { name: "formatIban(text)", type: "→ string", description: "Uppercased, in fours." },
+          {
+            name: "findIban(text)",
+            type: "→ string?",
+            description: "A valid IBAN inside a longer text, such as an invoice line.",
+          },
           {
             name: "reformatInput(edit, clean, format)",
             type: "→ { value, caret }",
             description: "Regroups a field and keeps the caret in place.",
           },
+        ],
+      },
+      {
+        title: "FormatMoneyOptions",
+        props: [
+          {
+            name: "locale",
+            type: "string",
+            default: '"en-US"',
+            description: "BCP 47 locale for the symbol, grouping and decimal mark.",
+          },
+          {
+            name: "sign",
+            type: '"auto" | "always" | "never"',
+            default: '"auto"',
+            description:
+              '"auto" marks only money out (-$42.50), "always" marks money in too (+$42.50). Zero never gets a sign.',
+          },
+        ],
+      },
+      {
+        title: "IbanCheck",
+        props: [
+          {
+            name: "status",
+            type: "IbanStatus",
+            description: 'Where it stands: "incomplete" while more may follow, "complete" once it checks out.',
+          },
+          { name: "country", type: "string", description: "Two-letter country code, once known." },
+          { name: "length", type: "number", description: "Characters an IBAN from that country has." },
         ],
       },
     ],
