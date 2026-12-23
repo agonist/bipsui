@@ -11,6 +11,8 @@ import {
   isZeroAmount,
   tryDecimalString,
 } from "@/registry/bips/lib/crypto-format"
+import { FlowDialog } from "@/registry/bips/ui/flow-dialog"
+import { MiniChart } from "@/registry/bips/ui/mini-chart"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
 import { TokenIcon, tokenKey, type Token } from "@/registry/bips/ui/token-icon"
 
@@ -21,12 +23,14 @@ export interface TokenBalance extends Token {
   usdPrice?: number
   /** Price change over 24 hours, in percent: 1.8 means +1.8%. */
   change24h?: number
+  /** Its price over the last day, oldest first: drawn as a small line where the list is wide enough. */
+  history?: readonly number[]
 }
 
 export interface TokenBalancesProps extends Omit<React.ComponentProps<"div">, "children"> {
   tokens: TokenBalance[]
   /**
-   * Balances worth less than this many dollars count as small and start hidden, with
+   * Balances worth less than this many dollars count as small. They open in a dialog, with
    * tokens that have no price (mostly spam airdrops). Default 1.
    */
   smallBelow?: number
@@ -54,8 +58,8 @@ interface Row {
 }
 
 /**
- * A wallet's tokens by value, with the total and how it moved in 24 hours. Small and
- * unpriced balances start hidden behind a toggle.
+ * A wallet's tokens by value, with the total and how it moved in 24 hours. Small and unpriced balances
+ * wait in a dialog. From 40rem on, price, the last day and share of the wallet each get a column.
  */
 export function TokenBalances({
   tokens,
@@ -68,7 +72,8 @@ export function TokenBalances({
   className,
   ...props
 }: TokenBalancesProps) {
-  const [showSmall, setShowSmall] = React.useState(false)
+  const [smallOpen, setSmallOpen] = React.useState(false)
+  const [smallLimit, setSmallLimit] = React.useState(MORE)
   const [limit, setLimit] = React.useState(pageSize)
   const listRef = React.useRef<HTMLUListElement>(null)
   // Where focus goes after "Show more": the first new row. Set by the click, used after render.
@@ -86,16 +91,15 @@ export function TokenBalances({
   const rows = React.useMemo(() => sortByWorth(tokens), [tokens])
   const isSmall = (row: Row) => row.worth === undefined || row.worth < smallBelow
   const small = rows.filter(isSmall)
-  const listed = showSmall ? rows : rows.filter((row) => !isSmall(row))
+  const listed = rows.filter((row) => !isSmall(row))
   const page = listed.slice(0, limit)
   const remaining = listed.length - page.length
-  // Small balances come last, so they are offered once every larger one is on screen.
-  const smallToggle = small.length > 0 && (showSmall || remaining === 0)
 
   const { total, change, changePercent, unpriced } = summarize(rows)
+  const smallCount = `${small.length.toLocaleString("en-US")} small ${small.length === 1 ? "balance" : "balances"}`
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       {showTotal && (
         <div className="@container px-2">
           <div className="text-sm text-muted-foreground">{label}</div>
@@ -165,20 +169,30 @@ export function TokenBalances({
               Every token here is worth less than {formatFiat(smallBelow)}.
             </p>
           ) : (
-            <ul ref={listRef} className={cn(showTotal && "mt-3")}>
-              {page.map((row) => (
-                <li
-                  key={tokenKey(row.token)}
-                  // Focusable from script only, for "Show more" to land on when rows aren't buttons.
-                  tabIndex={onTokenClick ? undefined : -1}
-                  className="rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <TokenRow row={row} onClick={onTokenClick} />
-                </li>
-              ))}
-            </ul>
+            <div className={cn("@container", showTotal && "mt-3")}>
+              {/* The rows say it all by themselves: these only name the columns to the eye. */}
+              <div aria-hidden className="hidden gap-x-4 px-2 pb-1 text-xs text-muted-foreground @min-[40rem]:flex">
+                <span className="flex-1">Token</span>
+                <span className={COLUMN.price}>Price</span>
+                {page.some(({ token }) => token.history) && <span className={COLUMN.history}>Past day</span>}
+                <span className={COLUMN.share}>Share</span>
+                <span className={COLUMN.worth}>Value</span>
+              </div>
+              <ul ref={listRef}>
+                {page.map((row) => (
+                  <li
+                    key={tokenKey(row.token)}
+                    // Focusable from script only, for "Show more" to land on when rows aren't buttons.
+                    tabIndex={onTokenClick ? undefined : -1}
+                    className="rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <TokenRow row={row} total={total} onClick={onTokenClick} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-          {(remaining > 0 || smallToggle) && (
+          {(remaining > 0 || small.length > 0) && (
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
               {remaining > 0 && (
                 <FooterButton
@@ -195,18 +209,16 @@ export function TokenBalances({
                     : `Show ${remaining} more`}
                 </FooterButton>
               )}
-              {smallToggle && (
+              {small.length > 0 && (
                 <FooterButton
+                  aria-haspopup="dialog"
                   onClick={() => {
-                    // Room for the rows it promises, up to a page of them.
-                    if (!showSmall) setLimit(Math.max(limit, listed.length + Math.min(small.length, MORE)))
-                    setShowSmall(!showSmall)
+                    setSmallLimit(MORE)
+                    setSmallOpen(true)
                   }}
                   className="ms-auto"
                 >
-                  {showSmall
-                    ? "Hide small balances"
-                    : `Show ${small.length.toLocaleString("en-US")} small ${small.length === 1 ? "balance" : "balances"}`}
+                  {smallCount}
                 </FooterButton>
               )}
             </div>
@@ -217,14 +229,73 @@ export function TokenBalances({
               price.
             </p>
           )}
+          <FlowDialog
+            open={smallOpen}
+            onOpenChange={setSmallOpen}
+            title={smallCount}
+            step="small"
+            description={`Worth less than ${formatFiat(smallBelow)}, or without a price. Be careful with tokens you didn't ask for.`}
+          >
+            {/* It scrolls by itself, so showing more of them doesn't make the dialog grow. */}
+            <div className="@container -mx-2 max-h-[min(24rem,55dvh)] [scrollbar-width:thin] overflow-y-auto overscroll-contain">
+              <ul>
+                {small.slice(0, smallLimit).map((row) => (
+                  <li key={tokenKey(row.token)}>
+                    <TokenRow
+                      row={row}
+                      total={total}
+                      onClick={
+                        onTokenClick &&
+                        ((token) => {
+                          setSmallOpen(false)
+                          onTokenClick(token)
+                        })
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+              {small.length > smallLimit && (
+                <FooterButton onClick={() => setSmallLimit(smallLimit + MORE)} className="mx-1">
+                  Show {Math.min(MORE, small.length - smallLimit)} more
+                </FooterButton>
+              )}
+            </div>
+          </FlowDialog>
         </>
       )}
     </div>
   )
 }
 
-function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) => void }) {
+/** The columns of a wide list, which its rows and their names share. */
+const COLUMN = {
+  price: "w-[14%] text-end",
+  history: "w-[17%] px-4",
+  share: "w-[17%]",
+  worth: "w-[15%] text-end",
+}
+
+interface TokenRowProps {
+  row: Row
+  /** What the wallet is worth, for the token's share of it. */
+  total: number
+  onClick?: (token: TokenBalance) => void
+}
+
+function TokenRow({ row, total, onClick }: TokenRowProps) {
   const { token, worth } = row
+  const price = token.usdPrice !== undefined && <bdi>{formatPrice(token.usdPrice)}</bdi>
+  const change = token.change24h !== undefined && (
+    <bdi
+      className={cn(
+        token.change24h > 0 ? "text-positive" : token.change24h < 0 ? "text-negative" : "text-muted-foreground"
+      )}
+    >
+      {formatPercent(token.change24h)}
+    </bdi>
+  )
+  const share = worth !== undefined && total > 0 ? worth / total : undefined
   const content = (
     <>
       <TokenIcon token={token} size={36} />
@@ -235,26 +306,44 @@ function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) 
           {/* The badge on the logo says it to everyone else. */}
           {token.network && <span className="sr-only"> on {token.network.name}</span>}
         </div>
-        <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-          {token.usdPrice === undefined ? (
-            <span title={token.name} className="min-w-0 truncate">
-              {token.name}
-            </span>
-          ) : (
-            <bdi>{formatPrice(token.usdPrice)}</bdi>
-          )}
-          {token.change24h !== undefined && (
-            <span
-              className={cn(
-                token.change24h > 0 ? "text-positive" : token.change24h < 0 ? "text-negative" : "text-muted-foreground"
-              )}
-            >
-              <bdi>{formatPercent(token.change24h)}</bdi>
-            </span>
-          )}
+        {price && (
+          <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums @min-[40rem]:hidden">
+            {price}
+            {change}
+          </div>
+        )}
+        <div
+          title={token.name}
+          className={cn("truncate text-xs text-muted-foreground", price && "hidden @min-[40rem]:block")}
+        >
+          {token.name}
         </div>
       </div>
-      <div className="ms-auto shrink-0 text-end tabular-nums">
+      <div className={cn("hidden tabular-nums @min-[40rem]:block", COLUMN.price)}>
+        <div className="text-sm">{price}</div>
+        <div className="text-xs">{change}</div>
+      </div>
+      {token.history && (
+        <div className={cn("hidden @min-[40rem]:block", COLUMN.history)}>
+          <MiniChart data={token.history} area={false} aria-hidden className="h-8" />
+        </div>
+      )}
+      <div className={cn("hidden items-center gap-2.5 @min-[40rem]:flex", COLUMN.share)}>
+        {share !== undefined && (
+          <>
+            <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full"
+                style={{ width: `${Math.max(share * 100, 3)}%`, background: token.color ?? "var(--foreground)" }}
+              />
+            </span>
+            <span className="w-9 text-end text-sm text-muted-foreground tabular-nums">
+              {share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`}
+            </span>
+          </>
+        )}
+      </div>
+      <div className="ms-auto shrink-0 text-end tabular-nums @min-[40rem]:ms-0 @min-[40rem]:w-[15%]">
         <div className={cn("text-sm font-medium", worth === undefined && "text-muted-foreground")}>
           <bdi>{worth === undefined ? "No price" : formatFiat(worth, { compact: worth >= COMPACT_FROM })}</bdi>
         </div>
@@ -269,7 +358,8 @@ function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) 
     </>
   )
 
-  const rowClass = "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2.5 text-start"
+  const rowClass =
+    "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2 text-start @min-[40rem]:gap-x-4"
   if (!onClick) return <div className={rowClass}>{content}</div>
   return (
     <button
@@ -277,7 +367,7 @@ function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) 
       onClick={() => onClick(token)}
       className={cn(
         rowClass,
-        "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.99]",
+        "touch-manipulation transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-accent active:scale-[0.99]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       )}
     >
@@ -286,28 +376,18 @@ function TokenRow({ row, onClick }: { row: Row; onClick?: (token: TokenBalance) 
   )
 }
 
-function FooterButton({
-  onClick,
-  className,
-  children,
-}: {
-  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
-  className?: string
-  children: React.ReactNode
-}) {
+function FooterButton({ className, ...props }: React.ComponentProps<"button">) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      {...props}
       className={cn(
-        "rounded-lg px-1.5 py-1 text-[0.8125rem] font-medium text-muted-foreground hover:text-foreground",
-        "transition-[scale,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+        "relative rounded-lg px-1.5 py-1 text-[0.8125rem] font-medium text-muted-foreground before:absolute before:-inset-1.5 hover:text-foreground",
+        "touch-manipulation transition-[scale,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none active:scale-[0.97]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className
       )}
-    >
-      {children}
-    </button>
+    />
   )
 }
 

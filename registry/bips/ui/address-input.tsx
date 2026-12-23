@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 
 import { cn } from "@/lib/utils"
 import {
@@ -11,6 +12,7 @@ import {
   toChecksumAddress,
 } from "@/registry/bips/lib/evm-address"
 import { useFormReset } from "@/registry/bips/lib/use-form-reset"
+import { FlowDialog } from "@/registry/bips/ui/flow-dialog"
 import { AddressAvatar } from "@/registry/bips/ui/wallet-address"
 
 /** An address the person already trusts: a contact, a past recipient, another of their wallets. */
@@ -77,7 +79,8 @@ const MAX_SUGGESTIONS = 4
 
 /**
  * Who to send to: an address or a name. Checks the checksum in the capitals, looks names up and
- * shows the full address behind them, and warns when an address only looks like one you know.
+ * shows the full address behind them, and warns when an address only looks like one you know: the two
+ * open side by side in a dialog.
  */
 export function AddressInput({
   value,
@@ -113,6 +116,9 @@ export function AddressInput({
   const [left, setLeft] = React.useState(false)
   // What the last lookup found, kept with the name it was for so an old answer never lands on a new name.
   const [lookup, setLookup] = React.useState<{ name: string; address: string | null; failed: boolean } | null>(null)
+
+  const [comparing, setComparing] = React.useState(false)
+  const action = React.useRef<HTMLButtonElement>(null)
 
   // Bumped by Try again after a failed lookup.
   const [attempt, setAttempt] = React.useState(0)
@@ -201,7 +207,7 @@ export function AddressInput({
         : "")
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("relative w-full", className)}>
       <div
         className={cn(
           "rounded-2xl border border-transparent bg-muted/60 px-4 pt-3 pb-2.5 transition-[border-color,background-color] duration-150",
@@ -215,6 +221,7 @@ export function AddressInput({
             {label}
           </label>
           <button
+            ref={action}
             type="button"
             disabled={disabled}
             onClick={entry === "" ? () => void paste() : clear}
@@ -325,7 +332,7 @@ export function AddressInput({
                   setLookup(null)
                   setAttempt((count) => count + 1)
                 }}
-                className="font-medium underline underline-offset-2 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className={LINK}
               >
                 Try again
               </button>
@@ -344,6 +351,21 @@ export function AddressInput({
                     {isSelf ? "Your own address" : details.known?.name}
                   </span>
                 )}
+                {details.lookalike && (
+                  <span className="flex flex-wrap items-center gap-x-1.5 text-foreground">
+                    <WarningIcon />
+                    This isn&apos;t {details.lookalike.name}&apos;s address.
+                    <button type="button" aria-haspopup="dialog" onClick={() => setComparing(true)} className={LINK}>
+                      Compare
+                    </button>
+                  </span>
+                )}
+                {mixedScripts && !details.lookalike && (
+                  <span className="flex items-center gap-1.5 text-foreground">
+                    <WarningIcon />
+                    This name mixes alphabets. Check all of it.
+                  </span>
+                )}
                 {name && <GroupedAddress address={address} />}
                 {!details.known && !isSelf && !name && !details.lookalike && "New address. Check it before you send."}
               </>
@@ -353,31 +375,6 @@ export function AddressInput({
         </div>
       </div>
 
-      {address && (details.lookalike || mixedScripts) && (
-        <div className="mt-2 flex gap-2.5 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-[0.8125rem] leading-5">
-          <WarningIcon />
-          <div className="min-w-0 flex-1">
-            {details.lookalike ? (
-              <>
-                <p className="font-medium">This isn&apos;t {details.lookalike.name}&apos;s address</p>
-                <p className="text-muted-foreground">It starts and ends the same, but the middle is different.</p>
-                <dl className="mt-2 space-y-1.5">
-                  <Compared label={details.lookalike.name} address={details.lookalike.address} against={address} />
-                  <Compared label="This one" address={address} against={details.lookalike.address} />
-                </dl>
-              </>
-            ) : (
-              <>
-                <p className="font-medium">This name mixes alphabets</p>
-                <p className="text-muted-foreground">
-                  Some of its letters can pass for others. Check the full address.
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
       {suggestions.length > 0 && (
         <ul aria-label="Known addresses" className="mt-2 flex flex-wrap gap-1.5">
           {suggestions.map((contact) => (
@@ -385,7 +382,11 @@ export function AddressInput({
               <button
                 type="button"
                 title={contact.address}
-                onClick={() => update(contact.address)}
+                onClick={() => {
+                  // The names go once one is picked. The focus moves to what undoes it, not to the page.
+                  flushSync(() => update(contact.address))
+                  action.current?.focus()
+                }}
                 className={cn(
                   "inline-flex h-8 max-w-full touch-manipulation items-center gap-1.5 rounded-full border bg-card ps-1 pe-3 text-[0.8125rem] font-medium select-none",
                   "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
@@ -403,17 +404,49 @@ export function AddressInput({
       <span className="sr-only" aria-live="polite">
         {spoken}
       </span>
+
+      <FlowDialog
+        open={comparing && details.lookalike !== undefined}
+        onOpenChange={setComparing}
+        title="Look at the middle"
+        returnFocus={fieldRef}
+      >
+        {address && details.lookalike && (
+          <>
+            <dl className="space-y-2">
+              <Compared label={details.lookalike.name} address={details.lookalike.address} against={address} />
+              <Compared label="The one you entered" address={address} against={details.lookalike.address} />
+            </dl>
+            <p className="mt-4 mb-5 px-1 text-sm text-pretty text-muted-foreground">
+              Scammers make addresses that start and end like one you know. What is sent to the wrong one is gone.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setComparing(false)
+                clear()
+              }}
+              className="min-h-14 w-full touch-manipulation rounded-2xl bg-primary px-4 py-2 text-base font-semibold text-primary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
+            >
+              Clear it
+            </button>
+          </>
+        )}
+      </FlowDialog>
     </div>
   )
 }
 
+const LINK =
+  "relative font-medium underline underline-offset-2 before:absolute before:-inset-2 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+
 // Two lines of five groups, so the same group sits in the same place in every address.
-const GROUPED = "me-auto flex max-w-[29ch] flex-wrap gap-x-[0.7ch] font-mono text-xs leading-5"
+const GROUPED = "me-auto flex max-w-[29ch] flex-wrap gap-x-[0.7ch] font-mono"
 
 /** The address behind a name, in full: the name is what was typed, this is where the money goes. */
 function GroupedAddress({ address }: { address: string }) {
   return (
-    <span dir="ltr" className={GROUPED}>
+    <span dir="ltr" className={cn(GROUPED, "text-xs leading-5")}>
       <span className="sr-only">{address}</span>
       {groupAddress(address).map((group, index) => (
         <span key={index} aria-hidden>
@@ -428,20 +461,27 @@ function GroupedAddress({ address }: { address: string }) {
 function Compared({ label, address, against }: { label: string; address: string; against: string }) {
   const other = groupAddress(against.toLowerCase())
   return (
-    <div>
-      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
-      <dd dir="ltr" className={GROUPED}>
-        <span className="sr-only">{address}</span>
-        {groupAddress(address).map((group, index) => (
-          <span
-            key={index}
-            aria-hidden
-            className={group.toLowerCase() === other[index] ? "text-muted-foreground" : "font-semibold text-foreground"}
-          >
-            {group}
-          </span>
-        ))}
-      </dd>
+    <div className="flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
+      <AddressAvatar address={address} size={28} />
+      <div className="min-w-0">
+        <dt className="truncate text-sm font-medium">{label}</dt>
+        <dd dir="ltr" className={cn(GROUPED, "mt-1 text-[0.8125rem] leading-6")}>
+          <span className="sr-only">{address}</span>
+          {groupAddress(address).map((group, index) => (
+            <span
+              key={index}
+              aria-hidden
+              className={cn(
+                group.toLowerCase() === other[index]
+                  ? "text-muted-foreground"
+                  : "rounded bg-warning/20 font-semibold text-foreground"
+              )}
+            >
+              {group}
+            </span>
+          ))}
+        </dd>
+      </div>
     </div>
   )
 }
@@ -554,7 +594,7 @@ function CheckBadge() {
 function WarningIcon() {
   return (
     <svg
-      className="mt-0.5 size-4 shrink-0 text-warning"
+      className="size-4 shrink-0 text-warning"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

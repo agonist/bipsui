@@ -1,27 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { flushSync } from "react-dom"
-import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import {
   compareAmounts,
   formatAmount,
+  formatFiat,
   formatUnits,
   isZeroAmount,
   parseUnits,
   shortenAddress,
 } from "@/registry/bips/lib/crypto-format"
-import { REVEAL, fromKeyboard, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 import { AddressInput, type AddressDetails, type KnownAddress } from "@/registry/bips/ui/address-input"
 import { AmountInput } from "@/registry/bips/ui/amount-input"
+import { FlowDialog } from "@/registry/bips/ui/flow-dialog"
 import { GasSelector, type GasOption } from "@/registry/bips/ui/gas-selector"
 import { HoldButton } from "@/registry/bips/ui/hold-button"
 import { NetworkSelect, type Network } from "@/registry/bips/ui/network-select"
 import { PriceChart, type PricePoint } from "@/registry/bips/ui/price-chart"
 import { ReceiveCard } from "@/registry/bips/ui/receive-card"
-import { SegmentedControl } from "@/registry/bips/ui/segmented-control"
 import { SwapWidget } from "@/registry/bips/ui/swap-widget"
 import { TokenBalances, type TokenBalance } from "@/registry/bips/ui/token-balances"
 import { TokenIcon, tokenKey } from "@/registry/bips/ui/token-icon"
@@ -47,6 +45,8 @@ export interface WalletPageProps extends Omit<React.ComponentProps<"main">, "chi
 }
 
 type Action = "swap" | "send" | "receive"
+/** What the dialog shows. A token's own view leads to swapping or sending it, and back. */
+type View = "token" | "swap" | "receive" | "send" | "review" | "sent"
 
 const ACTIONS: { value: Action; label: string }[] = [
   { value: "swap", label: "Swap" },
@@ -55,15 +55,22 @@ const ACTIONS: { value: Action; label: string }[] = [
 ]
 
 const CARD = "rounded-[1.75rem] border bg-card text-card-foreground shadow-sm"
-const PRESS = "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
-/** A view taking another's place on a phone. Each adds the side it comes from. */
-const SLIDE =
-  "max-lg:transition-[opacity,translate] max-lg:duration-200 max-lg:ease-[cubic-bezier(0.23,1,0.32,1)] max-lg:starting:opacity-0"
-const FOCUS = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+/** A card that keeps its size on a wide screen: what doesn't fit scrolls inside it. */
+const PANEL = cn(CARD, "flex min-h-0 min-w-0 flex-col p-3")
+const SCROLL = "min-h-0 md:flex-1 lg:-mx-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:[scrollbar-width:thin]"
+const BUTTON =
+  "touch-manipulation select-none outline-none transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97]"
+const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
+const QUIET = "bg-muted hover:bg-accent"
+/** The button at the bottom of a dialog. */
+const WIDE = cn(
+  "min-h-14 w-full rounded-2xl px-4 py-2 text-base font-semibold aria-disabled:pointer-events-none",
+  BUTTON
+)
 
 /**
- * A wallet: the balance over time, what it holds, what it did, and swapping, sending and receiving.
- * On a wide screen those three sit beside the balance; on a phone each opens in its place.
+ * A wallet: the balance over time, what it holds and how it is spread, and what it did. On a wide screen it
+ * fills the window and its panels scroll by themselves. Everything there is to do opens in a dialog.
  */
 export function WalletPage({
   address = ADDRESS,
@@ -77,48 +84,21 @@ export function WalletPage({
   const [chainId, setChainId] = React.useState(networks[0].id)
   const [wallet, setWallet] = React.useState(tokens)
   const [activity, addActivity] = useActivity()
-  const [action, setAction] = React.useState<Action>("swap")
-  // On a phone, whether the action has taken the balance's place. Null until the first time: the
-  // balance then slides back in after an action, and not when the page loads.
-  const [open, setOpen] = React.useState<boolean | null>(null)
-  // Which token to swap from. A new `run` starts the widget over with it.
-  const [swap, setSwap] = React.useState<{ from?: string; run: number }>({ run: 0 })
   // Kept here, so another network's balance opens on the same range.
   const [range, setRange] = React.useState(RANGES[0].id)
   const [switching, setSwitching] = React.useState(false)
-  const [slides, setSlides] = React.useState(true)
-  const back = React.useRef<HTMLButtonElement>(null)
-  // Where to go back to on a phone: what was pressed, and how far down the page it was.
-  const openedFrom = React.useRef<{ element: HTMLElement | null; top: number } | null>(null)
+  // What the dialog starts with. A new `run` starts it afresh.
+  const [dialog, setDialog] = React.useState<DialogState>({ open: false, view: "swap", used: false, run: 0 })
+  const tokensTitle = React.useRef<HTMLHeadingElement>(null)
 
   const network = networks.find((option) => option.id === chainId) ?? networks[0]
   const holdings = wallet[chainId] ?? []
-
-  function openAction(next: Action) {
-    const from = { element: document.activeElement as HTMLElement | null, top: window.scrollY }
-    const keyboard = fromKeyboard()
-    flushSync(() => {
-      setSlides(!keyboard)
-      setAction(next)
-      setOpen(true)
+  /** The same task again goes on where it was left, unless it was finished. */
+  const show = (view: View, token?: string) =>
+    setDialog((last) => {
+      const resumed = last.view === view && last.token === token && !last.used
+      return { open: true, view, token, used: false, run: resumed ? last.run : last.run + 1 }
     })
-    // Hidden on a wide screen, where nothing was replaced and focus can stay.
-    back.current?.focus({ preventScroll: true })
-    const replaced = document.activeElement === back.current
-    openedFrom.current = replaced ? from : null
-    if (replaced) window.scrollTo({ top: 0, behavior: "instant" })
-  }
-
-  function closeAction() {
-    const keyboard = fromKeyboard()
-    flushSync(() => {
-      setSlides(!keyboard)
-      setOpen(false)
-    })
-    if (!openedFrom.current) return
-    window.scrollTo({ top: openedFrom.current.top, behavior: "instant" })
-    openedFrom.current.element?.focus({ preventScroll: true })
-  }
 
   /** Takes `spent` out of the wallet and puts `received` in, in whole base units. */
   function settle(spent: [WalletToken, string], received?: [WalletToken, string]) {
@@ -131,168 +111,443 @@ export function WalletPage({
     setWallet((current) => ({ ...current, [chainId]: (current[chainId] ?? []).map(change) }))
   }
 
+  /** Done with: the next time the dialog opens, it starts over. */
+  const finish = () => setDialog((current) => ({ ...current, used: true }))
+
+  const listed = React.useMemo(
+    () =>
+      (wallet[chainId] ?? []).map((token) => ({
+        ...token,
+        history:
+          token.usdPrice === undefined
+            ? undefined
+            : sampleHistory("1D", seedOf(token.symbol), 0, token.usdPrice, token.change24h)
+                // As many points as a line this small can show.
+                .filter((_, index) => index % 5 === 0)
+                .map(({ value }) => value),
+      })),
+    [wallet, chainId]
+  )
+
   return (
-    <main {...props} className={cn("min-h-dvh bg-background text-foreground", className)}>
-      <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-6 lg:pt-6">
-        <h1 className="sr-only">Wallet</h1>
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <WalletAddress address={address} name={name} />
-          <NetworkSelect
-            networks={networks}
-            value={chainId}
-            align="end"
-            onValueChange={async (next) => {
-              // Your wallet's switch request goes here. It rejects when the person says no.
-              setSwitching(true)
-              try {
-                await wait(700)
-                setChainId(next.id)
-              } finally {
-                setSwitching(false)
-              }
-            }}
+    <main
+      {...props}
+      className={cn(
+        "flex min-h-dvh flex-col bg-background text-foreground lg:h-dvh lg:min-h-[45rem] lg:min-w-0",
+        className
+      )}
+    >
+      <h1 className="sr-only">Wallet</h1>
+      <header className="mx-auto flex w-full max-w-[96rem] shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-3 sm:px-6 lg:pt-4">
+        <WalletAddress address={address} name={name} />
+        <NetworkSelect
+          networks={networks}
+          value={chainId}
+          align="end"
+          onValueChange={async (next) => {
+            // Your wallet's switch request goes here. It rejects when the person says no.
+            setSwitching(true)
+            try {
+              await wait(700)
+              setChainId(next.id)
+            } finally {
+              setSwitching(false)
+            }
+          }}
+        />
+      </header>
+
+      <div
+        // What is on the screen is the old network's: nothing can be started from it meanwhile.
+        inert={switching}
+        className={cn(
+          "mx-auto grid w-full max-w-[96rem] flex-1 grid-cols-1 gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-opacity duration-200 sm:px-6 md:grid-cols-2 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[minmax(19rem,1fr)_minmax(0,23.5rem)]",
+          switching && "opacity-60"
+        )}
+      >
+        <section aria-label="Balance" className={cn(CARD, "relative flex min-h-0 flex-col p-5 md:max-lg:col-span-2")}>
+          <Balance
+            key={chainId}
+            chainId={chainId}
+            network={network}
+            tokens={holdings}
+            range={range}
+            onRangeChange={setRange}
           />
-        </header>
+          <div className="mt-4 flex flex-wrap gap-2 md:absolute md:end-5 md:top-5 md:mt-0">
+            {ACTIONS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => show(value)}
+                className={cn(
+                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full ps-3 pe-4 text-sm font-semibold md:min-h-10",
+                  BUTTON,
+                  value === "swap" ? PRIMARY : QUIET
+                )}
+              >
+                <ActionIcon action={value} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
 
-        <div className="mt-3 grid grid-cols-1 items-start gap-4 lg:mt-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-5">
-          <div
-            className={cn(
-              "@container grid grid-cols-1 gap-4 lg:gap-5",
-              open && "max-lg:hidden",
-              open === false &&
-                slides &&
-                cn(SLIDE, "max-lg:motion-safe:starting:-translate-x-4 max-lg:motion-safe:rtl:starting:translate-x-4")
-            )}
+        <section aria-labelledby="wallet-tokens" className={PANEL}>
+          <h2
+            ref={tokensTitle}
+            id="wallet-tokens"
+            tabIndex={-1}
+            className="px-2 pt-1 pb-2 text-base font-semibold outline-none"
           >
-            <section aria-label="Balance" className={cn(CARD, "p-5")}>
-              <Balance
-                key={chainId}
-                chainId={chainId}
-                network={network}
-                tokens={holdings}
-                range={range}
-                onRangeChange={setRange}
+            Tokens
+          </h2>
+          <TokenBalances
+            key={chainId}
+            tokens={listed}
+            showTotal={false}
+            onTokenClick={(token) => show("token", tokenKey(token))}
+            className={SCROLL}
+          />
+        </section>
+
+        <section aria-labelledby="wallet-activity" className={cn(PANEL, "lg:col-start-2 lg:row-span-2 lg:row-start-1")}>
+          <h2 id="wallet-activity" className="px-2 pt-1 pb-2 text-base font-semibold">
+            Activity
+          </h2>
+          <ActivityList items={activity.filter((item) => item.chainId === chainId)} className={SCROLL} />
+        </section>
+      </div>
+
+      <WalletDialog
+        key={dialog.run}
+        open={dialog.open}
+        onDismiss={() => setDialog((current) => ({ ...current, open: false }))}
+        start={dialog.view}
+        startToken={dialog.token}
+        returnFocus={tokensTitle}
+        tokens={holdings}
+        network={network}
+        contacts={contacts}
+        address={address}
+        name={name}
+        latest={activity[0]}
+        onSwap={async (from, amountIn, to, amountOut) => {
+          // Send the transaction here, and resolve once the network has it.
+          await wait(1200)
+          settle([from, amountIn], [to, amountOut])
+          finish()
+          addActivity({
+            chainId,
+            title: `Swap ${from.symbol} for ${to.symbol}`,
+            amount: `+${formatAmount(amountOut)} ${to.symbol}`,
+          })
+        }}
+        onSend={async (token, amount, to) => {
+          await wait(1200)
+          settle([token, amount])
+          finish()
+          addActivity({ chainId, title: `Send to ${to}`, amount: `-${formatAmount(amount)} ${token.symbol}` })
+        }}
+      />
+    </main>
+  )
+}
+
+interface DialogState {
+  open: boolean
+  view: View
+  /** The token it is about. */
+  token?: string
+  /** Something was sent or swapped with it. */
+  used: boolean
+  run: number
+}
+
+interface WalletDialogProps {
+  open: boolean
+  onDismiss: () => void
+  /** The view it opens on, and the token it is about. */
+  start: View
+  startToken?: string
+  returnFocus: React.RefObject<HTMLElement | null>
+  tokens: WalletToken[]
+  network: Network
+  contacts: KnownAddress[]
+  address: string
+  name: string
+  /** What the wallet did last: the receipt follows it. */
+  latest: Activity
+  onSwap: (from: WalletToken, amountIn: string, to: WalletToken, amountOut: string) => Promise<void>
+  onSend: (token: WalletToken, amount: string, to: string) => Promise<void>
+}
+
+/** Everything there is to do with the wallet. The views of one task share a height, so none of them moves the next. */
+function WalletDialog({
+  open,
+  onDismiss,
+  start,
+  startToken,
+  returnFocus,
+  tokens,
+  network,
+  contacts,
+  address,
+  name,
+  latest,
+  onSwap,
+  onSend,
+}: WalletDialogProps) {
+  const [view, setView] = React.useState(start)
+  const [busy, setBusy] = React.useState(false)
+  const [picked, setPicked] = React.useState(startToken)
+  const [amount, setAmount] = React.useState("")
+  const [recipient, setRecipient] = React.useState("")
+  const [details, setDetails] = React.useState<AddressDetails>()
+  const [speed, setSpeed] = React.useState("standard")
+  const closing = React.useRef<number | undefined>(undefined)
+  React.useEffect(() => () => window.clearTimeout(closing.current), [])
+
+  const held = tokens.filter((token) => !isZeroAmount(token.balance))
+  const token = held.find((option) => tokenKey(option) === picked) ?? held[0]
+  const hasAmount = amount !== "" && !isZeroAmount(amount)
+  const tooMuch = hasAmount && token !== undefined && compareAmounts(amount, token.balance) > 0
+  const to = details?.status === "valid" ? details.address : undefined
+  const toName = details?.known?.name ?? details?.name ?? (to && shortenAddress(to))
+  const ready = hasAmount && !tooMuch && to !== undefined
+
+  const titles: Record<View, React.ReactNode> = {
+    token: token?.name ?? token?.symbol,
+    swap: "Swap",
+    receive: `Receive on ${network.name}`,
+    send: "Send",
+    review: "Check and send",
+    sent: latest.status === "confirmed" ? "It's there" : "On its way",
+  }
+  const back = view === "review" ? "send" : view !== start && view !== "sent" ? start : undefined
+
+  return (
+    <FlowDialog
+      open={open}
+      onOpenChange={onDismiss}
+      title={titles[view]}
+      step={view}
+      onBack={back && (() => setView(back))}
+      busy={busy}
+      returnFocus={returnFocus}
+      // Swapping and receiving are one step each when they are what it opened on.
+      className={start === "receive" || start === "swap" ? undefined : "min-h-[33rem]"}
+    >
+      {view === "token" && token && (
+        <TokenView token={token} onSwap={() => setView("swap")} onSend={() => setView("send")} />
+      )}
+
+      {view === "swap" && (
+        <SwapWidget
+          title={null}
+          tokens={tokens.filter((option) => option.usdPrice !== undefined)}
+          defaultFrom={picked}
+          onSwap={async ({ from, to: into, amountIn, quote }) => {
+            setBusy(true)
+            try {
+              await onSwap(from as WalletToken, amountIn, into as WalletToken, quote.amountOut)
+              // Long enough to read that it went through. Activity follows it from here.
+              closing.current = window.setTimeout(onDismiss, 1100)
+            } finally {
+              setBusy(false)
+            }
+          }}
+          className="max-w-none flex-1 border-0 bg-transparent p-0 shadow-none"
+        />
+      )}
+
+      {view === "receive" && (
+        <ReceiveCard
+          address={address}
+          name={name}
+          network={network}
+          className="mx-auto border-0 bg-transparent p-0 shadow-none"
+        />
+      )}
+
+      {view === "send" &&
+        (token === undefined ? (
+          <p className="m-auto text-center text-sm text-muted-foreground">Nothing to send on {network.name} yet.</p>
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (ready) setView("review")
+            }}
+            className="flex flex-1 flex-col gap-2"
+          >
+            <AmountInput data-autofocus token={token} value={amount} onValueChange={setAmount} label="You send">
+              <TokenSelect
+                tokens={held}
+                value={token}
+                align="end"
+                onValueChange={(next) => {
+                  setPicked(tokenKey(next))
+                  // Another token has other decimals: start the amount over.
+                  setAmount("")
+                }}
               />
-            </section>
+            </AmountInput>
+            <AddressInput
+              value={recipient}
+              onValueChange={setRecipient}
+              onAddressChange={(_, next) => setDetails(next)}
+              resolveName={resolveName}
+              known={contacts}
+              self={address}
+            />
+            <button
+              type="submit"
+              aria-disabled={!ready || undefined}
+              className={cn(WIDE, "mt-auto", ready ? PRIMARY : "bg-muted text-muted-foreground")}
+            >
+              {!hasAmount
+                ? "Enter an amount"
+                : tooMuch
+                  ? `Not enough ${token.symbol}`
+                  : !to
+                    ? "Enter a recipient"
+                    : "Continue"}
+            </button>
+          </form>
+        ))}
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5rem),1fr))] gap-2 lg:hidden">
-              {ACTIONS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => openAction(value)}
-                  className={cn(
-                    "flex min-h-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border bg-card py-2 text-sm font-medium shadow-xs select-none hover:bg-accent",
-                    PRESS,
-                    FOCUS
-                  )}
-                >
-                  <ActionIcon action={value} />
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 items-start gap-4 lg:gap-5 @2xl:grid-cols-2">
-              <section aria-labelledby="wallet-tokens" className={cn(CARD, "p-3")}>
-                <h2 id="wallet-tokens" className="px-2 pt-1 pb-2 text-base font-semibold">
-                  Tokens
-                </h2>
-                <TokenBalances
-                  key={chainId}
-                  tokens={holdings}
-                  showTotal={false}
-                  onTokenClick={(token) => {
-                    setSwap({ from: tokenKey(token), run: swap.run + 1 })
-                    openAction("swap")
-                  }}
-                />
-              </section>
-              <section aria-labelledby="wallet-activity" className={cn(CARD, "p-3")}>
-                <h2 id="wallet-activity" className="px-2 pt-1 pb-2 text-base font-semibold">
-                  Activity
-                </h2>
-                <ActivityList items={activity.filter((item) => item.chainId === chainId)} />
-              </section>
+      {view === "review" && token && to && (
+        <>
+          <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-4">
+            <TokenIcon token={token} size={44} />
+            <div className="min-w-0">
+              <div className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere] tabular-nums">
+                {formatAmount(amount)} {token.symbol}
+              </div>
+              {token.usdPrice !== undefined && (
+                <div className="text-sm text-muted-foreground tabular-nums">
+                  {formatFiat(Number(amount) * token.usdPrice)}
+                </div>
+              )}
             </div>
           </div>
-
-          <aside
-            aria-label={ACTIONS.find((option) => option.value === action)?.label}
-            className={cn(
-              "mx-auto w-full max-w-md space-y-3 lg:sticky lg:top-5 lg:max-w-none",
-              !open && "max-lg:hidden",
-              open &&
-                slides &&
-                cn(SLIDE, "max-lg:motion-safe:starting:translate-x-4 max-lg:motion-safe:rtl:starting:-translate-x-4")
-            )}
-          >
-            <button
-              ref={back}
-              type="button"
-              onClick={closeAction}
-              className={cn(
-                "-ms-2 inline-flex h-11 touch-manipulation items-center gap-1 rounded-full ps-2 pe-4 text-sm font-medium select-none hover:bg-accent lg:hidden",
-                PRESS,
-                FOCUS
-              )}
-            >
-              <svg {...ICON} className="size-5 rtl:-scale-x-100">
-                <path d="M14.5 6.5L9 12l5.5 5.5" />
-              </svg>
-              Wallet
-            </button>
-            <SegmentedControl
-              options={ACTIONS}
-              value={action}
-              onValueChange={setAction}
-              aria-label="Action"
-              className="max-lg:hidden"
-            />
-            {/* Another network has other tokens, so these start over once it is there. Until then nothing typed is lost. */}
-            <div
-              inert={switching}
-              className={cn("transition-opacity duration-200", switching && "pointer-events-none opacity-60")}
-            >
-              {action === "swap" && (
-                <SwapWidget
-                  key={`${chainId}-${swap.run}`}
-                  tokens={holdings.filter((token) => token.usdPrice !== undefined)}
-                  defaultFrom={swap.from}
-                  onSwap={async ({ from, to, amountIn, quote }) => {
-                    // Send the transaction here, and resolve once the network has it.
-                    await wait(1200)
-                    settle([from as WalletToken, amountIn], [to as WalletToken, quote.amountOut])
-                    addActivity(
-                      chainId,
-                      `Swap ${formatAmount(amountIn)} ${from.symbol} for ${formatAmount(quote.amountOut)} ${to.symbol}`
-                    )
-                  }}
-                />
-              )}
-              {action === "send" && (
-                <SendCard
-                  key={chainId}
-                  tokens={holdings}
-                  network={network}
-                  contacts={contacts}
-                  self={address}
-                  onSend={async (token, amount, to) => {
-                    await wait(1200)
-                    settle([token, amount])
-                    addActivity(chainId, `Send ${formatAmount(amount)} ${token.symbol} to ${to}`)
-                  }}
-                  onDone={closeAction}
-                />
-              )}
-              {action === "receive" && (
-                <ReceiveCard address={address} name={name} network={network} className="max-w-none" />
+          <dl className="mt-4 mb-5 space-y-3 px-1 text-sm">
+            <div>
+              <dt className="text-muted-foreground">To {toName !== shortenAddress(to) && toName}</dt>
+              {/* All of it: this is where the money goes, whatever the name says. */}
+              <dd dir="ltr" className="mt-0.5 font-mono text-[0.8125rem] leading-5 break-all">
+                {to}
+              </dd>
+              {details?.lookalike && (
+                <dd className="mt-0.5 font-medium text-negative">
+                  Not {details.lookalike.name}&apos;s address: the middle is different.
+                </dd>
               )}
             </div>
-          </aside>
+            <div className="flex flex-wrap justify-between gap-x-4">
+              <dt className="text-muted-foreground">Network</dt>
+              <dd className="font-medium">{network.name}</dd>
+            </div>
+          </dl>
+          <div inert={busy} className={cn("transition-opacity duration-200", busy && "opacity-60")}>
+            <div className="mb-2 px-1 text-sm text-muted-foreground">Network fee</div>
+            <GasSelector options={feesOn(network.id)} value={speed} onValueChange={setSpeed} />
+          </div>
+          <HoldButton
+            // The address looks like a known one and isn't: it says so above, and the button looks the part.
+            tone={details?.lookalike ? "danger" : "default"}
+            className="mt-auto"
+            doneLabel="Sent"
+            errorSide="top"
+            onConfirm={async () => {
+              setBusy(true)
+              try {
+                await onSend(token, amount, toName ?? "")
+                setView("sent")
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            Hold to send
+          </HoldButton>
+        </>
+      )}
+
+      {view === "sent" && token && (
+        <>
+          <div className="m-auto flex w-full flex-col items-center py-6 text-center">
+            <TokenIcon token={token} size={64} />
+            <p className="mt-5 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] tabular-nums">
+              {formatAmount(amount)} {token.symbol}
+            </p>
+            <p className="mt-1 text-sm text-pretty text-muted-foreground">
+              To {toName} on {network.name}
+            </p>
+            <TxStatus
+              status={latest.status}
+              title={latest.status === "confirmed" ? "It's final" : "Waiting to be final"}
+              hash={latest.hash}
+              confirmations={latest.confirmations}
+              requiredConfirmations={CONFIRMATIONS}
+              className="mt-8 border-0 bg-muted/60 text-start shadow-none"
+            />
+          </div>
+          <button type="button" onClick={onDismiss} className={cn(WIDE, QUIET)}>
+            Done
+          </button>
+        </>
+      )}
+    </FlowDialog>
+  )
+}
+
+/** One token: its price over time, how much of it there is, and what can be done with it. */
+function TokenView({ token, onSwap, onSend }: { token: WalletToken; onSwap: () => void; onSend: () => void }) {
+  const [range, setRange] = React.useState(RANGES[0].id)
+  const [openedAt] = React.useState(() => Date.now())
+  const data = React.useMemo(
+    () =>
+      token.usdPrice === undefined
+        ? []
+        : sampleHistory(range, seedOf(token.symbol), openedAt, token.usdPrice, token.change24h),
+    [token, range, openedAt]
+  )
+  const worth = token.usdPrice === undefined ? undefined : Number(token.balance) * token.usdPrice
+  return (
+    <>
+      <PriceChart
+        label={token.symbol}
+        data={data}
+        ranges={token.usdPrice === undefined ? undefined : RANGES}
+        range={range}
+        onRangeChange={setRange}
+        plotClassName="h-36"
+        emptyMessage="Nobody trades this one. Tokens you didn't ask for are often a trap: don't follow their links."
+      />
+      <div className="my-4 flex items-center gap-3 rounded-2xl bg-muted/60 p-3.5">
+        <TokenIcon token={token} size={36} />
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="text-muted-foreground">You hold</div>
+          <div className="font-medium [overflow-wrap:anywhere] tabular-nums">
+            {formatAmount(token.balance)} {token.symbol}
+          </div>
         </div>
+        {worth !== undefined && <div className="font-semibold tabular-nums">{formatFiat(worth)}</div>}
       </div>
-    </main>
+      <div className="mt-auto flex gap-2">
+        {token.usdPrice !== undefined && (
+          <button type="button" onClick={onSwap} className={cn(WIDE, PRIMARY)}>
+            Swap
+          </button>
+        )}
+        <button type="button" onClick={onSend} className={cn(WIDE, QUIET)}>
+          Send
+        </button>
+      </div>
+    </>
   )
 }
 
@@ -321,15 +576,10 @@ function Balance({ chainId, network, tokens, range, onRangeChange }: BalanceProp
 
   // Floats are fine to draw and read. What gets sent is counted in base units.
   const total = tokens.reduce((sum, token) => sum + Number(token.balance) * (token.usdPrice ?? 0), 0)
-  // The history ends at the balance the page opened with, and the line then follows the live one.
-  const [opening] = React.useState(total)
-  const history = React.useMemo(
-    () => (openedAt === undefined ? [] : sampleHistory(range, chainId, openedAt, opening)),
-    [range, chainId, openedAt, opening]
-  )
+  // What the tokens held now were worth on the way here: sending some of them away isn't a loss.
   const data = React.useMemo(
-    () => history.map((point, index) => (index === history.length - 1 ? { ...point, value: total } : point)),
-    [history, total]
+    () => (openedAt === undefined ? [] : sampleHistory(range, chainId, openedAt, total)),
+    [range, chainId, openedAt, total]
   )
 
   return (
@@ -340,139 +590,9 @@ function Balance({ chainId, network, tokens, range, onRangeChange }: BalanceProp
       ranges={RANGES}
       range={range}
       onRangeChange={onRangeChange}
-      plotClassName="h-44 sm:h-60"
+      className="flex min-h-0 flex-1 flex-col"
+      plotClassName="h-44 md:h-60 lg:h-auto lg:min-h-0 lg:flex-1"
     />
-  )
-}
-
-interface SendCardProps {
-  tokens: WalletToken[]
-  network: Network
-  contacts: KnownAddress[]
-  self: string
-  onSend: (token: WalletToken, amount: string, to: string) => Promise<void>
-  onDone: () => void
-}
-
-function SendCard({ tokens, network, contacts, self, onSend, onDone }: SendCardProps) {
-  const held = tokens.filter((token) => !isZeroAmount(token.balance))
-  const [picked, setPicked] = React.useState<string>()
-  const [amount, setAmount] = React.useState("")
-  const [recipient, setRecipient] = React.useState("")
-  const [details, setDetails] = React.useState<AddressDetails>()
-  const [speed, setSpeed] = React.useState("standard")
-  const [sent, setSent] = React.useState<{ token: WalletToken; amount: string; to: string }>()
-  const title = React.useRef<HTMLHeadingElement>(null)
-  const receipt = React.useRef<HTMLParagraphElement>(null)
-
-  const token = held.find((option) => tokenKey(option) === picked) ?? held[0]
-  const hasAmount = amount !== "" && !isZeroAmount(amount)
-  const tooMuch = hasAmount && token !== undefined && compareAmounts(amount, token.balance) > 0
-  const to = details?.status === "valid" ? details.address : undefined
-  const toName = details?.known?.name ?? details?.name ?? (to && shortenAddress(to))
-
-  if (sent) {
-    return (
-      <section
-        aria-label="Sent"
-        className={cn(
-          CARD,
-          "flex flex-col items-center p-5 pt-8 text-center transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0 motion-safe:starting:scale-[0.97]"
-        )}
-      >
-        <TokenIcon token={sent.token} size={56} />
-        <p ref={receipt} tabIndex={-1} className="mt-4 text-lg font-semibold [overflow-wrap:anywhere] outline-none">
-          {formatAmount(sent.amount)} {sent.token.symbol} is on its way
-        </p>
-        <p className="mt-1 text-sm text-pretty text-muted-foreground">
-          To {sent.to} on {network.name}. Activity says when it&apos;s final.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            flushSync(() => setSent(undefined))
-            title.current?.focus({ preventScroll: true })
-            onDone()
-          }}
-          className={cn(
-            "mt-6 h-14 w-full rounded-2xl bg-muted px-4 text-base font-semibold hover:bg-accent",
-            PRESS,
-            FOCUS
-          )}
-        >
-          Done
-        </button>
-      </section>
-    )
-  }
-
-  return (
-    <section aria-labelledby="wallet-send" className={cn(CARD, "p-2")}>
-      <h2
-        ref={title}
-        id="wallet-send"
-        tabIndex={-1}
-        className="flex min-h-9 items-center px-3 pb-2 text-base font-semibold outline-none"
-      >
-        Send
-      </h2>
-      {token === undefined ? (
-        <p className="px-3 pt-4 pb-8 text-center text-sm text-muted-foreground">
-          Nothing to send on {network.name} yet.
-        </p>
-      ) : (
-        <div className="space-y-2">
-          <AmountInput token={token} value={amount} onValueChange={setAmount} label="You send">
-            <TokenSelect
-              tokens={held}
-              value={token}
-              align="end"
-              onValueChange={(next) => {
-                setPicked(tokenKey(next))
-                // Another token has other decimals: start the amount over.
-                setAmount("")
-              }}
-            />
-          </AmountInput>
-          <AddressInput
-            value={recipient}
-            onValueChange={setRecipient}
-            onAddressChange={(_, next) => setDetails(next)}
-            resolveName={resolveName}
-            known={contacts}
-            self={self}
-          />
-          <div className="px-2 pt-2 pb-1">
-            <div className="mb-2 px-1 text-sm font-medium">Network fee</div>
-            <GasSelector options={feesOn(network.id)} value={speed} onValueChange={setSpeed} />
-          </div>
-          <HoldButton
-            // The address looks like a known one and isn't: the field says so, and the button looks the part.
-            tone={details?.lookalike ? "danger" : "default"}
-            disabled={!hasAmount || tooMuch || !to}
-            doneLabel="Sent"
-            onConfirm={async () => {
-              const sending = { token, amount, to: toName ?? "" }
-              await onSend(sending.token, sending.amount, sending.to)
-              flushSync(() => {
-                setSent(sending)
-                setAmount("")
-                setRecipient("")
-              })
-              receipt.current?.focus({ preventScroll: true })
-            }}
-          >
-            {!hasAmount
-              ? "Enter an amount"
-              : tooMuch
-                ? `Not enough ${token.symbol}`
-                : !to
-                  ? "Enter a recipient"
-                  : `Hold to send ${formatAmount(amount)} ${token.symbol}`}
-          </HoldButton>
-        </div>
-      )}
-    </section>
   )
 }
 
@@ -480,6 +600,9 @@ interface Activity {
   id: number
   chainId: number
   title: string
+  /** What it brought in or took out: "+1,706.28 USDC". */
+  amount: string
+  when: string
   status: TxState
   confirmations: number
   hash: string
@@ -487,33 +610,34 @@ interface Activity {
 
 const CONFIRMATIONS = 12
 
-function ActivityList({ items }: { items: Activity[] }) {
-  const reduceMotion = usePrefersReducedMotion()
+function ActivityList({ items, className }: { items: Activity[]; className?: string }) {
   if (items.length === 0)
-    return <p className="px-2 pt-4 pb-6 text-center text-sm text-muted-foreground">Nothing on this network yet.</p>
+    return (
+      <p className={cn("grid place-items-center px-2 py-8 text-center text-sm text-muted-foreground", className)}>
+        Nothing on this network yet.
+      </p>
+    )
   return (
-    <ul>
-      <AnimatePresence initial={false}>
-        {items.map((item) => (
-          <motion.li
-            key={item.id}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            transition={REVEAL}
-            className="overflow-hidden"
-          >
-            <TxStatus
-              status={item.status}
-              title={item.title}
-              hash={item.hash}
-              confirmations={item.confirmations}
-              requiredConfirmations={CONFIRMATIONS}
-              error="Price moved more than your slippage"
-              className="max-w-none rounded-xl border-0 bg-transparent px-2 py-2.5 shadow-none"
-            />
-          </motion.li>
-        ))}
-      </AnimatePresence>
+    <ul className={className}>
+      {items.map((item) => (
+        <li key={item.id} className="flex flex-wrap items-center gap-x-3 pe-2">
+          <TxStatus
+            status={item.status}
+            title={item.title}
+            hash={item.hash}
+            confirmations={item.confirmations}
+            requiredConfirmations={CONFIRMATIONS}
+            error="Price moved more than your slippage"
+            className="min-w-0 flex-1 basis-44 rounded-xl border-0 bg-transparent px-2 py-2 shadow-none"
+          />
+          <div className="ms-auto text-end text-sm tabular-nums">
+            <div className={cn("font-medium", item.amount.startsWith("+") && "text-positive")}>
+              <bdi>{item.amount}</bdi>
+            </div>
+            <div className="text-xs leading-5 text-muted-foreground">{item.when}</div>
+          </div>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -523,14 +647,14 @@ const ICON = {
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 2,
+  strokeWidth: 2.25,
   strokeLinecap: "round",
   strokeLinejoin: "round",
 } as const
 
 function ActionIcon({ action }: { action: Action }) {
   return (
-    <svg {...ICON} className="size-5">
+    <svg {...ICON} className="size-4 shrink-0">
       {action === "swap" && <path d="M7 4.5v14m0 0l-3-3m3 3l3-3M17 19.5v-14m0 0l-3 3m3-3l3 3" />}
       {action === "send" && <path d="M7 17L17 7M9 7h8v8" />}
       {action === "receive" && <path d="M12 5v14m0 0l-6-6m6 6l6-6" />}
@@ -570,7 +694,7 @@ const TOKENS: Record<number, WalletToken[]> = {
     { ...USDC, balance: "1250.5" },
     { ...LINK, balance: "48.2" },
     { ...WBTC, balance: "0.0421" },
-    // An airdrop nobody asked for: no price, so it stays behind "Show 1 small balance".
+    // An airdrop nobody asked for: no price, so it waits with the small balances.
     { symbol: "CLAIM-NOW", name: "Claim your reward", decimals: 18, balance: "8000" },
   ],
   1: [
@@ -606,16 +730,38 @@ function feesOn(chainId: number): GasOption[] {
   ]
 }
 
-const SAMPLE_ACTIVITY: Activity[] = [
-  { id: 1, chainId: 8453, title: "Swap 0.5 ETH for 1,706.28 USDC", hash: "0x6b1f04c2a97e5d38b0c14fe2" },
-  { id: 2, chainId: 8453, title: "Send 120 USDC to Theo Lind", hash: "0x1e90d7b3f4c85a26e77103bd" },
-  { id: 3, chainId: 8453, title: "Receive 48.2 LINK", hash: "0xc48a2f6e01b97d53a80e64f1" },
-  { id: 4, chainId: 1, title: "Send 1.5 ETH to Ledger", hash: "0x9d02b85ce7f1364a50bd28e7" },
-].map((item) => ({ ...item, status: "confirmed" as const, confirmations: CONFIRMATIONS }))
+const SAMPLE_ACTIVITY: Activity[] = (
+  [
+    [8453, "Swap ETH for USDC", "+1,706.28 USDC", "2 h ago", "0x6b1f04c2a97e5d38b0c14fe2"],
+    [8453, "Send to Theo Lind", "-120 USDC", "Yesterday", "0x1e90d7b3f4c85a26e77103bd"],
+    [8453, "Receive from Coinbase", "+48.2 LINK", "Yesterday", "0xc48a2f6e01b97d53a80e64f1"],
+    [8453, "Swap USDC for UNI", "+61.75 UNI", "3 days ago", "0x72e1b05dc9f3486ab7d20c9e"],
+    [8453, "Swap UNI for WBTC", "", "3 days ago", "0x2f5cd19e8b04a7613ed5907c", "failed"],
+    [8453, "Swap UNI for USDC", "+598.10 USDC", "3 days ago", "0xa80b3e64c7d2951f0e4b8d36"],
+    [8453, "Receive from mara.base", "+0.75 ETH", "Last week", "0x59d4c70ab16e8f32d05b91ce"],
+    [8453, "Send to Ledger", "-0.2 ETH", "Last week", "0xe37a05bd4c9812f6a4d03b7e"],
+    [8453, "Swap ETH for WBTC", "+0.0421 WBTC", "2 weeks ago", "0x08c6f1a5e92d37b40cd65e1f"],
+    [8453, "Receive from Coinbase", "+2,000 USDC", "2 weeks ago", "0xb1e740c8d65f0a932b7ce814"],
+    [8453, "Send to Theo Lind", "-45 USDC", "3 weeks ago", "0x4d92ba0e76f1c358e09a3d75"],
+    [8453, "Receive from Coinbase", "+1.9 ETH", "Last month", "0x9ec13f80b5a4d267f10e8c42"],
+    [1, "Send to Ledger", "-1.5 ETH", "Last week", "0x9d02b85ce7f1364a50bd28e7"],
+    [1, "Receive from Coinbase", "+0.0105 WBTC", "Last month", "0x37f4e0a9c1d85b6207be943d"],
+    [42161, "Swap ETH for ARB", "+1,840.25 ARB", "Last week", "0xc50d8b72e4a1f9360b7d25ea"],
+  ] as [number, string, string, string, string, TxState?][]
+).map(([chainId, title, amount, when, hash, status = "confirmed"], index) => ({
+  id: index + 1,
+  chainId,
+  title,
+  amount,
+  when,
+  hash,
+  status,
+  confirmations: CONFIRMATIONS,
+}))
 
 /** What the wallet did, newest first. Stands in for watching the chain: what's pending gains a confirmation at a time. */
 function useActivity() {
-  const [items, setItems] = React.useState(SAMPLE_ACTIVITY as Activity[])
+  const [items, setItems] = React.useState(SAMPLE_ACTIVITY)
   const pending = items.some((item) => item.status === "pending")
 
   React.useEffect(() => {
@@ -633,11 +779,11 @@ function useActivity() {
     return () => window.clearInterval(timer)
   }, [pending])
 
-  function add(chainId: number, title: string) {
+  function add(entry: Pick<Activity, "chainId" | "title" | "amount">) {
     const bytes = crypto.getRandomValues(new Uint8Array(32))
     const hash = `0x${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`
     setItems((current) => [
-      { id: current.length + 1, chainId, title, hash, status: "pending", confirmations: 0 },
+      { ...entry, id: current.length + 1, when: "Just now", hash, status: "pending", confirmations: 0 },
       ...current,
     ])
   }
@@ -653,9 +799,12 @@ const SHAPES: Record<string, { days: number; from: number; swing: number }> = {
   "1Y": { days: 365, from: 0.42, swing: 0.045 },
 }
 
-/** The same walk every time for a range and a network, ending at `total`. */
-function sampleHistory(range: string, seed: number, end: number, total: number): PricePoint[] {
-  const { days, from, swing } = SHAPES[range]
+const seedOf = (text: string) => Array.from(text).reduce((sum, letter) => sum + letter.charCodeAt(0), 0)
+
+/** The same walk every time for a range and a seed, ending at `total`. `change` is what its last day made, in percent. */
+function sampleHistory(range: string, seed: number, end: number, total: number, change?: number): PricePoint[] {
+  const { days, swing } = SHAPES[range]
+  const from = days === 1 && change !== undefined ? 1 / (1 + change / 100) : SHAPES[range].from
   const steps = 160
   const drift = [0]
   for (let index = 1; index <= steps; index++) {

@@ -125,10 +125,10 @@ export function SpendingLimit({
   const transition: Transition = reduceMotion ? { duration: 0, opacity: FADE } : BAR
 
   return (
-    <div {...props} data-status={status} className={cn("@container w-full", className)}>
-      <div className="flex items-start justify-between gap-3">
+    <div {...props} data-status={status} className={cn("@container relative w-full", className)}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
         {/* Beside Edit, the label takes the button's height so their first lines line up. */}
-        <span id={labelId} className={cn("min-w-0 text-sm text-muted-foreground", onEdit && "py-1")}>
+        <span id={labelId} className={cn("min-w-0 flex-1 basis-20 text-sm text-muted-foreground", onEdit && "py-1")}>
           {label}
         </span>
         {onEdit && (
@@ -139,7 +139,7 @@ export function SpendingLimit({
             // "Edit Monthly limit": the button names what it edits.
             aria-labelledby={`${editId} ${labelId}`}
             className={cn(
-              "h-7 shrink-0 touch-manipulation rounded-full bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
+              "ms-auto h-7 shrink-0 touch-manipulation rounded-full bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}

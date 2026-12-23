@@ -213,6 +213,7 @@ export function PriceChart({
     if (to === undefined) {
       // Escape lets go of the chart before it closes the dialog around it.
       if (event.key === "Escape" && scrubbed !== null) {
+        event.preventDefault()
         event.stopPropagation()
         scrubTo(null)
       }
@@ -234,7 +235,7 @@ export function PriceChart({
   const time = (at: number) => formatTime(at, span, locale, timeZone)
 
   return (
-    <div {...props} aria-busy={loading || undefined} className={cn("@container w-full", className)}>
+    <div {...props} aria-busy={loading || undefined} className={cn("@container relative w-full", className)}>
       {label !== undefined && (
         <div id={labelId} className="mb-1 text-sm text-muted-foreground">
           {label}
@@ -550,7 +551,7 @@ function RangePicker({
             onClick={(event) => onPick(option, event.detail === 0)}
             className={cn(
               // The before: box makes a 44px target for a finger around the 32px button.
-              "relative h-8 min-w-[2.125rem] flex-1 touch-manipulation rounded-full px-1 text-[0.8125rem] font-medium whitespace-nowrap outline-none select-none before:absolute before:inset-x-0 before:-inset-y-1.5",
+              "relative h-8 min-w-[2.125rem] flex-1 touch-manipulation rounded-full px-1 text-[0.8125rem] font-medium whitespace-nowrap outline-none select-none before:absolute before:inset-x-0 before:-inset-y-1.5 @min-[32rem]:min-w-12 @min-[32rem]:flex-none",
               "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50"
             )}

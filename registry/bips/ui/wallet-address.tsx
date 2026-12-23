@@ -81,7 +81,7 @@ export function WalletAddress({
         title={name ? `${name}\n${address}` : address}
         aria-label={`Copy address ${name ?? address}`}
         className={cn(
-          "group inline-flex h-9 max-w-full touch-manipulation items-center gap-2 rounded-full border bg-card ps-1 pe-3 text-sm font-medium text-card-foreground shadow-xs select-none",
+          "group relative inline-flex h-9 max-w-full touch-manipulation items-center gap-2 rounded-full border bg-card ps-1 pe-3 text-sm font-medium text-card-foreground shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           hideAvatar && "ps-3",
@@ -113,8 +113,9 @@ export function WalletAddress({
           </AnimatePresence>
         </span>
       </button>
-      {/* Next to the button, not in it: a button's content is read as its name, not as a live region. */}
-      <span className="sr-only" aria-live="polite">
+      {/* Next to the button, not in it: a button's content is read as its name, not as a live region.
+          Fixed, or it would add to the height of what scrolls around it. */}
+      <span className="sr-only fixed" aria-live="polite">
         {status === "copied" ? "Address copied" : status === "failed" ? "Couldn't copy the address" : ""}
       </span>
     </>

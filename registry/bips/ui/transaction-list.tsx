@@ -148,7 +148,7 @@ export function TransactionList({
 
   if (loading) {
     return (
-      <div {...props} ref={listRef} aria-busy className={cn("w-full", className)}>
+      <div {...props} ref={listRef} aria-busy className={cn("@container relative w-full", className)}>
         <span className="sr-only">Loading transactions</span>
         {[3, 2].map((count, group) => (
           <div key={group} aria-hidden>
@@ -176,7 +176,7 @@ export function TransactionList({
       <div
         {...props}
         ref={listRef}
-        className={cn("w-full px-2 py-8 text-center text-sm text-muted-foreground", className)}
+        className={cn("relative w-full px-2 py-8 text-center text-sm text-muted-foreground", className)}
       >
         {emptyMessage}
       </div>
@@ -184,7 +184,7 @@ export function TransactionList({
   }
 
   return (
-    <div {...props} ref={listRef} className={cn("w-full", className)}>
+    <div {...props} ref={listRef} className={cn("@container relative w-full", className)}>
       <AnimatePresence initial={false}>
         {days.map((day) => (
           <motion.div
@@ -218,7 +218,12 @@ export function TransactionList({
                     exit="gone"
                     className="overflow-hidden rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
                   >
-                    <TransactionRow transaction={transaction} locale={locale} onClick={onTransactionClick} />
+                    <TransactionRow
+                      transaction={transaction}
+                      locale={locale}
+                      timeZone={timeZone}
+                      onClick={onTransactionClick}
+                    />
                   </motion.li>
                 ))}
               </AnimatePresence>
@@ -258,13 +263,16 @@ export function TransactionList({
   )
 }
 
+/** With room to spare the second line gets a column of its own, and the time another. */
 function TransactionRow({
   transaction,
   locale,
+  timeZone,
   onClick,
 }: {
   transaction: Transaction
   locale: string
+  timeZone: string
   onClick?: (transaction: Transaction) => void
 }) {
   const { title, description, amount, currency, status = "completed", original } = transaction
@@ -283,21 +291,36 @@ function TransactionRow({
           {title}
         </div>
         {(description || status !== "completed") && (
-          <div className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted-foreground",
+              status === "completed" && "@min-[40rem]:hidden"
+            )}
+          >
             {status !== "completed" && (
               <span className={cn("shrink-0", declined && "text-negative")}>{declined ? "Declined" : "Pending"}</span>
             )}
-            {status !== "completed" && description && <span aria-hidden>·</span>}
+            {status !== "completed" && description && (
+              <span aria-hidden className="@min-[40rem]:hidden">
+                ·
+              </span>
+            )}
             {description && (
-              <span title={description} className="min-w-0 truncate">
+              <span title={description} className="min-w-0 truncate @min-[40rem]:hidden">
                 {description}
               </span>
             )}
           </div>
         )}
       </div>
+      <div title={description} className="hidden w-[30%] truncate text-sm text-muted-foreground @min-[40rem]:block">
+        {description}
+      </div>
+      <div className="hidden w-16 shrink-0 text-sm text-muted-foreground tabular-nums @min-[40rem]:block">
+        {timeOf(transaction.date, locale, timeZone)}
+      </div>
       {/* Amounts are never cut: the title gives way, and under 6rem the amount moves below it. */}
-      <div className="ms-auto shrink-0 text-end tabular-nums">
+      <div className="ms-auto shrink-0 text-end tabular-nums @min-[40rem]:min-w-32">
         <div
           className={cn(
             "text-sm font-medium whitespace-nowrap transition-colors duration-300",
@@ -427,6 +450,13 @@ function readDate(date: Transaction["date"], timeZone: string): { key: string; t
   // A day without a time is midnight UTC to JavaScript: west of London that reads as the day before.
   const day = typeof date === "string" ? /^\s*(\d{4}-\d{2}-\d{2})\s*$/.exec(date)?.[1] : undefined
   return { key: day ?? dayKey(new Date(time), timeZone), time }
+}
+
+/** "14:05", or nothing for a day sent without a time. */
+function timeOf(date: Transaction["date"], locale: string, timeZone: string) {
+  const time = new Date(date)
+  if (Number.isNaN(time.getTime()) || (typeof date === "string" && !date.includes(":"))) return ""
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(time)
 }
 
 function groupByDay(transactions: Transaction[], timeZone: string): Day[] {

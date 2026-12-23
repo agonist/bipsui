@@ -89,7 +89,7 @@ export function WalletPicker({
   const trying = attempt && wallets.find((wallet) => wallet.id === attempt.id)
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       <ul aria-label={ariaLabel} className="space-y-1">
         {sorted.map((wallet) => {
           const phase = attempt?.id === wallet.id ? attempt.phase : undefined

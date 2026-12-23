@@ -2,7 +2,12 @@
 
 import * as React from "react"
 
-import { PositionCard, type Position, type PositionCardProps } from "@/registry/bips/ui/position-card"
+import {
+  ClosePositionDialog,
+  PositionCard,
+  type Position,
+  type PositionCardProps,
+} from "@/registry/bips/ui/position-card"
 
 const LONG: Position = {
   market: "ETH-PERP",
@@ -60,13 +65,21 @@ const CASES: (PositionCardProps & { key: string })[] = [
 ]
 
 export default function PositionCardWorstCase() {
+  const [closing, setClosing] = React.useState<PositionCardProps | null>(null)
   return (
     <div className="divide-y">
       {CASES.map(({ key, ...props }) => (
         <div key={key} className="py-6 first:pt-0">
-          <PositionCard onClose={refuse} {...props} />
+          <PositionCard onClose={() => setClosing(props)} {...props} />
         </div>
       ))}
+      <ClosePositionDialog
+        position={closing?.position ?? null}
+        currency={closing?.currency}
+        locale={closing?.locale}
+        onDismiss={() => setClosing(null)}
+        onConfirm={refuse}
+      />
     </div>
   )
 }

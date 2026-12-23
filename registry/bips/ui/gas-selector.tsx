@@ -74,7 +74,7 @@ export function GasSelector({
   const wrap = options.length > 3
 
   return (
-    <div {...props} className={cn("@container w-full", className)}>
+    <div {...props} className={cn("@container relative w-full", className)}>
       <div
         role="radiogroup"
         aria-label={labelledBy ? undefined : ariaLabel}

@@ -3,7 +3,14 @@ import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { PositionCard, positionPnl, type Position, type PositionCardProps } from "./position-card"
+import {
+  ClosePositionDialog,
+  PositionCard,
+  positionPnl,
+  type ClosePositionDialogProps,
+  type Position,
+  type PositionCardProps,
+} from "./position-card"
 
 const LONG: Position = {
   market: "ETH-PERP",
@@ -17,14 +24,15 @@ const LONG: Position = {
   liquidationPrice: "3049.60",
 }
 
-type OnClose = NonNullable<PositionCardProps["onClose"]>
-
 function renderCard(position: Partial<Position> = {}, props: Partial<PositionCardProps> = {}) {
   const user = userEvent.setup()
   return { user, ...render(<PositionCard position={{ ...LONG, ...position }} {...props} />) }
 }
 
 const meter = () => screen.getByRole("meter")
+const share = (name: string) => screen.getByRole("radio", { name })
+/** What stands next to a label in the dialog. */
+const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 
 describe("positionPnl", () => {
   it("is what the price moved, times the size", () => {
@@ -95,28 +103,65 @@ describe("PositionCard", () => {
     expect(screen.queryByRole("button")).toBeNull()
   })
 
-  it("closes a share of it, and waits for that", async () => {
-    const waiting: (() => void)[] = []
-    const onClose = vi.fn<OnClose>(() => new Promise<void>((resolve) => waiting.push(resolve)))
+  it("asks for the dialog", async () => {
+    const onClose = vi.fn<() => void>()
     const { user } = renderCard({}, { onClose })
     await user.click(screen.getByRole("button", { name: "Close position" }))
-    await user.click(screen.getByRole("radio", { name: "25%" }))
-    await user.click(screen.getByRole("button", { name: "Close 25%" }))
-    expect(onClose.mock.calls).toEqual([[25, "0.3125"]])
-    const busy = screen.getByRole("button", { name: "Closing" })
-    await user.click(busy)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("ClosePositionDialog", () => {
+  type OnConfirm = ClosePositionDialogProps["onConfirm"]
+
+  function renderDialog(position: Partial<Position>, onConfirm: OnConfirm = () => {}) {
+    const user = userEvent.setup()
+    const onDismiss = vi.fn<() => void>()
+    render(<ClosePositionDialog position={{ ...LONG, ...position }} onDismiss={onDismiss} onConfirm={onConfirm} />)
+    return { user, onDismiss }
+  }
+
+  it("isn't there without a position", () => {
+    render(<ClosePositionDialog position={null} onDismiss={() => {}} onConfirm={() => {}} />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("says what a share comes to", async () => {
+    const { user } = renderDialog({})
+    expect(screen.getByRole("dialog", { name: "Close ETH-PERP" })).toBeTruthy()
+    expect(row("Profit")).toBe("+$76.69")
+    expect(row("Back in your balance")).toBe("$495.59")
+    await user.click(share("50%"))
+    expect(row("You close")).toBe("0.625 ETH")
+    expect(row("Back in your balance")).toBe("$247.79")
+  })
+
+  it("never takes more than the margin", () => {
+    renderDialog({ markPrice: "2000" })
+    expect(row("Back in your balance")).toBe("$0.00")
+  })
+
+  it("closes once, and waits for that before it goes", async () => {
+    const waiting: (() => void)[] = []
+    const onConfirm = vi.fn<OnConfirm>(() => new Promise<void>((resolve) => waiting.push(resolve)))
+    const { user, onDismiss } = renderDialog({}, onConfirm)
+    await user.click(share("25%"))
+    await user.click(screen.getByRole("button", { name: "Close 25%" }))
+    expect(onConfirm.mock.calls).toEqual([[25, "0.3125"]])
+    screen.getByRole("button", { name: "Closing" }).focus()
+    await user.keyboard("{Enter}{Escape}")
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+    expect(onDismiss).not.toHaveBeenCalled()
     await act(async () => waiting[0]())
-    expect(screen.getByRole("button", { name: "Close position" }).getAttribute("aria-expanded")).toBe("false")
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close position" }))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
   it("says so when it didn't close, and keeps the choice", async () => {
-    const { user } = renderCard({}, { onClose: () => Promise.reject(new Error("busy")) })
-    await user.click(screen.getByRole("button", { name: "Close position" }))
-    await user.click(screen.getByRole("radio", { name: "50%" }))
+    const { user, onDismiss } = renderDialog({}, () => Promise.reject(new Error("busy")))
+    await user.click(share("50%"))
     await user.click(screen.getByRole("button", { name: "Close 50%" }))
     expect(screen.getByRole("status").textContent).toBe("It didn't close. The position is as it was.")
     expect(screen.getByRole("button", { name: "Close 50%" })).toBeTruthy()
+    expect(onDismiss).not.toHaveBeenCalled()
   })
 })

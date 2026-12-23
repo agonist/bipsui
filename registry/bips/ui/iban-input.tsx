@@ -167,7 +167,7 @@ export function IbanInput({
   return (
     <div
       className={cn(
-        "w-full rounded-2xl border border-transparent bg-muted/60 px-4 pt-3 pb-2.5 transition-[border-color,background-color] duration-150",
+        "relative w-full rounded-2xl border border-transparent bg-muted/60 px-4 pt-3 pb-2.5 transition-[border-color,background-color] duration-150",
         "has-[[data-iban-input]:focus]:border-ring/40 has-[[data-iban-input]:focus]:bg-muted/40",
         problem && "border-negative/30 has-[[data-iban-input]:focus]:border-negative/50",
         disabled && "opacity-60",

@@ -21,6 +21,26 @@ const CASES: (PaymentSummaryProps & { key: string })[] = [
       { id: "w", label: "Includes packaging deposit of", amount: "3.00", included: true },
     ],
   },
+  // A picture taller than it is wide, next to a name that needs three lines.
+  {
+    key: "pictures",
+    currency: "EUR",
+    lines: [
+      {
+        id: "a",
+        label: "Cold-pressed extra virgin olive oil from Kalamata, gift-wrapped",
+        description: "120 × €11.90",
+        amount: "1428.00",
+        picture: (
+          <svg viewBox="0 0 30 90" preserveAspectRatio="xMidYMid slice" className="bg-warning/30">
+            <circle cx="15" cy="45" r="11" className="fill-warning" />
+          </svg>
+        ),
+      },
+      { id: "b", label: "Salt", amount: "0", picture: <span className="bg-positive/30" /> },
+      { id: "c", label: "Delivery", amount: "7.90" },
+    ],
+  },
   // Amounts no float would keep, in a currency written as a code.
   {
     key: "huge",

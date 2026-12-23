@@ -21,10 +21,10 @@ import {
   DRAW_INLINE,
   EASE_OUT,
   FADE,
-  REVEAL,
-  REVEAL_OUT,
   SPIN_DURATION,
   labelSwap,
+  placePopover,
+  popoverMotion,
   usePrefersReducedMotion,
 } from "@/registry/bips/lib/motion-presets"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
@@ -61,7 +61,7 @@ export interface SwapState {
   quote: SwapQuote | null
 }
 
-export interface SwapWidgetProps extends Omit<React.ComponentProps<"div">, "children" | "onChange"> {
+export interface SwapWidgetProps extends Omit<React.ComponentProps<"div">, "children" | "onChange" | "title"> {
   /** Tokens the person can swap between. They can arrive after the first render. */
   tokens: TokenOption[]
   /** Key (address or symbol) of the token to pay with at first. Default: the first token `defaultTo` leaves. */
@@ -81,6 +81,8 @@ export interface SwapWidgetProps extends Omit<React.ComponentProps<"div">, "chil
   onSwap?: (request: SwapRequest & { quote: SwapQuote }) => void | Promise<void>
   /** Called after the first render and when the pair, the amount or the price changes. */
   onChange?: (state: SwapState) => void
+  /** Text at the top. Default "Swap". Null leaves the row out where something else says it, such as a dialog's title. */
+  title?: React.ReactNode
   /** Maximum slippage in percent, used for "Minimum received". Default 0.5. */
   slippage?: number
   /** Replaces the slippage shown in the corner, for example with a button that opens SlippageSettings. */
@@ -122,6 +124,7 @@ export function SwapWidget({
   refreshInterval = 15_000,
   onSwap,
   onChange,
+  title = "Swap",
   slippage = 0.5,
   settings,
   action,
@@ -150,11 +153,10 @@ export function SwapWidget({
   const [swapError, setSwapError] = React.useState<string | null>(null)
   // Counts "Try again", which asks for the same request once more.
   const [attempt, setAttempt] = React.useState(0)
-  // A flip, a token pick, an inverted rate or the details opened from the keyboard happen at once.
+  // A flip, a token pick or an inverted rate from the keyboard happens at once.
   const [instant, setInstant] = React.useState(false)
   const [rotation, setRotation] = React.useState(0)
   const [inverted, setInverted] = React.useState(false)
-  const [detailsOpen, setDetailsOpen] = React.useState(false)
   const [phase, setPhase] = React.useState<Phase>("idle")
   // After a swap, the amounts fade out before the field empties, so nothing snaps.
   const [clearing, setClearing] = React.useState(false)
@@ -241,7 +243,8 @@ export function SwapWidget({
   const amountOut = hasAmount && shownQuote ? shownQuote.amountOut : ""
 
   const insufficient = Boolean(
-    from?.balance !== undefined && hasAmount && compareAmounts(amountIn, from?.balance ?? "0") > 0
+    // Once swapped, what is left can be less than what was just paid: that isn't a problem.
+    phase === "idle" && from?.balance !== undefined && hasAmount && compareAmounts(amountIn, from.balance) > 0
   )
   // Only a real quote for exactly this request can be swapped: never a stand-in or an old price.
   const canSwap = Boolean(request && activeQuote && !provisional && !quoteFailed && !insufficient && phase === "idle")
@@ -341,9 +344,6 @@ export function SwapWidget({
   }
 
   const slide: Transition = reduceMotion || instant ? { duration: 0 } : { type: "spring", duration: 0.5, bounce: 0.12 }
-  // Typing or a key shows and hides the details at once: a growing panel would move the Swap button under the hand.
-  const detailsIn: Transition = payFocused || instant ? { duration: 0 } : REVEAL
-  const detailsOut: Transition = payFocused || instant ? { duration: 0 } : REVEAL_OUT
   const busy = phase !== "idle"
   // The amounts fade out quickly after a swap, and the empty field fades back in at the usual pace.
   const clearFade = cn(
@@ -355,7 +355,7 @@ export function SwapWidget({
     <div
       {...props}
       className={cn(
-        "w-full max-w-[26rem] rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
+        "relative flex w-full max-w-[26rem] flex-col rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
         className
       )}
       onPointerDownCapture={(event) => {
@@ -363,16 +363,18 @@ export function SwapWidget({
         setInstant(false)
       }}
     >
-      <div className="flex min-h-9 items-center justify-between gap-3 px-3 pb-2">
-        <h3 className="text-base font-semibold">Swap</h3>
-        {settings ?? (
-          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
-            {formatPercent(slippage, { signed: false })} slippage
-          </span>
-        )}
-      </div>
+      {(title !== null || settings) && (
+        <div className="flex min-h-9 items-center justify-between gap-3 px-3 pb-2">
+          <h3 className="text-base font-semibold">{title}</h3>
+          {settings ?? (
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+              {formatPercent(slippage, { signed: false })} slippage
+            </span>
+          )}
+        </div>
+      )}
 
-      <div className="relative" style={{ height: `calc(${WELL_STEP} + ${WELL_HEIGHT})` }}>
+      <div className="relative shrink-0" style={{ height: `calc(${WELL_STEP} + ${WELL_HEIGHT})` }}>
         {(["pay", "receive"] as const).map((role, index) => (
           <div
             key={role}
@@ -574,40 +576,37 @@ export function SwapWidget({
         </motion.button>
       </div>
 
-      <AnimatePresence initial={false}>
-        {from && to && hasAmount && shownQuote && (
-          <motion.div
-            key="details"
-            initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={
-              reduceMotion ? { opacity: 0, transition: detailsOut } : { height: 0, opacity: 0, transition: detailsOut }
-            }
-            transition={detailsIn}
-            className="overflow-hidden"
-          >
-            <SwapDetails
-              from={from}
-              to={to}
-              amountIn={quoteState?.amountIn ?? amountIn}
-              quote={shownQuote}
-              slippage={slippage}
-              inverted={inverted}
-              onInvert={(fromKeyboard) => {
-                setInstant(fromKeyboard)
-                setInverted((value) => !value)
-              }}
-              open={detailsOpen}
-              onOpenChange={(next, fromKeyboard) => {
-                setInstant(fromKeyboard)
-                setDetailsOpen(next)
-              }}
-              instant={instant}
-              animateRate={!payFocused && !instant}
-            />
-          </motion.div>
+      {/* One line that is always there, so the button under it stays put: the price, or why there is none. */}
+      <div className="@container relative my-1 flex min-h-9 items-center px-3 text-[0.8125rem] leading-5">
+        {message ? (
+          <p aria-hidden className="text-negative">
+            {message}
+          </p>
+        ) : from && to && hasAmount && shownQuote ? (
+          <SwapDetails
+            from={from}
+            to={to}
+            amountIn={quoteState?.amountIn ?? amountIn}
+            quote={shownQuote}
+            slippage={slippage}
+            inverted={inverted}
+            onInvert={(fromKeyboard) => {
+              setInstant(fromKeyboard)
+              setInverted((value) => !value)
+            }}
+            animateRate={!payFocused && !instant}
+          />
+        ) : (
+          from?.usdPrice &&
+          to?.usdPrice && (
+            <p className="[overflow-wrap:anywhere] text-muted-foreground tabular-nums">
+              <bdi>
+                1 {from.symbol} ≈ {formatRate(from.usdPrice / to.usdPrice)} {to.symbol}
+              </bdi>
+            </p>
+          )
         )}
-      </AnimatePresence>
+      </div>
 
       {action === undefined ? (
         <button
@@ -616,7 +615,8 @@ export function SwapWidget({
           aria-disabled={!(canSwap || canRetry) || undefined}
           onClick={swap}
           className={cn(
-            "mt-2 grid h-14 w-full touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none",
+            // Made taller than it is, such as in a dialog, the card keeps its button at the bottom.
+            "mt-auto grid h-14 w-full shrink-0 touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none",
             "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] aria-disabled:pointer-events-none",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
             phase === "done"
@@ -662,12 +662,7 @@ export function SwapWidget({
           </AnimatePresence>
         </button>
       ) : (
-        <div className="mt-2">{action}</div>
-      )}
-      {message && (
-        <p aria-hidden className="px-3 pt-2 pb-1 text-center text-[0.8125rem] leading-5 text-negative">
-          {message}
-        </p>
+        <div className="mt-auto">{action}</div>
       )}
       <span className="sr-only" aria-live="polite">
         {announcement}
@@ -684,28 +679,13 @@ interface SwapDetailsProps {
   slippage: number
   inverted: boolean
   onInvert: (fromKeyboard: boolean) => void
-  open: boolean
-  onOpenChange: (open: boolean, fromKeyboard: boolean) => void
-  /** The last action came from the keyboard: open, close and turn without animating. */
-  instant: boolean
   animateRate: boolean
 }
 
-function SwapDetails({
-  from,
-  to,
-  amountIn,
-  quote,
-  slippage,
-  inverted,
-  onInvert,
-  open,
-  onOpenChange,
-  instant,
-  animateRate,
-}: SwapDetailsProps) {
-  const transition: Transition = instant ? { duration: 0 } : REVEAL
-  const exitTransition: Transition = instant ? { duration: 0 } : REVEAL_OUT
+function SwapDetails({ from, to, amountIn, quote, slippage, inverted, onInvert, animateRate }: SwapDetailsProps) {
+  // Whether the last opening or closing came from the keyboard: it then happens at once.
+  const [{ open, instant }, setOpen] = React.useState({ open: false, instant: false })
+  const root = React.useRef<HTMLDivElement>(null)
   const rate = Number(quote.amountOut) / Number(amountIn)
   const shownRate = inverted ? 1 / rate : rate
   const base = inverted ? to : from
@@ -719,9 +699,33 @@ function SwapDetails({
   const impact = quote.priceImpact
   const detailsId = React.useId()
   const reduceMotion = usePrefersReducedMotion()
+  const popover = popoverMotion({ reduceMotion, openInstant: instant, closeInstant: instant })
+
+  React.useEffect(() => {
+    if (!open) return
+    function onPointerDown(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen({ open: false, instant: false })
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => document.removeEventListener("pointerdown", onPointerDown)
+  }, [open])
 
   return (
-    <div className="@container px-3 pt-2.5 text-[0.8125rem]">
+    // The list opens against the row, which is `relative`: over the card, not in it, so nothing moves to make room.
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape from the button or the list inside
+    <div
+      ref={root}
+      className="w-full min-w-0"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return
+        event.preventDefault()
+        setOpen({ open: false, instant: true })
+      }}
+      onBlur={(event) => {
+        if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+          setOpen({ open: false, instant: true })
+      }}
+    >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <button
           type="button"
@@ -745,7 +749,7 @@ function SwapDetails({
           aria-label={
             quote.networkFeeUsd !== undefined ? `Network fee ${formatFiat(quote.networkFeeUsd)}, details` : "Details"
           }
-          onClick={(event) => onOpenChange(!open, event.detail === 0)}
+          onClick={(event) => setOpen({ open: !open, instant: event.detail === 0 })}
           className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:text-foreground"
         >
           {quote.networkFeeUsd !== undefined && (
@@ -772,21 +776,15 @@ function SwapDetails({
           </svg>
         </button>
       </div>
-      <AnimatePresence initial={false}>
+      <AnimatePresence custom={popover.custom}>
         {open && (
           <motion.div
             id={detailsId}
-            initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={
-              reduceMotion
-                ? { opacity: 0, transition: exitTransition }
-                : { height: 0, opacity: 0, transition: exitTransition }
-            }
-            transition={transition}
-            className="overflow-hidden"
+            {...popover.props}
+            ref={placePopover}
+            className="absolute inset-x-0 top-full z-50 mt-1 rounded-2xl border bg-popover px-4 py-3 text-popover-foreground shadow-xl shadow-black/5"
           >
-            <dl className="space-y-1.5 pt-2.5 pb-1 tabular-nums">
+            <dl className="space-y-1.5 tabular-nums">
               {/* Not known isn't the same as none: without a figure there is no row. */}
               {impact !== undefined && Number.isFinite(impact) && (
                 <DetailRow label="Price impact">

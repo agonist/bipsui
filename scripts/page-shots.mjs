@@ -13,9 +13,6 @@ import { promisify } from "node:util"
 const base = process.argv[2]
 if (!base) throw new Error("Give the address of the built site, such as http://localhost:8080")
 
-// The one-column pages are taken on a smaller window, so they aren't lost in the middle of it.
-const SIZES = { "transfer-page": "960,600", "checkout-page": "1100,688" }
-
 const run = promisify(execFile)
 const { items } = JSON.parse(fs.readFileSync("registry.json", "utf8"))
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "page-shots-"))
@@ -23,7 +20,7 @@ fs.mkdirSync("public/pages", { recursive: true })
 
 async function take(name, theme) {
   const shot = path.join(folder, `${name}-${theme}.png`)
-  const size = ["--viewport-size", SIZES[name] ?? "1280,800"]
+  const size = ["--viewport-size", "1280,800"]
   const options = ["--channel", "chrome", "--color-scheme", theme, "--wait-for-timeout", "2500", ...size]
   await run("pnpm", ["dlx", "playwright", "screenshot", ...options, `${base}/view/${name}.html`, shot])
   await run("pnpm", ["dlx", "sharp-cli", "-i", shot, "-o", `public/pages/${name}-${theme}.webp`, "-q", "82"])

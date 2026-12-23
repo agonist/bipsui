@@ -123,7 +123,7 @@ export function CashFlowChart({
     return (
       <div
         {...props}
-        className={cn("grid min-h-36 w-full place-items-center text-sm text-muted-foreground", className)}
+        className={cn("relative grid min-h-36 w-full place-items-center text-sm text-muted-foreground", className)}
       >
         <p className="px-4 text-center text-balance">{emptyMessage}</p>
       </div>
@@ -131,7 +131,7 @@ export function CashFlowChart({
   }
 
   return (
-    <div {...props} aria-busy={loading || undefined} className={cn("@container w-full", className)}>
+    <div {...props} aria-busy={loading || undefined} className={cn("@container relative w-full", className)}>
       {waiting && <span className="sr-only">Loading money in and out</span>}
       <div aria-hidden={waiting || undefined}>
         <p className="flex min-h-5 flex-wrap items-center gap-x-2 text-[0.8125rem] leading-5 text-muted-foreground">

@@ -38,8 +38,13 @@ export interface HoldButtonProps extends Omit<React.ComponentProps<"button">, "o
   pendingLabel?: string
   /** Shown for a moment once it's done. Default "Done". */
   doneLabel?: string
-  /** Shown under the button when `onConfirm` fails. Default "That didn't go through. Try again." */
+  /** Shown when `onConfirm` fails. Default "That didn't go through. Try again." */
   errorMessage?: string
+  /**
+   * Where that is said. "bottom", the default, keeps a line for it under the button. "top" lays it over the
+   * room above, for a button at the bottom of a dialog. Either way the button stays where it is.
+   */
+  errorSide?: "top" | "bottom"
   /** "danger" for what can't be undone, such as closing an account. Default "default". */
   tone?: "default" | "danger"
 }
@@ -56,6 +61,7 @@ export function HoldButton({
   pendingLabel = "Sending",
   doneLabel = "Done",
   errorMessage = "That didn't go through. Try again.",
+  errorSide = "bottom",
   tone = "default",
   disabled = false,
   className,
@@ -150,7 +156,7 @@ export function HoldButton({
     phase === "armed" ? againLabel : phase === "pending" ? pendingLabel : phase === "done" ? doneLabel : children
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("relative w-full", className)}>
       <button
         {...props}
         type="button"
@@ -249,7 +255,13 @@ export function HoldButton({
           </motion.span>
         </AnimatePresence>
       </button>
-      <p role="status" className={cn("px-1 text-[0.8125rem] leading-5 text-negative", failed && "mt-2")}>
+      <p
+        role="status"
+        className={cn(
+          "px-1 text-[0.8125rem] leading-5 text-negative",
+          errorSide === "top" ? "absolute inset-x-0 bottom-full mb-2" : "mt-2 min-h-5"
+        )}
+      >
         {failed ? errorMessage : ""}
       </p>
       {/* The button's new name isn't announced while it has focus, so progress is said here. */}

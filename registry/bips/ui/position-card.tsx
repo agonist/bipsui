@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -13,7 +12,8 @@ import {
   isZeroAmount,
   parseUnits,
 } from "@/registry/bips/lib/crypto-format"
-import { BAR_CSS, SPIN_DURATION, revealMotion, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { BAR_CSS, SPIN_DURATION, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
+import { FlowDialog } from "@/registry/bips/ui/flow-dialog"
 import { RollingNumber } from "@/registry/bips/ui/rolling-number"
 import { TokenIcon, type Token } from "@/registry/bips/ui/token-icon"
 
@@ -56,11 +56,8 @@ export interface PositionCardProps extends Omit<React.ComponentProps<"div">, "ch
   position: Position
   /** Logo and colour of the base token. */
   token?: Pick<Token, "symbol" | "logo" | "color">
-  /**
-   * Adds a Close button. Called with the share to close, in percent, and that share of the size. The
-   * button waits until the promise settles.
-   */
-  onClose?: (share: number, size: string) => void | Promise<unknown>
+  /** Adds a Close button. Open a ClosePositionDialog with it. */
+  onClose?: () => void
   /** ISO 4217 currency for prices and profit. Default "USD". */
   currency?: string
   /** BCP 47 locale. Default "en-US". */
@@ -68,8 +65,7 @@ export interface PositionCardProps extends Omit<React.ComponentProps<"div">, "ch
 }
 
 /**
- * One open leveraged position: what it has made or lost, how far the price is from liquidation, and a
- * way to close all or part of it.
+ * One open leveraged position: what it has made or lost, and how far the price is from liquidation.
  */
 export function PositionCard({
   position,
@@ -82,44 +78,17 @@ export function PositionCard({
 }: PositionCardProps) {
   const { market, side, leverage, size, baseSymbol, entryPrice, markPrice, margin, liquidationPrice, funding } =
     position
-  const id = React.useId().replace(/[^\w-]/g, "")
   const reduceMotion = usePrefersReducedMotion()
-  const [open, setOpen] = React.useState(false)
-  const [instant, setInstant] = React.useState(false)
-  const [share, setShare] = React.useState(100)
-  const [status, setStatus] = React.useState<"idle" | "closing" | "failed">("idle")
-  const closeButton = React.useRef<HTMLButtonElement>(null)
 
   const { pnl, roe } = positionPnl(position)
   const trend = isZeroAmount(pnl) ? "flat" : pnl.startsWith("-") ? "down" : "up"
   const cushion = liquidationPrice === undefined ? undefined : liquidationCushion(position)
-  const closing = shareOf(size, share)
 
   const price = (value: string) => formatPrice(Number(value), { currency, locale })
-  const signed = (value: string | number) => {
-    const amount = Number(value)
-    const text = formatFiat(amount, { currency, locale, compact: Math.abs(amount) >= 1e9 })
-    // Under a cent it reads "<$0.01", or ">-$0.01" for a loss, and needs no plus.
-    return amount > 0 && !text.includes("<") ? `+${text}` : text
-  }
-
-  async function close() {
-    if (!onClose || status === "closing") return
-    setStatus("closing")
-    try {
-      await onClose(share, closing)
-      setStatus("idle")
-      setInstant(false)
-      setOpen(false)
-      // The panel takes the button that had focus with it. Someone who went on elsewhere keeps their place.
-      if (closeButton.current?.parentElement?.contains(document.activeElement)) closeButton.current.focus()
-    } catch {
-      setStatus("failed")
-    }
-  }
+  const signed = (value: string | number) => signedFiat(Number(value), currency, locale)
 
   return (
-    <div {...props} data-side={side} className={cn("@container w-full", className)}>
+    <div {...props} data-side={side} className={cn("@container relative w-full", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-36 items-start gap-[10px]">
           <TokenIcon token={token ?? { symbol: baseSymbol }} size={36} className="mt-0.5" />
@@ -169,7 +138,7 @@ export function PositionCard({
           />
         </Fact>
         {funding !== undefined && !isZeroAmount(funding) && (
-          <Fact label="Funding" className="@min-[24rem]:col-span-4 @min-[24rem]:flex @min-[24rem]:gap-2">
+          <Fact label="Funding" className="@min-[13rem]:col-span-full @min-[13rem]:flex @min-[13rem]:gap-2">
             <bdi>{signed(funding)}</bdi>
           </Fact>
         )}
@@ -208,102 +177,180 @@ export function PositionCard({
       )}
 
       {onClose && (
-        <div className="mt-3.5">
-          <button
-            ref={closeButton}
-            type="button"
-            aria-expanded={open}
-            aria-controls={`${id}-close`}
-            // Not `disabled`: it has to take the focus back the moment the position is closed.
-            aria-disabled={status === "closing" || undefined}
-            onClick={(event) => {
-              if (status === "closing") return
-              setInstant(event.detail === 0)
-              setStatus("idle")
-              setOpen(!open)
-            }}
-            className={cn(
-              "relative h-10 w-full touch-manipulation rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground select-none hover:bg-accent",
-              "transition-[scale,background-color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] aria-disabled:pointer-events-none aria-disabled:opacity-60",
-              "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-              // The before: boxes here make 44px targets for a finger.
-              "before:absolute before:inset-x-0 before:-inset-y-0.5"
-            )}
-          >
-            {open ? "Keep it open" : "Close position"}
-          </button>
-          <AnimatePresence initial={false} custom={instant}>
-            {open && (
-              <motion.div
-                id={`${id}-close`}
-                {...revealMotion(reduceMotion, instant)}
-                // Room for the focus rings, which the clipping would cut.
-                className="-mx-1 overflow-hidden px-1"
-              >
-                <fieldset disabled={status === "closing"} className="pt-3 pb-1">
-                  <legend className="sr-only">How much to close</legend>
-                  <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
-                    {SHARES.map((option) => (
-                      <label
-                        key={option}
-                        className={cn(
-                          "relative grid h-9 cursor-pointer touch-manipulation place-items-center rounded-lg text-[0.8125rem] font-medium tabular-nums select-none before:absolute before:inset-x-0 before:-inset-y-1",
-                          "transition-[scale,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
-                          "has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50",
-                          share === option
-                            ? "bg-card text-foreground shadow-sm dark:bg-foreground/10"
-                            : "text-muted-foreground"
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name={`${id}-share`}
-                          value={option}
-                          checked={share === option}
-                          onChange={() => setShare(option)}
-                          className="sr-only"
-                        />
-                        {option}%
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <p className="mt-2 flex flex-wrap justify-between gap-x-3 px-1 text-[0.8125rem] leading-5 text-muted-foreground tabular-nums">
-                  <bdi>
-                    {formatAmount(closing, { maximumFractionDigits: 4, locale, compact: true })} {baseSymbol}
-                  </bdi>
-                  <span>
-                    {trend === "down" ? "Loss" : "Profit"} about{" "}
-                    <bdi className={TREND_TEXT[trend]}>{signed(shareOf(pnl, share))}</bdi>
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => void close()}
-                  aria-disabled={status === "closing" || undefined}
-                  className={cn(
-                    "mt-2.5 mb-1 flex h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground select-none hover:bg-primary/90",
-                    "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]",
-                    "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                    status === "closing" && "pointer-events-none"
-                  )}
-                >
-                  {status === "closing" && <Spinner reduceMotion={reduceMotion} />}
-                  {status === "closing" ? "Closing" : share === 100 ? "Close it all" : `Close ${share}%`}
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <p
-            role="status"
-            className={cn("px-1 text-[0.8125rem] leading-5 text-negative", status === "failed" && "mt-2")}
-          >
-            {status === "failed" && "It didn't close. The position is as it was."}
-          </p>
-        </div>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onClose}
+          className={cn(
+            "relative mt-3.5 h-10 w-full touch-manipulation rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground select-none hover:bg-accent",
+            "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]",
+            "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+            // The before: box makes a 44px target for a finger.
+            "before:absolute before:inset-x-0 before:-inset-y-0.5"
+          )}
+        >
+          Close position
+        </button>
       )}
     </div>
   )
+}
+
+export interface ClosePositionDialogProps {
+  /** The position to close. The dialog is open while there is one. */
+  position: Position | null
+  /** Called when the person closes the dialog, and once the position is closed: set `position` to null. */
+  onDismiss: () => void
+  /**
+   * Closes a share of the position, in percent, and what that is of its size. The dialog waits until the
+   * promise settles. Throw to say that it didn't close.
+   */
+  onConfirm: (share: number, size: string) => void | Promise<unknown>
+  /** Takes the focus once the whole position is closed and its Close button is gone, such as the list's title. */
+  returnFocus?: React.RefObject<HTMLElement | null>
+  /** ISO 4217 currency for prices and profit. Default "USD". */
+  currency?: string
+  /** BCP 47 locale. Default "en-US". */
+  locale?: string
+}
+
+/** Asks how much of a position to close, and says what that brings back. The numbers follow the price. */
+export function ClosePositionDialog({
+  position,
+  onDismiss,
+  onConfirm,
+  returnFocus,
+  currency = "USD",
+  locale = "en-US",
+}: ClosePositionDialogProps) {
+  const id = React.useId().replace(/[^\w-]/g, "")
+  const reduceMotion = usePrefersReducedMotion()
+  const [share, setShare] = React.useState(100)
+  const [status, setStatus] = React.useState<"idle" | "closing" | "failed">("idle")
+  // Every position starts with all of it.
+  const open = position !== null
+  const [wasOpen, setWasOpen] = React.useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setShare(100)
+      setStatus("idle")
+    }
+  }
+
+  async function confirm(size: string) {
+    if (status === "closing") return
+    setStatus("closing")
+    try {
+      await onConfirm(share, size)
+      setStatus("idle")
+      onDismiss()
+    } catch {
+      setStatus("failed")
+    }
+  }
+
+  const pnl = position ? positionPnl(position).pnl : "0"
+  const closing = position ? shareOf(position.size, share) : "0"
+  const gained = shareOf(pnl, share)
+  // An isolated position can't cost more than its margin.
+  const back = position ? Math.max(0, Number(shareOf(position.margin, share)) + Number(gained)) : 0
+  const trend = isZeroAmount(gained) ? "flat" : gained.startsWith("-") ? "down" : "up"
+
+  return (
+    <FlowDialog
+      open={open}
+      onOpenChange={onDismiss}
+      title={position && `Close ${position.market}`}
+      busy={status === "closing"}
+      returnFocus={returnFocus}
+    >
+      {position && (
+        <>
+          <p className="-mt-1 mb-4 text-center text-sm leading-5 text-muted-foreground tabular-nums">
+            <span className={cn("font-medium", SIDE_TEXT[position.side])}>
+              {position.side === "long" ? "Long" : "Short"}{" "}
+              <bdi>{formatAmount(position.leverage, { maximumFractionDigits: 2, locale })}×</bdi>
+            </span>
+            , opened at <bdi>{formatPrice(Number(position.entryPrice), { currency, locale })}</bdi>
+          </p>
+          <fieldset disabled={status === "closing"}>
+            <legend className="sr-only">How much to close</legend>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.75rem),1fr))] gap-1 rounded-2xl bg-muted p-1">
+              {SHARES.map((option) => (
+                <label
+                  key={option}
+                  className={cn(
+                    "grid h-11 cursor-pointer touch-manipulation place-items-center rounded-xl text-sm font-medium tabular-nums select-none",
+                    "transition-[scale,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+                    "has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50",
+                    share === option
+                      ? "bg-card text-foreground shadow-sm dark:bg-foreground/10"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${id}-share`}
+                    value={option}
+                    checked={share === option}
+                    onChange={() => setShare(option)}
+                    className="sr-only"
+                  />
+                  {option}%
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <dl className="mt-4 space-y-2.5 px-1 text-sm tabular-nums">
+            <Row label="You close">
+              {formatAmount(closing, { maximumFractionDigits: 4, locale, compact: true })} {position.baseSymbol}
+            </Row>
+            <Row label="At about">{formatPrice(Number(position.markPrice), { currency, locale })}</Row>
+            <Row label={trend === "down" ? "Loss" : "Profit"} className={TREND_TEXT[trend]}>
+              {signedFiat(Number(gained), currency, locale)}
+            </Row>
+            <Row label="Back in your balance">{formatFiat(back, { currency, locale, compact: back >= 1e9 })}</Row>
+          </dl>
+          {/* Its line is always there, so nothing moves when it has something to say. */}
+          <p role="status" className="min-h-5 py-1.5 text-center text-[0.8125rem] leading-5 text-negative">
+            {status === "failed" && "It didn't close. The position is as it was."}
+          </p>
+          <button
+            type="button"
+            // Not `disabled`, which would drop the focus.
+            aria-disabled={status === "closing" || undefined}
+            onClick={() => void confirm(closing)}
+            className={cn(
+              "flex min-h-14 w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-2 text-base font-semibold text-primary-foreground select-none hover:bg-primary/90",
+              "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] aria-disabled:pointer-events-none",
+              "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            )}
+          >
+            {status === "closing" && <Spinner reduceMotion={reduceMotion} />}
+            {status === "closing" ? "Closing" : share === 100 ? "Close it all" : `Close ${share}%`}
+          </button>
+        </>
+      )}
+    </FlowDialog>
+  )
+}
+
+function Row({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap justify-between gap-x-4 leading-5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn("ms-auto font-medium", className)}>
+        <bdi>{children}</bdi>
+      </dd>
+    </div>
+  )
+}
+
+/** "+$76.69". Under a cent it reads "<$0.01", or ">-$0.01" for a loss, and needs no plus. */
+function signedFiat(amount: number, currency: string, locale: string) {
+  const text = formatFiat(amount, { currency, locale, compact: Math.abs(amount) >= 1e9 })
+  return amount > 0 && !text.includes("<") ? `+${text}` : text
 }
 
 const SIDE_TEXT = { long: "text-positive", short: "text-negative" }

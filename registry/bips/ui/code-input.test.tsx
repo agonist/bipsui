@@ -10,7 +10,7 @@ type OnValueChange = NonNullable<CodeInputProps["onValueChange"]>
 type OnComplete = NonNullable<CodeInputProps["onComplete"]>
 type OnResend = NonNullable<CodeInputProps["onResend"]>
 
-const ERROR = "That code didn't work. Check it and try again."
+const ERROR = "That code didn't work. Try again."
 
 function field() {
   return screen.getByRole<HTMLInputElement>("textbox", { name: "Verification code" })

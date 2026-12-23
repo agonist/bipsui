@@ -159,7 +159,7 @@ export function ApproveButton({
   const labelKey = phase === "idle" ? "idle" : phase
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       {showSteps && (
         <ol className="mb-3 flex items-center gap-2 px-1 text-xs font-medium">
           <Step number={1} done={approved} current={!approved} animated={filling} reduceMotion={reduceMotion}>

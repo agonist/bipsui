@@ -283,7 +283,7 @@ export function OrderBook({
       aria-label={label ? undefined : (props["aria-label"] ?? "Order book")}
       aria-busy={loading || undefined}
       data-order-book=""
-      className={cn("@container w-full", className)}
+      className={cn("@container relative w-full", className)}
     >
       {(label || showTicks) && (
         <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 ps-2 pe-1">
@@ -338,7 +338,10 @@ export function OrderBook({
                   )}
                 >
                   <span className="sr-only">Last price </span>
-                  {formatBookPrice(last, Math.max(priceDigits, significantDigits(last)))}
+                  {formatBookPrice(
+                    last,
+                    Math.max(priceDigits, significantDigits(last), Math.min(fractionDigits(last), 2))
+                  )}
                   <TrendIcon trend={trend} />
                   {trend && <span className="sr-only">, {trend}</span>}
                 </span>

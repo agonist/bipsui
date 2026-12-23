@@ -113,7 +113,7 @@ export function ReceiveCard({
       {...props}
       aria-busy={loading || props["aria-busy"]}
       className={cn(
-        "w-full max-w-[20rem] rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
+        "relative w-full max-w-[20rem] rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
         className
       )}
     >

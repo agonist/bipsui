@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { formatUnits, parseUnits } from "@/registry/bips/lib/crypto-format"
-import { PositionCard, type Position } from "@/registry/bips/ui/position-card"
+import { ClosePositionDialog, PositionCard, type Position } from "@/registry/bips/ui/position-card"
 
 import { DemoButton, DemoControls } from "./demo-controls"
 import { DEMO_TOKENS } from "./tokens"
@@ -31,6 +31,8 @@ export default function PositionCardDemo() {
   const [position, setPosition] = React.useState<typeof OPENED | null>(OPENED)
   const [target, setTarget] = React.useState(START)
   const [mark, setMark] = React.useState(START)
+  const [closing, setClosing] = React.useState(false)
+  const again = React.useRef<HTMLButtonElement>(null)
 
   React.useEffect(() => {
     if (!inView) return
@@ -66,12 +68,17 @@ export default function PositionCardDemo() {
     <div ref={ref} className="flex w-full max-w-md flex-col items-center gap-4">
       <div className="w-full rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
         {position ? (
-          <PositionCard position={{ ...position, markPrice: mark.toFixed(2) }} token={ETH} onClose={close} />
+          <PositionCard
+            position={{ ...position, markPrice: mark.toFixed(2) }}
+            token={ETH}
+            onClose={() => setClosing(true)}
+          />
         ) : (
-          <div className="grid min-h-56 place-items-center text-center text-sm text-muted-foreground">
+          <div className="grid min-h-64 place-items-center text-center text-sm text-muted-foreground">
             <div>
               <p>No open positions.</p>
               <button
+                ref={again}
                 type="button"
                 onClick={() => setPosition(OPENED)}
                 className="mt-3 h-9 rounded-full bg-secondary px-4 font-medium text-secondary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
@@ -82,6 +89,12 @@ export default function PositionCardDemo() {
           </div>
         )}
       </div>
+      <ClosePositionDialog
+        position={closing && position ? { ...position, markPrice: mark.toFixed(2) } : null}
+        onDismiss={() => setClosing(false)}
+        onConfirm={close}
+        returnFocus={again}
+      />
       <DemoControls>
         <DemoButton onClick={() => moveTo(NEAR_LIQUIDATION)}>Crash the price</DemoButton>
         <DemoButton onClick={() => moveTo(START)}>Recover</DemoButton>

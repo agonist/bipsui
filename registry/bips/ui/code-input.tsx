@@ -57,7 +57,7 @@ export function CodeInput({
   onComplete,
   groups,
   label = "Verification code",
-  errorMessage = "That code didn't work. Check it and try again.",
+  errorMessage = "That code didn't work. Try again.",
   onResend,
   resendAfter = 30,
   disabled = false,
@@ -185,7 +185,7 @@ export function CodeInput({
 
   const offsets = sizes.map((_, group) => sizes.slice(0, group).reduce((total, size) => total + size, 0))
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("relative w-full", className)}>
       {/* A code reads left to right in every language. */}
       <div ref={scope} dir="ltr" className="relative">
         <div aria-hidden className={cn("flex items-center justify-center gap-1.5 sm:gap-2", disabled && "opacity-50")}>
@@ -244,11 +244,12 @@ export function CodeInput({
         />
       </div>
 
-      <div className="mt-3 flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.8125rem] leading-5">
+      {/* Each has a line of its own, always there: a message moves neither the resend button nor what follows. */}
+      <div className="mt-3 flex flex-col items-center gap-1 text-center text-[0.8125rem] leading-5">
         <p
           id={messageId}
           className={cn(
-            "flex items-center gap-1.5",
+            "flex min-h-5 items-center gap-1.5",
             failed ? "text-negative" : status === "right" ? "text-positive" : "text-muted-foreground"
           )}
         >
@@ -256,14 +257,16 @@ export function CodeInput({
           {message}
         </p>
         {onResend && (
-          <Resend
-            after={resendAfter}
-            disabled={disabled}
-            reduceMotion={reduceMotion}
-            // Hidden, not removed, while a code is checked: the countdown keeps its place.
-            hidden={status === "checking" || status === "right"}
-            onResend={resend}
-          />
+          <div className="grid min-h-6 place-items-center">
+            <Resend
+              after={resendAfter}
+              disabled={disabled}
+              reduceMotion={reduceMotion}
+              // Hidden, not removed, while a code is checked: the countdown keeps its place.
+              hidden={status === "checking" || status === "right"}
+              onResend={resend}
+            />
+          </div>
         )}
       </div>
       <span className="sr-only" aria-live="polite">

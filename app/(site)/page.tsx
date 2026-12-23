@@ -16,6 +16,7 @@ import CashFlowChartDemo from "@/demos/cash-flow-chart-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
 import CurrencyConverterDemo from "@/demos/currency-converter-demo"
 import CurrencySelectDemo from "@/demos/currency-select-demo"
+import FlowDialogDemo from "@/demos/flow-dialog-demo"
 import GasSelectorDemo from "@/demos/gas-selector-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
 import HoldButtonDemo from "@/demos/hold-button-demo"
@@ -254,9 +255,14 @@ export default function Home() {
           <Tile slug="payment-summary">
             <PaymentSummaryDemo />
           </Tile>
-          <Tile slug="hold-button">
-            <HoldButtonDemo />
-          </Tile>
+          <div className="grid gap-4">
+            <Tile slug="flow-dialog">
+              <FlowDialogDemo />
+            </Tile>
+            <Tile slug="hold-button">
+              <HoldButtonDemo />
+            </Tile>
+          </div>
           <Tile slug="money-input">
             <MoneyInputDemo />
           </Tile>

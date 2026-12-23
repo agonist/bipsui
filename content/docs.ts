@@ -99,6 +99,12 @@ export function Swap() {
             description: "Called after the first render and when the pair, the amount or the price changes.",
           },
           {
+            name: "title",
+            type: "ReactNode",
+            default: '"Swap"',
+            description: "Text at the top. Null leaves the row out where something else says it, such as a dialog.",
+          },
+          {
             name: "settings",
             type: "ReactNode",
             description:
@@ -298,7 +304,8 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
 />`,
     notes: [
       "Tokens are sorted by value. Ones with no balance are left out, and ones without a price go last, out of the total, with a line saying how many.",
-      "Balances under $1, and tokens with no price (mostly spam airdrops), start hidden behind Show small balances.",
+      "Balances under $1, and tokens with no price (mostly spam airdrops), open in a dialog, so the list keeps its length.",
+      "From 40rem wide each token gets columns: its price, its last day as a line when you pass history, its share, and its value.",
       "The total rolls when prices move. Its 24h change is worked out from each token's own change.",
       "Long lists show a page at a time, 50 more per click, so a wallet with a thousand airdrops stays quick.",
       "loading shows placeholder rows; they pulse only for people who haven't asked for less motion.",
@@ -347,6 +354,11 @@ const [token, setToken] = React.useState<TokenOption | null>(null)
             name: "change24h",
             type: "number",
             description: "Price change over 24 hours, in percent: 1.8 means +1.8%.",
+          },
+          {
+            name: "history",
+            type: "number[]",
+            description: "Its price over the last day, oldest first: a small line where the list is wide enough.",
           },
         ],
       },
@@ -722,7 +734,7 @@ const [recipient, setRecipient] = React.useState<AddressDetails | null>(null)
 <button aria-disabled={recipient?.status !== "valid"}>Send</button>`,
     notes: [
       "A mixed-case address carries a checksum in its capitals. It is checked with keccak-256, so one mistyped character is caught before the money leaves. An address in one case has none, and is accepted.",
-      "Scammers send dust from addresses that start and end like one you know, hoping you copy theirs from your history. When the address looks like one in known but isn't, the field says so and shows the two side by side.",
+      "Scammers send dust from addresses that start and end like one you know, hoping you copy theirs from your history. When the address looks like one in known but isn't, the field says so, and Compare opens the two under each other with what differs marked.",
       "The address is never shortened in the field: it wraps, and the ends that people check stand out once it is complete.",
       "Names resolve once typing pauses. An answer that comes after the text has changed is ignored, and a failed lookup offers to try again.",
       "A pasted link gives its address: a block explorer's page, or a payment request. For a token request that is the person paid, not the token's contract.",
@@ -1371,29 +1383,36 @@ const SIDES = [
   {
     slug: "position-card",
     group: "Crypto",
-    usage: `import { PositionCard } from "@/components/ui/position-card"
+    usage: `import { ClosePositionDialog, PositionCard, type Position } from "@/components/ui/position-card"
 
-<PositionCard
-  position={{
-    market: "ETH-PERP",
-    side: "long",
-    leverage: 10,
-    size: "1.25",
-    baseSymbol: "ETH",
-    entryPrice: "3351.20",
-    markPrice: mark, // from your feed
-    margin: "418.90",
-    liquidationPrice: "3049.60",
-    funding: "-1.84",
-  }}
-  onClose={(share, size) => closePosition(id, size)}
+const [closing, setClosing] = React.useState<Position | null>(null)
+
+const position: Position = {
+  market: "ETH-PERP",
+  side: "long",
+  leverage: 10,
+  size: "1.25",
+  baseSymbol: "ETH",
+  entryPrice: "3351.20",
+  markPrice: mark, // from your feed
+  margin: "418.90",
+  liquidationPrice: "3049.60",
+  funding: "-1.84",
+}
+
+<PositionCard position={position} onClose={() => setClosing(position)} />
+<ClosePositionDialog
+  position={closing}
+  onDismiss={() => setClosing(null)}
+  onConfirm={(share, size) => closePosition(id, size)}
 />`,
     notes: [
       "Profit is (mark − entry) × size, the other way round for a short, plus funding. It is worked out exactly from the decimal strings, with no float in between.",
       "The percentage is profit over margin, which is what traders compare, not the move in price.",
       "The bar is the way left to liquidation: full at the entry price or better, empty at liquidation, amber under half, and red under a fifth or when liquidation is less than 1% away. It empties the same way for a long and a short.",
       "Your protocol decides the liquidation price: fees and maintenance margin differ, so it is passed in rather than guessed. Leave it out when nothing can be liquidated.",
-      "Close opens a choice of 25, 50, 75 or 100%, says what that comes to, and passes the exact share of the size. If the promise rejects, the card says the position is as it was.",
+      "ClosePositionDialog offers 25, 50, 75 or 100%, says what that comes to, and passes the exact share of the size. If the promise rejects, it says the position is as it was.",
+      "One dialog does for a whole list of positions, and works just as well behind a button in a table's row.",
       "positionPnl is exported, to add up several positions the same way.",
     ],
     api: [
@@ -1408,9 +1427,42 @@ const SIDES = [
           },
           {
             name: "onClose",
+            type: "() => void",
+            description: "Adds a Close button. Open ClosePositionDialog from it.",
+          },
+          {
+            name: "currency",
+            type: "string",
+            default: '"USD"',
+            description: "ISO 4217 currency for prices and profit.",
+          },
+          { name: "locale", type: "string", default: '"en-US"', description: "Locale for every number." },
+        ],
+      },
+      {
+        title: "ClosePositionDialog",
+        props: [
+          {
+            name: "position",
+            type: "Position | null",
+            description: "The position to close. The dialog is open while there is one.",
+          },
+          {
+            name: "onDismiss",
+            type: "() => void",
+            description: "Called when the person closes the dialog, and once the position is closed: go back to null.",
+          },
+          {
+            name: "onConfirm",
             type: "(share: number, size: string) => void | Promise<unknown>",
             description:
-              "Adds a Close button. Gets the share in percent and that share of the size, and waits until the promise settles.",
+              "Closes that share, in percent, and what it is of the size. The dialog waits until the promise settles.",
+          },
+          {
+            name: "returnFocus",
+            type: "RefObject<HTMLElement | null>",
+            description:
+              "Takes the focus once the whole position is closed and its Close button is gone, such as the list's title.",
           },
           {
             name: "currency",
@@ -1864,7 +1916,7 @@ const [method, setMethod] = React.useState("visa")
       "They are native radio buttons in a fieldset: arrow keys move, and with a name the picked id goes along with the form.",
       "An expired card stays where people look for it, switched off, with an Update button when you pass onUpdate. Its month counts until the last day, on the viewer's calendar.",
       "When a method can't be used, say why in unavailable. The reason stays readable next to it.",
-      "Details open under the picked method: with a click they unfold, from the keyboard they are there at once.",
+      "Details are one place under the list, as tall as the longest of them, so picking another method moves nothing. For more than a line or a field, open a dialog.",
     ],
     api: [
       {
@@ -1889,7 +1941,8 @@ const [method, setMethod] = React.useState("visa")
           {
             name: "details",
             type: "(method: PaymentMethod) => ReactNode",
-            description: "Shown under the picked method, such as a security code to type again or a note.",
+            description:
+              "A line about the picked method, shown under the list. Room for the longest one is always kept.",
           },
           { name: "onAdd", type: "() => void", description: "Adds a last row to add another method." },
           { name: "addLabel", type: "string", default: '"Add a payment method"', description: "Text of that row." },
@@ -1968,6 +2021,7 @@ const [method, setMethod] = React.useState("visa")
       "Mark a line included when it is already part of the others, such as VAT in shop prices: it goes under the total and isn't added.",
       "Lines that come and go open and close in place, and the total rolls to its new value.",
       "Put a promo code field in children: it sits between the lines and the total.",
+      "Give the things in a basket a picture, and the order and what it comes to are one list.",
     ],
     api: [
       {
@@ -1998,15 +2052,91 @@ const [method, setMethod] = React.useState("visa")
           { name: "amount", type: "string", description: 'Decimal string. Below zero for a discount: "-5.00".' },
           { name: "description", type: "ReactNode", description: "A second line under the label." },
           {
+            name: "picture",
+            type: "ReactNode",
+            description: "What it looks like: a photo or a drawing, cut to a rounded square in front of the label.",
+          },
+          {
             name: "included",
             type: "boolean",
             description: "Already part of the other amounts: shown under the total, not added to it.",
+          },
+          {
+            name: "freeLabel",
+            type: "string",
+            default: "the summary's",
+            description:
+              'What this line says when it costs nothing: "–" keeps the place of a discount that isn\'t used yet.',
           },
         ],
       },
       {
         title: "totalOf(lines, currency)",
         props: [{ name: "returns", type: "string", description: "What the lines come to, as a decimal string." }],
+      },
+    ],
+  },
+  {
+    slug: "flow-dialog",
+    group: "Payments",
+    usage: `import { FlowDialog } from "@/components/ui/flow-dialog"
+
+<FlowDialog
+  open={open}
+  onOpenChange={setOpen}
+  title={step === "amount" ? "Add money" : "Check and confirm"}
+  step={step}
+  onBack={step === "review" ? () => setStep("amount") : undefined}
+  busy={sending}
+  className="min-h-[24rem]"
+>
+  {step === "amount" ? <Amount data-autofocus /> : <Review />}
+  <button className="mt-auto …">Continue</button>
+</FlowDialog>`,
+    notes: [
+      "Opening a task in a dialog keeps the page behind it still: nothing on it grows, and nothing gets pushed away.",
+      "Give it a min-h that holds the tallest step, and put mt-auto on the button. It then keeps one size, with the button in one place, from the first step to the last. In rem, it grows with the person's text size.",
+      "On a phone it is a sheet from the bottom. Pull it down by its header to close it, or let go early and it comes back. With the keyboard open it stays in the part that can be seen.",
+      "It is a native dialog: the page behind can't be reached, Escape and a press beside it close it, and the focus goes back to what opened it. Pass returnFocus for when that is gone by then.",
+      "Each step starts at the field marked data-autofocus, or at its title, which a screen reader then reads. With the mouse a new step slides in from its side; from the keyboard it is there at once.",
+      "While busy it can't be closed or gone back from, so nobody walks away from a payment without its answer.",
+      "For a moment after it opens or changes step it takes no second click, so a double-click on Continue doesn't confirm what nobody has read.",
+    ],
+    api: [
+      {
+        title: "FlowDialog",
+        props: [
+          { name: "open", type: "boolean", description: "Whether it is on screen." },
+          {
+            name: "onOpenChange",
+            type: "(open: boolean) => void",
+            description: "Called with false for the cross, Escape, a press beside it and a swipe down.",
+          },
+          { name: "title", type: "ReactNode", description: "What it is about. Also its name for screen readers." },
+          { name: "description", type: "ReactNode", description: "A line under the title." },
+          {
+            name: "step",
+            type: "string",
+            description: "Name of the step on screen. A new one slides in and takes the focus with it.",
+          },
+          { name: "onBack", type: "() => void", description: "Adds a back button in front of the title." },
+          {
+            name: "busy",
+            type: "boolean",
+            default: "false",
+            description: "Something is on its way: no closing and no going back until it is done.",
+          },
+          {
+            name: "returnFocus",
+            type: "RefObject<HTMLElement | null>",
+            description: "Takes the focus on closing when what opened the dialog is gone, such as a removed row.",
+          },
+          {
+            name: "className",
+            type: "string",
+            description: "For the panel. A min-h that holds the tallest step keeps it one size.",
+          },
+        ],
       },
     ],
   },
@@ -2022,7 +2152,7 @@ const [method, setMethod] = React.useState("visa")
       "It fills evenly while held, since it shows time passing, and empties at once when let go. Sliding off cancels, as with any button.",
       "Holding isn't possible for everyone. A short press asks for a second one, Press again, or hold, and two presses do the same as a hold. Screen readers and voice control work that way too. A nervous double-click doesn't count as two presses.",
       "Space and Enter work like a finger: hold them, or press twice.",
-      "onConfirm runs once. While its promise is pending the button waits, then says it's done; if it rejects, a line under the button says so and it is ready again.",
+      "onConfirm runs once. While its promise is pending the button waits, then says it's done; if it rejects, a line under the button says so and it is ready again. Room for that line is always kept, so nothing moves.",
       "Use it where a mistake costs money or can't be undone, once per flow. On an everyday action it is only slow.",
     ],
     api: [
@@ -2049,7 +2179,14 @@ const [method, setMethod] = React.useState("visa")
             description: "Shown while onConfirm runs.",
           },
           { name: "doneLabel", type: "string", default: '"Done"', description: "Shown for a moment afterwards." },
-          { name: "errorMessage", type: "string", description: "Shown under the button when onConfirm fails." },
+          { name: "errorMessage", type: "string", description: "Shown when onConfirm fails." },
+          {
+            name: "errorSide",
+            type: '"top" | "bottom"',
+            default: '"bottom"',
+            description:
+              '"bottom" keeps a line for it under the button. "top" lays it over the room above, for a button at the bottom of a dialog.',
+          },
           {
             name: "tone",
             type: '"default" | "danger"',
@@ -2083,6 +2220,7 @@ const transactions: Transaction[] = [
       "Money in is green with a plus; pending money is grey; declined money is struck through. Foreign spending shows what it cost in its own currency underneath.",
       "A transaction newer than the ones on screen slides in at the top. Older pages from Show more just appear below, and from the keyboard focus moves to the first of them.",
       "Amounts are never cut off: long merchant names give way instead.",
+      "From 40rem wide the description and the time get columns of their own.",
     ],
     api: [
       {

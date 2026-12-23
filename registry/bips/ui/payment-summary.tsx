@@ -17,8 +17,12 @@ export interface PaymentLine {
   amount: string
   /** A second line under the label. */
   description?: React.ReactNode
+  /** What it looks like: a photo or a drawing, cut to a rounded square in front of the label. */
+  picture?: React.ReactNode
   /** Already part of the other amounts, such as VAT in shop prices: shown under the total, not added to it. */
   included?: boolean
+  /** What this line says when it costs nothing, instead of the summary's `freeLabel`: "–" for a discount not used. */
+  freeLabel?: string
 }
 
 export interface PaymentSummaryProps extends Omit<React.ComponentProps<"div">, "children"> {
@@ -58,10 +62,10 @@ export function PaymentSummary({
   const mark = new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === "decimal")?.value
 
   return (
-    <div {...props} className={cn("@container w-full text-sm", className)}>
+    <div {...props} className={cn("@container relative w-full text-sm", className)}>
       <dl>
         <AnimatePresence initial={false}>
-          {added.map((line) => {
+          {added.map((line, index) => {
             const sign = compareMoney(line.amount, "0")
             return (
               <motion.div
@@ -75,20 +79,44 @@ export function PaymentSummary({
                 }
                 className="overflow-hidden"
               >
-                <div className="flex flex-wrap justify-between gap-x-4 py-1.5 leading-5">
-                  <dt className="min-w-0 flex-1 basis-24">
-                    <span className="text-pretty [overflow-wrap:break-word] text-muted-foreground">{line.label}</span>
-                    {line.description && (
-                      <span className="block text-[0.8125rem] text-pretty text-muted-foreground/80">
-                        {line.description}
+                <div
+                  className={cn(
+                    "flex flex-wrap justify-between gap-x-4 leading-5",
+                    line.picture ? "items-center py-2" : "py-1.5",
+                    // Set apart from the things above it.
+                    !line.picture && added[index - 1]?.picture && "pt-4"
+                  )}
+                >
+                  <dt className={cn("min-w-0 flex-1 basis-24", line.picture && "flex basis-44 items-center gap-3.5")}>
+                    {line.picture && (
+                      <span
+                        aria-hidden
+                        className="grid size-[56px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-muted *:size-full *:object-cover"
+                      >
+                        {line.picture}
                       </span>
                     )}
+                    <span className="min-w-0">
+                      <span
+                        className={cn(
+                          "text-pretty [overflow-wrap:break-word]",
+                          line.picture ? "font-medium" : "text-muted-foreground"
+                        )}
+                      >
+                        {line.label}
+                      </span>
+                      {line.description && (
+                        <span className="block text-[0.8125rem] text-pretty text-muted-foreground tabular-nums">
+                          {line.description}
+                        </span>
+                      )}
+                    </span>
                   </dt>
                   <dd
-                    className={cn("ms-auto tabular-nums", sign < 0 && "text-positive")}
+                    className={cn("ms-auto tabular-nums", line.picture && "font-medium", sign < 0 && "text-positive")}
                     style={{ fontSize: fit(money(line.amount), 0.875) }}
                   >
-                    <bdi>{sign === 0 ? freeLabel : money(line.amount)}</bdi>
+                    <bdi>{sign === 0 ? (line.freeLabel ?? freeLabel) : money(line.amount)}</bdi>
                   </dd>
                 </div>
               </motion.div>

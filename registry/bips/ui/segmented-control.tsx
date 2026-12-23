@@ -65,7 +65,7 @@ export function SegmentedControl<Value extends string>({
       role="radiogroup"
       aria-disabled={disabled || undefined}
       // Segments share the width evenly. With large text they go onto a second row before a word breaks.
-      className={cn("flex flex-wrap rounded-3xl bg-muted p-1", className)}
+      className={cn("relative flex flex-wrap rounded-3xl bg-muted p-1", className)}
     >
       {options.map((option) => {
         const checked = option.value === value

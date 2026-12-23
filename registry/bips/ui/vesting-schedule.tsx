@@ -310,7 +310,7 @@ export function VestingSchedule({
     phase === "claiming" ? "Claiming" : phase === "claimed" ? `Claimed ${claimedText}` : unlockMessage
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       <div className="rounded-2xl bg-muted/60 px-4 py-3.5">
         <div className="text-sm text-muted-foreground">{label}</div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -913,7 +913,7 @@ function Placeholder({
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & { hasCliff: boolean; hasButton: boolean }) {
   return (
-    <div {...props} aria-busy className={cn("w-full", className)}>
+    <div {...props} aria-busy className={cn("relative w-full", className)}>
       <span className="sr-only">Loading vesting schedule</span>
       <div aria-hidden>
         <div className="rounded-2xl bg-muted/60 px-4 py-3.5">

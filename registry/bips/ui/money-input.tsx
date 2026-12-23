@@ -232,7 +232,7 @@ export function MoneyInput({
   )
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("relative w-full", className)}>
       <div
         className={cn(
           "rounded-2xl border border-transparent bg-muted/60 px-4 py-3.5",

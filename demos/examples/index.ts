@@ -12,6 +12,7 @@ import CashFlowChartYear from "./cash-flow-chart-year"
 import CodeInputBackup from "./code-input-backup"
 import CurrencyConverterSimple from "./currency-converter-simple"
 import CurrencySelectShort from "./currency-select-short"
+import FlowDialogSingle from "./flow-dialog-single"
 import HealthFactorLevels from "./health-factor-levels"
 import HoldButtonDanger from "./hold-button-danger"
 import IbanInputCountries from "./iban-input-countries"
@@ -109,6 +110,15 @@ export const EXAMPLES: Record<string, Example[]> = {
         "Without a fee, an expiry or onContinue it is a plain calculator. When there is no rate, it offers to try again.",
       component: CurrencyConverterSimple,
       file: "demos/examples/currency-converter-simple.tsx",
+    },
+  ],
+  "flow-dialog": [
+    {
+      id: "single",
+      title: "One view",
+      description: "Without steps it is as tall as what is in it: the details of a payment, opened from its row.",
+      component: FlowDialogSingle,
+      file: "demos/examples/flow-dialog-single.tsx",
     },
   ],
   "payment-method-select": [

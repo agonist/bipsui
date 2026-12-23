@@ -147,7 +147,7 @@ export function SlippageSettings({
   const highlighted = customActive ? "custom" : value
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       {/* The custom field wraps under the options when the row is too narrow for both. */}
       <div className={cn("flex flex-wrap gap-1 rounded-2xl bg-muted p-1", disabled && "opacity-60")}>
         <div

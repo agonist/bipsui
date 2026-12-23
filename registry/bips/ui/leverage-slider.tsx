@@ -349,7 +349,7 @@ export function LeverageSlider({
   }
 
   return (
-    <div {...props} className={cn("w-full", disabled && "opacity-50", className)}>
+    <div {...props} className={cn("relative w-full", disabled && "opacity-50", className)}>
       {/* The field goes under the label where the two don't fit side by side, as with large text. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span id={labelId} className="text-sm font-medium">

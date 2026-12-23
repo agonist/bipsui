@@ -168,7 +168,8 @@ function Digit({ digit, transition, reduced = false }: { digit: number; transiti
     )
   }
   return (
-    <span className="relative inline-block [clip-path:inset(0)]">
+    // Clipped for the eye, and contained: ten digits tall, it would otherwise add blank room to whatever scrolls.
+    <span className="relative inline-block contain-paint [clip-path:inset(0)]">
       <span className="invisible">0</span>
       <motion.span
         className="absolute inset-x-0 top-0 flex flex-col items-center"

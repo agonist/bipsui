@@ -104,7 +104,7 @@ export function AmountInput({
   return (
     <div
       className={cn(
-        "w-full rounded-2xl border border-transparent bg-muted/60 px-4 py-3.5",
+        "relative w-full rounded-2xl border border-transparent bg-muted/60 px-4 py-3.5",
         "has-[[data-amount-input]:focus]:border-ring/40 has-[[data-amount-input]:focus]:bg-muted/40",
         problem && "border-negative/30 has-[[data-amount-input]:focus]:border-negative/50",
         disabled && "opacity-60",

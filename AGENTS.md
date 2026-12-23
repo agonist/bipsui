@@ -72,15 +72,21 @@ the site deploys.
   takes it from a field someone went on typing in.
 - Nothing moves under a finger by itself: new rows from a feed go after the ones
   already there, and text that comes later has its room kept.
-- A page (`registry/bips/pages/`) is one file that runs with no props. Sample data and
-  the fake requests come last, under a comment that says what to swap. Dates are made
+- Nothing on a screen grows, unfolds or pushes the rest away because of a press. A task
+  or more detail opens in a `FlowDialog`, whose steps share one `min-h-[…rem]` with
+  the button at the bottom (`mt-auto`). A line that comes and goes keeps its room.
+- A component's root is `relative`: its `sr-only` text is placed absolutely, and would
+  otherwise add blank room under a scroll area around it.
+- A page (`registry/bips/pages/`) is one file that runs with no props. On a wide screen it
+  fills the window and lists scroll inside their cards. Sample data and the fake
+  requests come last, under a comment that says what to swap. Dates are made
   in the browser, with `loading` until then, as the site is rendered ahead of time.
 - Motion: animate transform and opacity, use springs for things people can
   interrupt, skip animation for keyboard-triggered changes, and honour reduced
   motion with `usePrefersReducedMotion()` from `motion-presets` (Motion's own
   `useReducedMotion()` breaks hydration when reduced motion is on).
-- A panel that opens by its height uses `revealMotion()`. Where a change arrives without
-  its event, `fromKeyboard()` says whether to skip the motion.
+- Where a change arrives without its event, `fromKeyboard()` says whether to skip the
+  motion.
 - `pnpm typecheck` also checks registry code with `tsconfig.registry.json`:
   ES2017 target, ES2022 lib, no Node types, the floor of the app templates it
   installs into. Write `BigInt(0)`, not `0n`, and declare any newer `Intl` or

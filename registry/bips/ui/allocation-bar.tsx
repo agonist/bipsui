@@ -187,7 +187,7 @@ export function AllocationBar({
     .join(", ")
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       {showTotal && (
         <div className="px-2">
           <div className="text-sm text-muted-foreground">{label}</div>

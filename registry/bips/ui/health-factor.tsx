@@ -97,7 +97,7 @@ export function HealthFactor({
   const known = !Number.isNaN(value)
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span id={labelId} className="text-sm text-muted-foreground">
           {label}

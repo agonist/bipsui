@@ -156,7 +156,7 @@ export function PaymentCard({
     <div
       role="group"
       aria-label={`${label ? `${label} ` : ""}${brandName} ending in ${last4}${frozen ? ", frozen" : ""}`}
-      className={cn("@container w-full [perspective:900px]", className)}
+      className={cn("@container relative w-full [perspective:900px]", className)}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       {...props}

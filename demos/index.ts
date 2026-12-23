@@ -11,6 +11,7 @@ import CodeInputDemo from "./code-input-demo"
 import CryptoFormatDemo from "./crypto-format-demo"
 import CurrencyConverterDemo from "./currency-converter-demo"
 import CurrencySelectDemo from "./currency-select-demo"
+import FlowDialogDemo from "./flow-dialog-demo"
 import GasSelectorDemo from "./gas-selector-demo"
 import HealthFactorDemo from "./health-factor-demo"
 import HoldButtonDemo from "./hold-button-demo"
@@ -84,5 +85,6 @@ export const DEMOS: Record<string, { component: ComponentType; file: string }> =
   "payment-summary": { component: PaymentSummaryDemo, file: "demos/payment-summary-demo.tsx" },
   "transfer-tracker": { component: TransferTrackerDemo, file: "demos/transfer-tracker-demo.tsx" },
   "segmented-control": { component: SegmentedControlDemo, file: "demos/segmented-control-demo.tsx" },
+  "flow-dialog": { component: FlowDialogDemo, file: "demos/flow-dialog-demo.tsx" },
   "hold-button": { component: HoldButtonDemo, file: "demos/hold-button-demo.tsx" },
 }

@@ -217,7 +217,12 @@
       "type": "registry:ui",
       "title": "Address Input",
       "description": "A recipient field for addresses and ENS names: checks the checksum, resolves names, recognises saved addresses, and warns about lookalikes.",
-      "registryDependencies": ["@bipsui/theme", "@bipsui/use-form-reset", "@bipsui/wallet-address"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/use-form-reset",
+        "@bipsui/flow-dialog",
+        "@bipsui/wallet-address"
+      ],
       "files": [
         {
           "path": "registry/bips/lib/evm-address.ts",
@@ -266,10 +271,12 @@
       "name": "token-balances",
       "type": "registry:ui",
       "title": "Token Balances",
-      "description": "A wallet's tokens by value, with the total and its 24-hour change. Small and unpriced balances start hidden.",
+      "description": "A wallet's tokens by value, with the total and its 24-hour change. In a wide space it has columns; small and unpriced balances open in a dialog.",
       "registryDependencies": [
         "@bipsui/theme",
         "@bipsui/crypto-format",
+        "@bipsui/flow-dialog",
+        "@bipsui/mini-chart",
         "@bipsui/token-icon",
         "@bipsui/rolling-number"
       ],
@@ -411,13 +418,7 @@
       "type": "registry:ui",
       "title": "Payment Method Select",
       "description": "Saved cards, bank accounts and wallets as one list to pick from. Expired cards stay in place, switched off, with a way to update them.",
-      "dependencies": ["motion"],
-      "registryDependencies": [
-        "@bipsui/theme",
-        "@bipsui/motion-presets",
-        "@bipsui/payment-format",
-        "@bipsui/card-brand-icon"
-      ],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/payment-format", "@bipsui/card-brand-icon"],
       "files": [
         {
           "path": "registry/bips/ui/payment-method-select.tsx",
@@ -586,13 +587,13 @@
       "type": "registry:ui",
       "title": "Position Card",
       "description": "An open leveraged position: exact profit and loss, how much room is left before liquidation, and closing all or part of it.",
-      "dependencies": ["motion"],
       "registryDependencies": [
         "@bipsui/theme",
         "@bipsui/crypto-format",
         "@bipsui/motion-presets",
         "@bipsui/rolling-number",
-        "@bipsui/token-icon"
+        "@bipsui/token-icon",
+        "@bipsui/flow-dialog"
       ],
       "files": [
         {
@@ -691,23 +692,35 @@
       ]
     },
     {
+      "name": "flow-dialog",
+      "type": "registry:ui",
+      "title": "Flow Dialog",
+      "description": "A dialog for a task such as sending money: centred on a wide screen, a sheet to swipe away on a phone. It keeps one size from the first step to the last.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/flow-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "wallet-page",
       "type": "registry:block",
       "title": "Wallet",
-      "description": "A crypto wallet: the balance over time, tokens and activity, with swapping, sending and receiving beside them.",
-      "dependencies": ["motion"],
+      "description": "A crypto wallet that fills the window: the balance over time, tokens and activity, with swapping, sending, receiving and each token a dialog away.",
       "registryDependencies": [
         "@bipsui/theme",
+        "@bipsui/crypto-format",
         "@bipsui/address-input",
         "@bipsui/amount-input",
-        "@bipsui/crypto-format",
+        "@bipsui/flow-dialog",
         "@bipsui/gas-selector",
         "@bipsui/hold-button",
-        "@bipsui/motion-presets",
         "@bipsui/network-select",
         "@bipsui/price-chart",
         "@bipsui/receive-card",
-        "@bipsui/segmented-control",
         "@bipsui/swap-widget",
         "@bipsui/token-balances",
         "@bipsui/token-icon",
@@ -726,16 +739,17 @@
       "name": "bank-page",
       "type": "registry:block",
       "title": "Bank account",
-      "description": "A current account: balance, money in and out, transactions, and the card with its limit, all counted from one list.",
-      "dependencies": ["motion"],
+      "description": "A current account on one screen: the balance, money in and out, the statement, the card with its limit, and what is due, all counted from one list.",
       "registryDependencies": [
         "@bipsui/theme",
-        "@bipsui/cash-flow-chart",
-        "@bipsui/money-input",
-        "@bipsui/motion-presets",
-        "@bipsui/payment-card",
         "@bipsui/payment-format",
+        "@bipsui/cash-flow-chart",
+        "@bipsui/flow-dialog",
+        "@bipsui/iban-input",
+        "@bipsui/money-input",
+        "@bipsui/payment-card",
         "@bipsui/rolling-number",
+        "@bipsui/segmented-control",
         "@bipsui/spending-limit",
         "@bipsui/transaction-list"
       ],
@@ -750,16 +764,16 @@
       "name": "transfer-page",
       "type": "registry:block",
       "title": "International transfer",
-      "description": "Sending money abroad, start to finish: the amount and its rate, who it is for, one last look, then where it is.",
+      "description": "Sending money abroad: the amount and its rate, how that rate moved, and every transfer with where it is, ready to be sent again. Who it is for and a last look open in a dialog.",
       "registryDependencies": [
         "@bipsui/theme",
+        "@bipsui/payment-format",
         "@bipsui/currency-converter",
         "@bipsui/currency-select",
+        "@bipsui/flow-dialog",
         "@bipsui/hold-button",
         "@bipsui/iban-input",
-        "@bipsui/motion-presets",
-        "@bipsui/payment-format",
-        "@bipsui/payment-summary",
+        "@bipsui/price-chart",
         "@bipsui/transfer-tracker"
       ],
       "files": [
@@ -773,15 +787,17 @@
       "name": "checkout-page",
       "type": "registry:block",
       "title": "Checkout",
-      "description": "A shop's checkout: delivery, saved cards or a new one, a promo code, the bank's one-time code and the receipt.",
+      "description": "A shop's checkout in two halves, the order and the payment. The address, the card and the bank's one-time code each open in a dialog.",
       "registryDependencies": [
         "@bipsui/theme",
+        "@bipsui/payment-format",
+        "@bipsui/card-brand-icon",
         "@bipsui/card-input",
         "@bipsui/code-input",
-        "@bipsui/motion-presets",
-        "@bipsui/payment-format",
+        "@bipsui/flow-dialog",
         "@bipsui/payment-method-select",
-        "@bipsui/payment-summary"
+        "@bipsui/payment-summary",
+        "@bipsui/rolling-number"
       ],
       "files": [
         {
@@ -794,20 +810,20 @@
       "name": "trade-page",
       "type": "registry:block",
       "title": "Trading",
-      "description": "A perpetuals exchange: live chart and order book, an order ticket with leverage, waiting orders and open positions.",
-      "dependencies": ["motion"],
+      "description": "A perpetuals exchange that fills the window: live chart, order book, an order ticket with leverage, and positions and waiting orders under them.",
       "registryDependencies": [
         "@bipsui/theme",
-        "@bipsui/amount-input",
         "@bipsui/crypto-format",
+        "@bipsui/amount-input",
+        "@bipsui/flow-dialog",
         "@bipsui/leverage-slider",
         "@bipsui/money-input",
-        "@bipsui/motion-presets",
         "@bipsui/order-book",
         "@bipsui/position-card",
         "@bipsui/price-chart",
         "@bipsui/segmented-control",
-        "@bipsui/token-icon"
+        "@bipsui/token-icon",
+        "@bipsui/wallet-address"
       ],
       "files": [
         {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -37,25 +37,31 @@ describe("TokenBalances", () => {
     expect(rows()).toHaveLength(2)
   })
 
-  it("offers small balances once the larger ones are all listed, and shows every one", async () => {
+  it("lists the larger ones a page at a time, and opens the small ones in a dialog", async () => {
     const user = userEvent.setup()
+    const onTokenClick = vi.fn<(token: TokenBalance) => void>()
     const large = Array.from({ length: 20 }, (_, index) => token(`L${index}`, "100", 1))
     const small = Array.from({ length: 3 }, (_, index) => token(`S${index}`, "0.1", 1))
-    render(<TokenBalances tokens={[...large, ...small]} />)
+    render(<TokenBalances tokens={[...large, ...small]} onTokenClick={onTokenClick} />)
     expect(rows()).toHaveLength(8)
-    expect(screen.queryByRole("button", { name: /small/ })).toBeNull()
 
     await user.click(screen.getByRole("button", { name: "Show 12 more" }))
     expect(rows()).toHaveLength(20)
-    await user.click(screen.getByRole("button", { name: "Show 3 small balances" }))
-    expect(rows()).toHaveLength(23)
+    await user.click(screen.getByRole("button", { name: "3 small balances" }))
+    const dialog = within(screen.getByRole("dialog", { name: "3 small balances" }))
+    expect(dialog.getAllByRole("listitem")).toHaveLength(3)
+
+    // One of them opens like any other, and the dialog makes room for it.
+    await user.click(dialog.getByRole("button", { name: /S1/ }))
+    expect(onTokenClick).toHaveBeenCalledWith(small[1])
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 
   it("keeps its rows when one balance can't be read, and reads one with an exponent", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
     render(<TokenBalances tokens={[token("ETH", "1", 3000), token("ODD", "n/a", 1), token("DUST", "1e-7", 5e7)]} />)
     expect(screen.getByText("$3,005.00")).toBeDefined()
-    expect(screen.getByRole("button", { name: "Show 1 small balance" })).toBeDefined()
+    expect(screen.getByRole("button", { name: "1 small balance" })).toBeDefined()
     expect(error).not.toHaveBeenCalled()
   })
 

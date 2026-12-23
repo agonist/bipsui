@@ -79,7 +79,7 @@ export function TxStatus({
   return (
     <div
       className={cn(
-        "flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-card-foreground shadow-sm",
+        "relative flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-card-foreground shadow-sm",
         // The arrow brings its own room, so it stands as far from its edge as the mark does from the other.
         explorerUrl ? "pe-2" : "pe-4",
         className

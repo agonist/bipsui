@@ -253,7 +253,7 @@ export function CurrencyConverter({
   const following = hasAmount && !settled && !failed
 
   return (
-    <div {...props} className={cn("w-full", className)}>
+    <div {...props} className={cn("relative w-full", className)}>
       <MoneyInput
         label={sendLabel}
         value={sent}
@@ -472,7 +472,7 @@ function TimeLeft({ until }: { until: Date | string | number }) {
     () => null
   )
   if (now === null || !Number.isFinite(end)) return null
-  const seconds = Math.max(0, Math.round(end / 1000) - now)
+  const seconds = Math.max(0, Math.floor(end / 1000) - now)
   // Past an hour there is nothing to hurry for.
   if (seconds >= 3600) return null
   return (

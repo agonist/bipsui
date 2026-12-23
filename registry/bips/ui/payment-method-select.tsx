@@ -1,10 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
-import { FADE_OUT, REVEAL, REVEAL_OUT, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 import { cardBrandInfo, type CardBrand } from "@/registry/bips/lib/payment-format"
 import { CardBrandIcon } from "@/registry/bips/ui/card-brand-icon"
 
@@ -40,7 +38,10 @@ export interface PaymentMethodSelectProps extends Omit<
   defaultValue?: string
   /** Called with the id of the method the person picks. */
   onValueChange?: (id: string) => void
-  /** Shown under the picked method, such as a security code to type again or a note. */
+  /**
+   * Shown under the list for the picked method, such as a note or a security code to type again. The room
+   * for the tallest one is always kept, so a pick moves nothing.
+   */
   details?: (method: PaymentMethod) => React.ReactNode
   /** Adds a last row to add another method. */
   onAdd?: () => void
@@ -78,11 +79,16 @@ export function PaymentMethodSelect({
   const generatedName = `payment-method-${React.useId().replace(/[^\w-]/g, "")}`
   const [ownValue, setOwnValue] = React.useState(defaultValue ?? null)
   const picked = value === undefined ? ownValue : value
-  // A pick from the arrow keys opens its details at once, like any keyboard action.
+  // A pick from the arrow keys shows at once, like any keyboard action.
   const [instant, setInstant] = React.useState(false)
   const pointer = React.useRef(false)
-  const reduceMotion = usePrefersReducedMotion()
   const month = useThisMonth()
+  const isExpired = ({ expiry }: PaymentMethod) =>
+    expiry !== undefined && month !== null && expiry.year * 12 + expiry.month - 1 < month
+  const notes = methods
+    .filter((method) => method.unavailable === undefined && !isExpired(method))
+    .map((method) => ({ id: method.id, note: details?.(method) }))
+    .filter(({ note }) => note !== undefined && note !== null && note !== false && note !== "")
 
   function pick(id: string) {
     setInstant(!pointer.current)
@@ -92,21 +98,20 @@ export function PaymentMethodSelect({
   }
 
   return (
-    <fieldset {...props} className={cn("w-full min-w-0", className)}>
+    <fieldset {...props} className={cn("relative w-full min-w-0", className)}>
       {label && <legend className="mb-2 text-sm text-muted-foreground">{label}</legend>}
       <div className="divide-y overflow-hidden rounded-2xl border bg-card text-card-foreground">
         {methods.map((method) => {
           const { id, brand, last4, expiry } = method
-          const expired = expiry !== undefined && month !== null && expiry.year * 12 + expiry.month - 1 < month
+          const expired = isExpired(method)
           const off = expired || method.unavailable !== undefined
           const checked = picked === id && !off
           const title = method.label ?? (brand ? cardBrandInfo(brand).name : "Bank account")
           const line =
             method.unavailable ??
-            (expired
+            (expired && expiry
               ? `Expired ${formatExpiry(expiry)}`
               : (method.description ?? (expiry ? `Expires ${formatExpiry(expiry)}` : undefined)))
-          const more = checked ? details?.(method) : undefined
           return (
             <div
               key={id}
@@ -137,6 +142,7 @@ export function PaymentMethodSelect({
                     checked={checked}
                     disabled={off}
                     required={required}
+                    aria-describedby={checked && notes.length > 0 ? `${generatedName}-note` : undefined}
                     onChange={() => pick(id)}
                     className="peer sr-only"
                   />
@@ -202,29 +208,6 @@ export function PaymentMethodSelect({
                   </button>
                 )}
               </div>
-              <AnimatePresence initial={false} custom={instant}>
-                {more && (
-                  <motion.div
-                    initial={instant ? false : reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto", transition: REVEAL }}
-                    exit="gone"
-                    variants={{
-                      gone: (skip: boolean) =>
-                        skip
-                          ? { opacity: 0, height: 0, transition: { duration: 0 } }
-                          : reduceMotion
-                            ? { opacity: 0, transition: FADE_OUT }
-                            : { opacity: 0, height: 0, transition: REVEAL_OUT },
-                    }}
-                    className="overflow-hidden"
-                  >
-                    {/* Under the text, past the icon. */}
-                    <div className="-mt-1 ps-[62px] pe-[14px] pb-3.5 text-[0.8125rem] leading-5 text-muted-foreground">
-                      {more}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           )
         })}
@@ -247,6 +230,28 @@ export function PaymentMethodSelect({
           </button>
         )}
       </div>
+      {notes.length > 0 && (
+        // All of them in one grid cell, which is then as tall as the tallest.
+        <div
+          id={`${generatedName}-note`}
+          className="mt-2.5 grid px-[14px] text-[0.8125rem] leading-5 text-muted-foreground"
+        >
+          {notes.map(({ id, note }) => (
+            // Disabled, a field in one that isn't shown stays out of the form.
+            <fieldset
+              key={id}
+              disabled={picked !== id}
+              className={cn(
+                "col-start-1 row-start-1 min-w-0",
+                !instant && "transition-opacity duration-150",
+                picked !== id && "invisible opacity-0"
+              )}
+            >
+              {note}
+            </fieldset>
+          ))}
+        </div>
+      )}
     </fieldset>
   )
 }

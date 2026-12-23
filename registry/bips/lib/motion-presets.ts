@@ -37,32 +37,11 @@ export const BAR_CSS = `transform 300ms ${EASE_IN_OUT_CSS}`
 /** Digits rolling into place: quick enough for typing, no bounce, so a digit never overshoots. */
 export const ROLL: Transition = { type: "spring", duration: 0.3, bounce: 0 }
 
-/** A height reveal (details, a new row) opening. */
+/** A new row making room for itself. */
 export const REVEAL: Transition = { duration: 0.25, ease: EASE_OUT }
 
-/** A height reveal closing, quicker than it opened. */
+/** A row closing up, quicker than it opened. */
 export const REVEAL_OUT: Transition = { duration: 0.18, ease: EASE_OUT }
-
-/**
- * A panel opening and closing by its height. Opened or closed from the keyboard it does so at once, and under
- * reduced motion it only fades. Give AnimatePresence the same `instant` as `custom`: a panel on its way out
- * reads it from there.
- */
-export function revealMotion(reduceMotion: boolean, instant: boolean) {
-  const closed = reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
-  return {
-    initial: instant ? (false as const) : closed,
-    animate: { opacity: 1, height: "auto", transition: REVEAL },
-    exit: "gone",
-    variants: {
-      gone: (skip: boolean) => ({
-        ...(skip ? { opacity: 0, height: 0 } : closed),
-        pointerEvents: "none" as const,
-        transition: skip ? { duration: 0 } : reduceMotion ? FADE_OUT : REVEAL_OUT,
-      }),
-    } satisfies Variants,
-  }
-}
 
 /** One turn of a spinner. A quick spinner makes waiting feel shorter. */
 export const SPIN_DURATION = "0.7s"

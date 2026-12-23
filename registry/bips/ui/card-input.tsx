@@ -245,7 +245,7 @@ export function CardInput({
       role="group"
       aria-labelledby={label ? labelId : props["aria-labelledby"]}
       aria-label={label ? undefined : (props["aria-label"] ?? "Card")}
-      className={cn("w-full", className)}
+      className={cn("relative w-full", className)}
     >
       {label && (
         <label id={labelId} htmlFor={`card-${id}-number`} className="mb-1.5 block text-sm text-muted-foreground">

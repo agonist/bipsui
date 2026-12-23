@@ -6,6 +6,7 @@ import AddressInputWorstCase from "@/components/site/worst-case/address-input"
 import AllocationBarWorstCase from "@/components/site/worst-case/allocation-bar"
 import CashFlowChartWorstCase from "@/components/site/worst-case/cash-flow-chart"
 import CurrencyConverterWorstCase from "@/components/site/worst-case/currency-converter"
+import FlowDialogWorstCase from "@/components/site/worst-case/flow-dialog"
 import HoldButtonWorstCase from "@/components/site/worst-case/hold-button"
 import MoneyInputWorstCase from "@/components/site/worst-case/money-input"
 import OrderBookWorstCase from "@/components/site/worst-case/order-book"
@@ -25,6 +26,7 @@ import CardInputDemo from "@/demos/card-input-demo"
 import CashFlowChartDemo from "@/demos/cash-flow-chart-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
 import CurrencyConverterDemo from "@/demos/currency-converter-demo"
+import FlowDialogDemo from "@/demos/flow-dialog-demo"
 import HealthFactorDemo from "@/demos/health-factor-demo"
 import HoldButtonDemo from "@/demos/hold-button-demo"
 import IbanInputDemo from "@/demos/iban-input-demo"
@@ -359,6 +361,10 @@ export function WorstCaseLab() {
 
       <Section title="Transfer tracker">
         <div key={mode}>{mode === "demo" ? <TransferTrackerDemo /> : <TransferTrackerWorstCase />}</div>
+      </Section>
+
+      <Section title="Flow dialog">
+        <div key={mode}>{mode === "demo" ? <FlowDialogDemo /> : <FlowDialogWorstCase />}</div>
       </Section>
 
       <Section title="Hold button">

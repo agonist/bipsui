@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -62,21 +62,27 @@ describe("AddressInput", () => {
     expect(spoken(container)).toBe("Mara, valid address")
   })
 
-  it("warns about an address that starts and ends like a known one, and shows both in full", () => {
+  it("warns about an address that starts and ends like a known one, and compares the two in a dialog", async () => {
+    const user = userEvent.setup()
     const onAddressChange = vi.fn<OnAddressChange>()
     const { container } = render(
       <AddressInput defaultValue={LOOKALIKE} known={KNOWN} onAddressChange={onAddressChange} />
     )
 
-    expect(screen.getByText("This isn't Mara's address")).toBeTruthy()
-    expect(screen.getByText(MARA)).toBeTruthy()
-    expect(screen.getByText(LOOKALIKE, { selector: "dl *" })).toBeTruthy()
+    expect(message()).toContain("This isn't Mara's address.")
     expect(spoken(container)).toContain("not Mara's address")
     // A warning, not a refusal: the app decides what to do with it.
     expect(onAddressChange).toHaveBeenLastCalledWith(
       LOOKALIKE,
       expect.objectContaining({ status: "valid", lookalike: KNOWN[0] })
     )
+
+    await user.click(screen.getByRole("button", { name: "Compare" }))
+    expect(screen.getByText(MARA)).toBeTruthy()
+    expect(screen.getByText(LOOKALIKE, { selector: "dl *" })).toBeTruthy()
+    await user.click(screen.getByRole("button", { name: "Clear it" }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox")))
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("")
   })
 
   it("offers known addresses while it is empty, and fills one in on a click", async () => {
@@ -86,6 +92,8 @@ describe("AddressInput", () => {
     await user.click(screen.getByRole("button", { name: "Mara" }))
     expect(field().value).toBe(MARA)
     expect(screen.queryByRole("button", { name: "Mara" })).toBeNull()
+    // The name that was pressed is gone: the focus is on what undoes it.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Clear" }))
   })
 
   it("keeps only the address of a paste, and never joins two", () => {
@@ -201,7 +209,7 @@ describe("AddressInput", () => {
       // The "а" is Cyrillic.
       render(<AddressInput defaultValue={"m\u0430ra.eth"} resolveName={async () => OTHER} />)
       await act(() => vi.advanceTimersByTimeAsync(300))
-      expect(screen.getByText("This name mixes alphabets")).toBeTruthy()
+      expect(message()).toContain("This name mixes alphabets.")
     })
   })
 })

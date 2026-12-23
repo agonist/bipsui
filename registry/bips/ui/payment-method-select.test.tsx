@@ -64,7 +64,7 @@ describe("PaymentMethodSelect", () => {
     expect(radio(/Balance.*Only €3.20 left/).disabled).toBe(true)
   })
 
-  it("shows details under the picked method only", async () => {
+  it("shows the picked method's details, in room kept for all of them", async () => {
     const user = userEvent.setup()
     render(
       <PaymentMethodSelect
@@ -73,9 +73,11 @@ describe("PaymentMethodSelect", () => {
         details={(method) => (method.id === "bank" ? "Your bank will ask you to confirm." : null)}
       />
     )
-    expect(screen.queryByText(/Your bank/)).toBeNull()
+    // There from the start, and out of the way until its method is picked.
+    const note = screen.getByText<HTMLFieldSetElement>(/Your bank/)
+    expect(note.disabled).toBe(true)
     await user.click(radio(/Everyday/))
-    expect(screen.getByText(/Your bank/)).toBeTruthy()
+    expect(note.disabled).toBe(false)
   })
 
   it("moves with the arrow keys, past what can't be picked", async () => {

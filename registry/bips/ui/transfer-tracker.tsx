@@ -69,7 +69,7 @@ export function TransferTracker({
 
   return (
     <>
-      <ol {...props} aria-label={ariaLabel} className={cn("w-full", className)}>
+      <ol {...props} aria-label={ariaLabel} className={cn("relative w-full", className)}>
         {steps.map((item, index) => {
           const state: State =
             index < current ? "done" : index > current ? "next" : problem ? (problem.tone ?? "warning") : "current"
@@ -151,7 +151,8 @@ export function TransferTracker({
           )
         })}
       </ol>
-      <span role="status" className="sr-only">
+      {/* Fixed, or it would add to the height of what scrolls around it. */}
+      <span role="status" className="sr-only fixed">
         {said.changed && (step ? <>{problem ? problem.message : step.title}</> : <>{steps.at(-1)?.title}, done</>)}
       </span>
     </>

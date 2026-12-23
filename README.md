@@ -25,10 +25,10 @@ wide screen. Each is one file with sample data at the end to replace. See them r
 
 | Item            | What it is                                                               |
 | --------------- | ------------------------------------------------------------------------ |
-| `wallet-page`   | A crypto wallet: balance, tokens and activity, with swap, send, receive  |
-| `trade-page`    | A perpetuals exchange: chart, order book, order ticket, open positions   |
-| `bank-page`     | A current account: balance, money in and out, transactions, card, limit  |
-| `transfer-page` | Money sent abroad in four steps, from the amount to where it is          |
+| `wallet-page`   | A crypto wallet: balance, swap, tokens and activity in one window        |
+| `trade-page`    | A perpetuals exchange: chart, order book, ticket, positions and orders   |
+| `bank-page`     | A current account: balance, statement, card, limit and what is due       |
+| `transfer-page` | Money sent abroad: the rate and its history, and where each transfer is  |
 | `checkout-page` | A shop's checkout: delivery, cards, promo code, the bank's code, receipt |
 
 ## Components
@@ -63,6 +63,7 @@ wide screen. Each is one file with sample data at the end to replace. See them r
 | `payment-card`          | A card face: details reveal and copy, freeze, a tilt that catches light  |
 | `payment-method-select` | Saved cards, banks and wallets to pick from; expired ones say so         |
 | `payment-summary`       | Lines, discounts and VAT, with a total added up to the cent              |
+| `flow-dialog`           | A dialog for a task: one size through its steps, a sheet on a phone      |
 | `hold-button`           | Hold to send money; two presses do the same                              |
 | `transaction-list`      | A statement grouped by day, with exact day totals and live arrivals      |
 | `spending-limit`        | A card limit or budget: left, spent and pending, and when it resets      |
