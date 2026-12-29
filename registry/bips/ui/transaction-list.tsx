@@ -34,6 +34,11 @@ export interface Transaction {
   status?: "pending" | "completed" | "declined"
   /** What was spent abroad, before conversion, such as `{ amount: "-42.00", currency: "USD" }`. */
   original?: { amount: string; currency: string }
+  /**
+   * Money that stays yours, such as a move between two of your accounts. It has no sign and no colour, as nothing came
+   * in or went out, and day totals leave it out.
+   */
+  internal?: boolean
   /** Logo URL. Without one, or when it fails to load, a disc with the first letter stands in. */
   logo?: string
   /** Colour of that disc, in any CSS colour format. Default: one picked from the title. */
@@ -277,11 +282,11 @@ function TransactionRow({
   timeZone: string
   onClick?: (transaction: Transaction) => void
 }) {
-  const { title, description, amount, currency, status = "completed", original } = transaction
-  const incoming = !amount.trim().startsWith("-") && !/^[0.\s]*$/.test(amount)
+  const { title, description, amount, currency, status = "completed", original, internal = false } = transaction
+  const incoming = !internal && !amount.trim().startsWith("-") && !/^[0.\s]*$/.test(amount)
   const declined = status === "declined"
   const pending = status === "pending"
-  const formatted = money(amount, currency, locale, incoming ? "always" : "auto")
+  const formatted = money(amount, currency, locale, internal ? "never" : incoming ? "always" : "auto")
   // An amount that can't be read is neither money in nor money out.
   const readable = formatted !== UNKNOWN
 
@@ -488,8 +493,8 @@ function groupByDay(transactions: Transaction[], timeZone: string): Day[] {
   }
 
   for (const day of days) {
-    // Money that moved or is on hold; declined payments never left the account.
-    const counted = day.rows.filter((row) => row.status !== "declined")
+    // Money that came, went or is on hold; declined payments never left, and internal ones only changed places.
+    const counted = day.rows.filter((row) => row.status !== "declined" && !row.internal)
     const currencies = new Set(counted.map((row) => row.currency))
     // A day in two currencies has no single total worth showing, nor does a pile without a day.
     if (counted.length === 0 || currencies.size > 1 || day.key === "") continue

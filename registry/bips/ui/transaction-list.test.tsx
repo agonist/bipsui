@@ -132,4 +132,13 @@ describe("TransactionList", () => {
     rerender(<TransactionList ref={ref} id="statement" transactions={[COFFEE]} />)
     expect(ref.current?.id).toBe("statement")
   })
+
+  it("shows money that stays yours without a sign, and leaves it out of the day's total", () => {
+    const saved = { ...LUNCH, id: "Saved", title: "Saved", amount: "200", internal: true }
+    render(<TransactionList transactions={[COFFEE, saved]} timeZone={ZONE} />)
+    expect(screen.getByText("€200.00")).toBeDefined()
+    expect(screen.queryByText("+€200.00")).toBeNull()
+    // The coffee's own line and the day's total.
+    expect(screen.getAllByText("-€4.50")).toHaveLength(2)
+  })
 })

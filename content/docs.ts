@@ -2245,7 +2245,7 @@ const transactions: Transaction[] = [
             name: "transactions",
             type: "Transaction[]",
             description:
-              "id, title, amount, currency and date; description, status, original, logo, color, icon optional.",
+              "id, title, amount, currency and date; description, status, original, internal, logo, color, icon optional.",
           },
           { name: "loading", type: "boolean", default: "false", description: "Shows placeholder rows." },
           {
@@ -2302,6 +2302,12 @@ const transactions: Transaction[] = [
             name: "original",
             type: "{ amount, currency }",
             description: "What foreign spending cost in its own currency.",
+          },
+          {
+            name: "internal",
+            type: "boolean",
+            default: "false",
+            description: "Money that stays yours, such as a move between two of your accounts: no sign, no colour.",
           },
           { name: "logo", type: "string", description: "Logo URL; a coloured disc with the first letter otherwise." },
           { name: "icon", type: "ReactNode", description: "Your own avatar content, such as a transfer icon." },
