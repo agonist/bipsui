@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { SwapWidget, type SwapQuote, type SwapRequest, type SwapWidgetProps } from "./swap-widget"
 import type { TokenOption } from "./token-select"
@@ -91,8 +91,18 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name }) a
 /** The Swap button is never `disabled`, which would drop the focus of whoever pressed it. */
 const isOff = (element: HTMLElement) => element.getAttribute("aria-disabled") === "true"
 const flipButton = () => button("Switch the tokens you pay and receive")
-/** The well that slides on a flip, found from the pay field in it; it also carries the reduced-motion fade. */
-const well = (symbol: string) => payField(symbol).closest<HTMLElement>("[style*='height']")
+/** Records what moves in the wells after a flip: which side it was, and how it starts. jsdom has no animate(). */
+function watchEntrances() {
+  const entrances: { side: "pay" | "receive"; from: Keyframe }[] = []
+  const prototype = HTMLDivElement.prototype as { animate?: unknown }
+  prototype.animate = function (this: HTMLDivElement, [from]: Keyframe[]) {
+    entrances.push({ side: this.querySelector("input") ? "pay" : "receive", from })
+  }
+  onTestFinished(() => {
+    delete prototype.animate
+  })
+  return entrances
+}
 /** A row of the details list: the value next to its label. */
 const detail = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 
@@ -214,7 +224,7 @@ describe("SwapWidget", () => {
 
     await user.click(flipButton())
     expect(payField("WBTC").value).toBe("0.046123")
-    // The amounts travel with their tokens, but that stand-in is not a price and can't be swapped.
+    // The amounts go along with their tokens, but that stand-in is not a price and can't be swapped.
     expect(received("ETH")).toBe("1.5")
     expect(isOff(button("Swap"))).toBe(true)
 
@@ -224,24 +234,40 @@ describe("SwapWidget", () => {
     expect(isOff(button("Swap"))).toBe(false)
   })
 
-  it("under reduced motion, fades the wells in after a flip, but not after one from the keyboard", async () => {
+  it("keeps each side in its own box on a flip: what is new comes in from close by", async () => {
+    const entrances = watchEntrances()
+    const { user } = renderSwap({ defaultAmount: "1.5", getQuote: async () => QUOTE })
+    await wait(250)
+
+    await user.click(flipButton())
+    expect(entrances).toEqual([
+      { side: "pay", from: { opacity: 0.3, transform: "translateY(0.5rem)" } },
+      { side: "receive", from: { opacity: 0.3, transform: "translateY(-0.5rem)" } },
+    ])
+
+    // From the keyboard it is there at once.
+    entrances.length = 0
+    flipButton().focus()
+    await user.keyboard("{Enter}")
+    expect(payField("ETH")).toBeTruthy()
+    expect(entrances).toEqual([])
+
+    // Where the token was just picked, it changes under the list that closes.
+    await pickToken(user, "ETH", "USDC")
+    expect(entrances.map(({ side }) => side)).toEqual(["receive"])
+  })
+
+  it("under reduced motion, only fades the wells in after a flip", async () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
         ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList
     )
+    const entrances = watchEntrances()
     const { user } = renderSwap({ defaultAmount: "1.5", getQuote: async () => QUOTE })
     await wait(250)
 
-    flipButton().focus()
-    await user.keyboard("{Enter}")
-    await wait(16)
-    expect(well("USDC")?.style.opacity).toBe("1")
-
     await user.click(flipButton())
-    await wait(16)
-    expect(Number(well("ETH")?.style.opacity)).toBeLessThan(1)
-    await wait(200)
-    expect(well("ETH")?.style.opacity).toBe("1")
+    expect(entrances.map(({ from }) => from)).toEqual([{ opacity: 0.3 }, { opacity: 0.3 }])
   })
 
   it("leaves the amount empty when flipped before the price arrives", async () => {

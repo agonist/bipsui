@@ -337,7 +337,7 @@ export default function Home() {
           />
           <Principle
             title="Motion with a reason"
-            body="Digits roll, tokens travel, checks draw themselves. Keyboard actions skip the show, and reduced motion is respected."
+            body="Digits roll, bars fill, checks draw themselves. Keyboard actions skip the show, and reduced motion is respected."
             visual={<GrowingBalance />}
           />
           <Principle

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, type Transition, type Variants } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -20,7 +20,8 @@ import {
 import {
   DRAW_INLINE,
   EASE_OUT,
-  FADE,
+  EASE_OUT_CSS,
+  HIGHLIGHT,
   SPIN_DURATION,
   labelSwap,
   placePopover,
@@ -91,13 +92,11 @@ export interface SwapWidgetProps extends Omit<React.ComponentProps<"div">, "chil
   action?: React.ReactNode
 }
 
-type Slot = "a" | "b"
+type Side = "pay" | "receive"
 type Phase = "idle" | "swapping" | "done"
 
 // In rem, like the type inside, so the card grows with the browser's text size.
 const WELL_HEIGHT = "7.75rem"
-// From one well to the next: its height and a gap of 0.25rem.
-const WELL_STEP = "8rem"
 const QUOTE_DELAY = 250
 
 // --warning is too light for text on a light card. Mixing in the foreground darkens it there
@@ -106,14 +105,12 @@ const CAUTION_TEXT = "text-[color-mix(in_oklch,var(--color-warning)_65%,var(--co
 // Price impact, in percent, worth a second look.
 const COSTLY = 1
 
-const SLOT_VARIANTS: Variants = {
-  pay: { y: "0rem", opacity: [0, 1] },
-  receive: { y: WELL_STEP, opacity: [0, 1] },
-}
+// After a flip, what a well now holds comes a little way from the side of the other one. It never leaves its well.
+const ENTER_FROM = { pay: "translateY(0.5rem)", receive: "translateY(-0.5rem)" }
 
 /**
- * A token swap card. Flip the pair and the amounts travel with their tokens
- * between the two wells; the quote rolls into place as prices arrive.
+ * A token swap card. Flip the pair and the amounts change places with their
+ * tokens; the quote rolls into place as prices arrive.
  */
 export function SwapWidget({
   tokens,
@@ -132,11 +129,10 @@ export function SwapWidget({
   ...props
 }: SwapWidgetProps) {
   const reduceMotion = usePrefersReducedMotion()
-  const [slots, setSlots] = React.useState<Slots>({ a: null, b: null })
+  const [pair, setPair] = React.useState<Pair>({ pay: null, receive: null })
   // Filled once the tokens are here, then kept: a list that is sorted again doesn't change the pair.
-  const filled = fillSlots(slots, tokens, defaultFrom, defaultTo)
-  if (filled !== slots) setSlots(filled)
-  const [top, setTop] = React.useState<Slot>("a")
+  const filled = fillPair(pair, tokens, defaultFrom, defaultTo)
+  if (filled !== pair) setPair(filled)
   const [amountIn, setAmountIn] = React.useState(defaultAmount)
   // `amountIn`: what the quote was for, which the rate is worked out from while the next one loads.
   // `provisional`: a flip's stand-in, where the amounts traded places but no price was asked yet, or
@@ -153,9 +149,8 @@ export function SwapWidget({
   const [swapError, setSwapError] = React.useState<string | null>(null)
   // Counts "Try again", which asks for the same request once more.
   const [attempt, setAttempt] = React.useState(0)
-  // A flip, a token pick or an inverted rate from the keyboard happens at once.
-  const [instant, setInstant] = React.useState(false)
-  const [rotation, setRotation] = React.useState(0)
+  // Half a turn for each flip. One from the keyboard happens at once.
+  const [arrows, setArrows] = React.useState({ rotate: 0, instant: false })
   const [inverted, setInverted] = React.useState(false)
   const [phase, setPhase] = React.useState<Phase>("idle")
   // After a swap, the amounts fade out before the field empties, so nothing snaps.
@@ -163,11 +158,11 @@ export function SwapWidget({
   const [payFocused, setPayFocused] = React.useState(false)
   // One timer at a time, for both steps of the reset, so unmounting clears whichever is pending.
   const resetTimer = React.useRef<number | undefined>(undefined)
+  const rows = React.useRef<Record<Side, HTMLDivElement | null>>({ pay: null, receive: null })
 
-  const bottom: Slot = top === "a" ? "b" : "a"
   const find = (key: string | null) => tokens.find((token) => tokenKey(token) === key) ?? null
-  const from = find(filled[top])
-  const to = find(filled[bottom])
+  const from = find(filled.pay)
+  const to = find(filled.receive)
 
   const hasAmount = amountIn !== "" && !isZeroAmount(amountIn)
   // "1." is still being typed: the request carries the amount it means.
@@ -283,16 +278,21 @@ export function SwapWidget({
   // Said out loud when it changes: the steps of a swap, and what is in its way.
   const announcement = phase !== "idle" || insufficient ? label : message
 
-  function flip() {
+  /** `picked`: the side whose list a token was just picked from. It changes in place, under the list that closes. */
+  function flip(keyboard: boolean, picked?: Side) {
     // Only the quote for exactly this amount travels: an older one, still on screen while the
     // next loads, was for a different amount.
     const settled = hasAmount && activeQuote ? activeQuote.amountOut : ""
     const nextAmountIn = settled ? cutDecimals(settled, Math.min(to?.decimals ?? 6, 6)) : ""
-    setTop(bottom)
-    setRotation((value) => value + 180)
+    setPair({ pay: filled.receive, receive: filled.pay })
+    setArrows(({ rotate }) => ({ rotate: rotate + 180, instant: keyboard }))
+    if (!keyboard) {
+      if (picked !== "pay") enter("pay")
+      if (picked !== "receive") enter("receive")
+    }
     setAmountIn(nextAmountIn)
     if (from && to && nextAmountIn && activeQuote) {
-      // A stand-in so the amounts travel with their tokens. It shows as loading and can't be
+      // A stand-in so the amounts go along with their tokens. It shows as loading and can't be
       // swapped: the real quote for the reversed pair replaces it.
       setQuoteState({
         key: quoteKey(to, from, nextAmountIn),
@@ -303,16 +303,27 @@ export function SwapWidget({
     }
   }
 
-  function pick(slot: Slot, token: TokenOption) {
+  function enter(side: Side) {
+    const row = rows.current[side]
+    // jsdom has no animate().
+    if (!row || typeof row.animate !== "function") return
+    // Not from nothing: with both wells empty for a frame, the card would blink.
+    const start: Keyframe = reduceMotion ? { opacity: 0.3 } : { opacity: 0.3, transform: ENTER_FROM[side] }
+    row.animate([start, reduceMotion ? { opacity: 1 } : { opacity: 1, transform: "none" }], {
+      duration: 200,
+      easing: EASE_OUT_CSS,
+    })
+  }
+
+  function pick(side: Side, token: TokenOption, keyboard: boolean) {
     const key = tokenKey(token)
-    const other = slot === "a" ? "b" : "a"
-    if (filled[other] === key) {
-      flip()
+    if (filled[side === "pay" ? "receive" : "pay"] === key) {
+      flip(keyboard, side)
       return
     }
-    setSlots((current) => ({ ...current, [slot]: key }))
+    setPair((current) => ({ ...current, [side]: key }))
     // 2.479937402 ETH isn't an amount of USDC, which has six decimals.
-    if (slot === top && (amountIn.split(".")[1]?.length ?? 0) > token.decimals) {
+    if (side === "pay" && (amountIn.split(".")[1]?.length ?? 0) > token.decimals) {
       setAmountIn(cutDecimals(amountIn, token.decimals))
     }
   }
@@ -343,7 +354,6 @@ export function SwapWidget({
     }, 1800)
   }
 
-  const slide: Transition = reduceMotion || instant ? { duration: 0 } : { type: "spring", duration: 0.5, bounce: 0.12 }
   const busy = phase !== "idle"
   // The amounts fade out quickly after a swap, and the empty field fades back in at the usual pace.
   const clearFade = cn(
@@ -358,10 +368,6 @@ export function SwapWidget({
         "relative flex w-full max-w-[26rem] flex-col rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
         className
       )}
-      onPointerDownCapture={(event) => {
-        props.onPointerDownCapture?.(event)
-        setInstant(false)
-      }}
     >
       {(title !== null || settings) && (
         <div className="flex min-h-9 items-center justify-between gap-3 px-3 pb-2">
@@ -374,178 +380,168 @@ export function SwapWidget({
         </div>
       )}
 
-      <div className="relative shrink-0" style={{ height: `calc(${WELL_STEP} + ${WELL_HEIGHT})` }}>
-        {(["pay", "receive"] as const).map((role, index) => (
-          <div
-            key={role}
-            aria-hidden
-            className={cn(
-              "absolute inset-x-0 rounded-2xl border bg-muted/60 px-4 pt-3.5 text-sm text-muted-foreground transition-colors duration-200",
-              role === "pay" && payFocused ? "border-ring/40 bg-muted/40" : "border-transparent"
-            )}
-            style={{ top: index === 0 ? 0 : WELL_STEP, height: WELL_HEIGHT }}
-          >
-            {role === "pay" ? "You pay" : "You receive"}
-          </div>
-        ))}
-
-        {([top, bottom] as const).map((slot) => {
-          const isPay = slot === top
+      <div className="relative flex shrink-0 flex-col gap-1">
+        {(["pay", "receive"] as const).map((side) => {
+          const isPay = side === "pay"
           const token = isPay ? from : to
           const amount = isPay ? amountIn : amountOut
           const worth = amount && token?.usdPrice !== undefined ? Number(amount) * token.usdPrice : undefined
           const impact = !isPay && amount ? (shownQuote?.priceImpact ?? 0) : 0
           return (
-            <motion.div
-              key={slot}
-              // The slide's transform makes a stacking context, which would trap the token list's
-              // z-index under the rest of the card: the row rises while its list is open or closing.
-              className="@container absolute inset-x-0 top-0 flex flex-col justify-end gap-1.5 px-4 pb-3.5 has-[[role=dialog]]:z-20"
+            <div
+              key={side}
+              // Raised while its token list is open or closing, which would otherwise end up under the other well.
+              className={cn(
+                "@container relative flex flex-col justify-between rounded-2xl border bg-muted/60 p-3.5 transition-colors duration-200 has-[[role=dialog]]:z-20",
+                isPay && payFocused ? "border-ring/40 bg-muted/40" : "border-transparent"
+              )}
               style={{ height: WELL_HEIGHT }}
-              initial={false}
-              // Keyed by role, so the fade in each variant replays on every flip and only then.
-              variants={SLOT_VARIANTS}
-              animate={isPay ? "pay" : "receive"}
-              // Under reduced motion the wells don't slide: they jump, and their content fades in where it
-              // lands. A flip from the keyboard happens at once either way.
-              transition={{ ...slide, opacity: reduceMotion && !instant ? FADE : { duration: 0 } }}
             >
-              <div className="flex items-center gap-3">
-                <div
-                  // Room for every digit at the smallest size (0.45rem each): a long symbol gives way first.
-                  className="@container min-w-[min(50%,calc(var(--chars)*0.45rem))] flex-1"
-                  style={{ "--chars": digitWidths(isPay ? amount : formatOut(amount)) } as React.CSSProperties}
-                >
-                  <div
-                    // Amounts are never cut: the type shrinks until the digits fit, from 2rem down to 0.75rem.
-                    className="h-10 text-[length:clamp(0.75rem,calc(100cqi/var(--chars)*1.6),2rem)] leading-10 font-medium tracking-tight"
-                  >
-                    {isPay ? (
-                      <input
-                        inputMode="decimal"
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder="0"
-                        disabled={busy}
-                        aria-label={token ? `Amount of ${token.symbol} to pay` : "Amount to pay"}
-                        value={amountIn}
-                        onFocus={() => setPayFocused(true)}
-                        onBlur={() => setPayFocused(false)}
-                        onChange={(event) => {
-                          const clean = sanitizeAmountInput(event.target.value, token?.decimals ?? 18, amountIn)
-                          keepCaret(event.currentTarget, event.target.value, clean)
-                          setAmountIn(clean)
-                        }}
-                        onPaste={(event) => {
-                          // Pasted amounts may be grouped or carry a symbol: "1,234.56", "1.234,56", "2.5 ETH".
-                          event.preventDefault()
-                          const input = event.currentTarget
-                          const start = input.selectionStart ?? amountIn.length
-                          const end = input.selectionEnd ?? amountIn.length
-                          const text =
-                            amountIn.slice(0, start) + event.clipboardData.getData("text") + amountIn.slice(end)
-                          const clean = sanitizeAmountInput(text, token?.decimals ?? 18, amountIn, { pasted: true })
-                          setAmountIn(clean)
-                          // The caret goes after what was pasted, not to the end.
-                          const after = clean.length - (amountIn.length - end)
-                          requestAnimationFrame(() => input.setSelectionRange(after, after))
-                        }}
-                        className={cn(
-                          "w-full bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/60",
-                          clearFade
-                        )}
-                      />
-                    ) : (
-                      <output
-                        aria-label={token ? `Amount of ${token.symbol} to receive` : "Amount to receive"}
-                        className={cn(
-                          "block",
-                          loading && "opacity-45",
-                          clearFade,
-                          !amount && "text-muted-foreground/60"
-                        )}
-                      >
-                        {/* Quotes that follow typing change in place; the roll is for the rest. */}
-                        {amount ? <RollingNumber value={amount} format={formatOut} animated={!payFocused} /> : "0"}
-                      </output>
-                    )}
-                  </div>
-                </div>
-                <TokenSelect
-                  tokens={tokens}
-                  value={token}
-                  onValueChange={(next, { keyboard }) => {
-                    setInstant(keyboard)
-                    pick(slot, next)
-                  }}
-                  align="end"
-                  disabled={busy}
-                  aria-label={
-                    token
-                      ? `${isPay ? "Pay with" : "Receive"} ${token.symbol}`
-                      : `Select the token to ${isPay ? "pay with" : "receive"}`
-                  }
-                />
-              </div>
+              <span aria-hidden className="text-sm text-muted-foreground">
+                {isPay ? "You pay" : "You receive"}
+              </span>
               <div
-                className={cn(
-                  // One line. Where both sides don't fit, the second wraps out of sight: what the amount is worth
-                  // on the side you pay, the balance on the side you receive, but never what the price costs you.
-                  "flex h-5 flex-wrap items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground tabular-nums [clip-path:inset(-0.75rem)]",
-                  isPay && "flex-row-reverse"
-                )}
+                ref={(node) => {
+                  rows.current[side] = node
+                }}
+                className="flex flex-col gap-1.5"
               >
-                <span className={cn("me-auto whitespace-nowrap", clearFade)}>
-                  {worth !== undefined && <bdi>{formatFiat(worth, { compact: worth >= 1e9 })}</bdi>}
-                  {/* A price that costs this much is said here, not only in the details below. */}
-                  {impact >= COSTLY && (
-                    <span className={cn("ms-1", impactTone(impact))}>
-                      <span className="sr-only">price impact </span>
-                      <bdi>({formatPercent(-impact)})</bdi>
-                    </span>
+                <div className="flex items-center gap-3">
+                  <div
+                    // Room for every digit at the smallest size (0.45rem each): a long symbol gives way first.
+                    className="@container min-w-[min(50%,calc(var(--chars)*0.45rem))] flex-1"
+                    style={{ "--chars": digitWidths(isPay ? amount : formatOut(amount)) } as React.CSSProperties}
+                  >
+                    <div
+                      // Amounts are never cut: the type shrinks until the digits fit, from 2rem down to 0.75rem.
+                      className="h-10 text-[length:clamp(0.75rem,calc(100cqi/var(--chars)*1.6),2rem)] leading-10 font-medium tracking-tight"
+                    >
+                      {isPay ? (
+                        <input
+                          inputMode="decimal"
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder="0"
+                          disabled={busy}
+                          aria-label={token ? `Amount of ${token.symbol} to pay` : "Amount to pay"}
+                          value={amountIn}
+                          onFocus={() => setPayFocused(true)}
+                          onBlur={() => setPayFocused(false)}
+                          onChange={(event) => {
+                            const clean = sanitizeAmountInput(event.target.value, token?.decimals ?? 18, amountIn)
+                            keepCaret(event.currentTarget, event.target.value, clean)
+                            setAmountIn(clean)
+                          }}
+                          onPaste={(event) => {
+                            // Pasted amounts may be grouped or carry a symbol: "1,234.56", "1.234,56", "2.5 ETH".
+                            event.preventDefault()
+                            const input = event.currentTarget
+                            const start = input.selectionStart ?? amountIn.length
+                            const end = input.selectionEnd ?? amountIn.length
+                            const text =
+                              amountIn.slice(0, start) + event.clipboardData.getData("text") + amountIn.slice(end)
+                            const clean = sanitizeAmountInput(text, token?.decimals ?? 18, amountIn, { pasted: true })
+                            setAmountIn(clean)
+                            // The caret goes after what was pasted, not to the end.
+                            const after = clean.length - (amountIn.length - end)
+                            requestAnimationFrame(() => input.setSelectionRange(after, after))
+                          }}
+                          className={cn(
+                            "w-full bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/60",
+                            clearFade
+                          )}
+                        />
+                      ) : (
+                        <output
+                          aria-label={token ? `Amount of ${token.symbol} to receive` : "Amount to receive"}
+                          className={cn(
+                            "block",
+                            loading && "opacity-45",
+                            clearFade,
+                            !amount && "text-muted-foreground/60"
+                          )}
+                        >
+                          {/* Quotes that follow typing change in place; the roll is for the rest. */}
+                          {amount ? (
+                            // Another token's amount is another number: it is there at once.
+                            <RollingNumber key={toKey} value={amount} format={formatOut} animated={!payFocused} />
+                          ) : (
+                            "0"
+                          )}
+                        </output>
+                      )}
+                    </div>
+                  </div>
+                  <TokenSelect
+                    tokens={tokens}
+                    value={token}
+                    onValueChange={(next, { keyboard }) => pick(side, next, keyboard)}
+                    align="end"
+                    disabled={busy}
+                    aria-label={
+                      token
+                        ? `${isPay ? "Pay with" : "Receive"} ${token.symbol}`
+                        : `Select the token to ${isPay ? "pay with" : "receive"}`
+                    }
+                  />
+                </div>
+                <div
+                  className={cn(
+                    // One line. Where both sides don't fit, the second wraps out of sight: what the amount is worth
+                    // on the side you pay, the balance on the side you receive, but never what the price costs you.
+                    "flex h-5 flex-wrap items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground tabular-nums [clip-path:inset(-0.75rem)]",
+                    isPay && "flex-row-reverse"
                   )}
-                </span>
-                {token?.balance !== undefined && (
-                  <span className={cn("flex shrink-0 items-center gap-1.5", isPay && "order-first")}>
-                    <span className={cn(isPay && insufficient && "text-negative")}>
-                      {/* With very large text the number needs the room. */}
-                      <span className="@max-[10rem]:sr-only">Balance</span>{" "}
-                      <bdi>{formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}</bdi>
-                    </span>
-                    {isPay && !isZeroAmount(token.balance) && (
-                      <button
-                        type="button"
-                        // Keeps the token's reserve back, so the swap can still pay its network fee.
-                        disabled={busy || isZeroAmount(maxSpendable(token.balance, token.reserve, token.decimals))}
-                        title={
-                          token.reserve
-                            ? `Keeps ${formatAmount(token.reserve)} ${token.symbol} for network fees`
-                            : undefined
-                        }
-                        onClick={() => setAmountIn(maxSpendable(token.balance ?? "0", token.reserve, token.decimals))}
-                        // The before: box gives a finger more to hit than the word, short of the token pill above.
-                        className={cn(
-                          "relative touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none",
-                          "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97] active:bg-accent",
-                          "before:absolute before:-inset-x-2 before:-top-1.5 before:-bottom-3"
-                        )}
-                      >
-                        Max
-                      </button>
+                >
+                  <span className={cn("me-auto whitespace-nowrap", clearFade)}>
+                    {worth !== undefined && <bdi>{formatFiat(worth, { compact: worth >= 1e9 })}</bdi>}
+                    {/* A price that costs this much is said here, not only in the details below. */}
+                    {impact >= COSTLY && (
+                      <span className={cn("ms-1", impactTone(impact))}>
+                        <span className="sr-only">price impact </span>
+                        <bdi>({formatPercent(-impact)})</bdi>
+                      </span>
                     )}
                   </span>
-                )}
+                  {token?.balance !== undefined && (
+                    <span className={cn("flex shrink-0 items-center gap-1.5", isPay && "order-first")}>
+                      <span className={cn(isPay && insufficient && "text-negative")}>
+                        {/* With very large text the number needs the room. */}
+                        <span className="@max-[10rem]:sr-only">Balance</span>{" "}
+                        <bdi>{formatAmount(token.balance, { maximumFractionDigits: 4, compact: true })}</bdi>
+                      </span>
+                      {isPay && !isZeroAmount(token.balance) && (
+                        <button
+                          type="button"
+                          // Keeps the token's reserve back, so the swap can still pay its network fee.
+                          disabled={busy || isZeroAmount(maxSpendable(token.balance, token.reserve, token.decimals))}
+                          title={
+                            token.reserve
+                              ? `Keeps ${formatAmount(token.reserve)} ${token.symbol} for network fees`
+                              : undefined
+                          }
+                          onClick={() => setAmountIn(maxSpendable(token.balance ?? "0", token.reserve, token.decimals))}
+                          // The before: box gives a finger more to hit than the word, short of the token pill above.
+                          className={cn(
+                            "relative touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none",
+                            "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97] active:bg-accent",
+                            "before:absolute before:-inset-x-2 before:-top-1.5 before:-bottom-3"
+                          )}
+                        >
+                          Max
+                        </button>
+                      )}
+                    </span>
+                  )}
+                </div>
               </div>
-            </motion.div>
+            </div>
           )
         })}
 
         <motion.button
           type="button"
-          onClick={(event) => {
-            setInstant(event.detail === 0)
-            flip()
-          }}
+          onClick={(event) => flip(event.detail === 0)}
           disabled={busy}
           aria-label="Switch the tokens you pay and receive"
           className={cn(
@@ -554,11 +550,13 @@ export function SwapWidget({
           )}
           // Centred on the gap: 7.75rem and half of 0.25rem, less half its own 2.5rem.
           style={{ top: "6.625rem" }}
-          animate={{ rotate: rotation }}
+          animate={{ rotate: arrows.rotate }}
           // The press stays under reduced motion: it answers the finger and moves nothing.
           whileTap={{ scale: 0.97 }}
-          // The arrow turns on the wells' spring so both settle together; the press is a quick ease-out.
-          transition={{ ...slide, scale: { duration: 0.15, ease: EASE_OUT } }}
+          transition={{
+            ...(reduceMotion || arrows.instant ? { duration: 0 } : HIGHLIGHT),
+            scale: { duration: 0.15, ease: EASE_OUT },
+          }}
         >
           <svg
             className="size-4"
@@ -590,11 +588,8 @@ export function SwapWidget({
             quote={shownQuote}
             slippage={slippage}
             inverted={inverted}
-            onInvert={(fromKeyboard) => {
-              setInstant(fromKeyboard)
-              setInverted((value) => !value)
-            }}
-            animateRate={!payFocused && !instant}
+            onInvert={() => setInverted((value) => !value)}
+            animateRate={!payFocused}
           />
         ) : (
           from?.usdPrice &&
@@ -678,7 +673,7 @@ interface SwapDetailsProps {
   quote: SwapQuote
   slippage: number
   inverted: boolean
-  onInvert: (fromKeyboard: boolean) => void
+  onInvert: () => void
   animateRate: boolean
 }
 
@@ -729,12 +724,18 @@ function SwapDetails({ from, to, amountIn, quote, slippage, inverted, onInvert, 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <button
           type="button"
-          onClick={(event) => onInvert(event.detail === 0)}
+          onClick={onInvert}
           // Wraps rather than cuts: "1 PT-sUSDE-27MAR2025 = …" must still show the rate.
           className="min-w-0 flex-1 basis-32 text-start [overflow-wrap:anywhere] text-muted-foreground tabular-nums transition-colors duration-150 hover:text-foreground active:text-foreground"
         >
           1 {base.symbol} ={" "}
-          <RollingNumber value={shownRate} format={(value) => formatRate(Number(value))} animated={animateRate} />{" "}
+          <RollingNumber
+            // The rate the other way round is another number, not a new value of this one: it doesn't roll there.
+            key={`${tokenKey(base)}>${tokenKey(counter)}`}
+            value={shownRate}
+            format={(value) => formatRate(Number(value))}
+            animated={animateRate}
+          />{" "}
           {counter.symbol}
           {base.usdPrice !== undefined && (
             // Left out on a narrow card, where it would take a second line.
@@ -859,19 +860,19 @@ function resolveKey(tokens: TokenOption[], wanted: string | undefined) {
   return match ? tokenKey(match) : null
 }
 
-type Slots = Record<Slot, string | null>
+type Pair = Record<Side, string | null>
 
 /** Gives each empty side its default, or the first token the other side doesn't have. */
-function fillSlots(slots: Slots, tokens: TokenOption[], defaultFrom?: string, defaultTo?: string): Slots {
-  if ((slots.a && slots.b) || tokens.length === 0) return slots
+function fillPair(pair: Pair, tokens: TokenOption[], defaultFrom?: string, defaultTo?: string): Pair {
+  if ((pair.pay && pair.receive) || tokens.length === 0) return pair
   const firstBut = (taken: string | null) => {
     const token = tokens.find((candidate) => tokenKey(candidate) !== taken)
     return token ? tokenKey(token) : null
   }
   const wantedTo = resolveKey(tokens, defaultTo)
-  const a = slots.a ?? resolveKey(tokens, defaultFrom) ?? firstBut(slots.b ?? wantedTo)
-  const b = slots.b ?? (wantedTo !== a ? wantedTo : null) ?? firstBut(a)
-  return a === slots.a && b === slots.b ? slots : { a, b }
+  const pay = pair.pay ?? resolveKey(tokens, defaultFrom) ?? firstBut(pair.receive ?? wantedTo)
+  const receive = pair.receive ?? (wantedTo !== pay ? wantedTo : null) ?? firstBut(pay)
+  return pay === pair.pay && receive === pair.receive ? pair : { pay, receive }
 }
 
 /** Checks a quote as it arrives, while a bad one can still be reported as no price. */

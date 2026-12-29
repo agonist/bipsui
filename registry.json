@@ -359,7 +359,7 @@
       "name": "swap-widget",
       "type": "registry:ui",
       "title": "Swap Widget",
-      "description": "A token swap card. Flip the pair and the amounts travel with their tokens; quotes roll into place.",
+      "description": "A token swap card. Flip the pair and the amounts change places with their tokens; quotes roll into place.",
       "dependencies": ["motion"],
       "registryDependencies": [
         "@bipsui/theme",

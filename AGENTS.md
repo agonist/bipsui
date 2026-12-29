@@ -51,6 +51,8 @@ the site deploys.
   left to right with `dir="ltr"`, and use `left-` inside.
 - Popovers place themselves with `placePopover` from `motion-presets`, so they
   open where there is room and grow from the button that opened them.
+- Motion's layout animations (`layout`, `layoutId`, and so `RollingNumber`) only undo a parent's `x` and `y` in pixels
+  or percent. Under a parent that Motion moves in rem, digits fly in from somewhere else: move it with `animate()`.
 - A field that formats what is typed (card, IBAN, money, address) sends its clean
   value from a hidden input under `name`, and clears with its form through
   `useFormReset`.

@@ -13,7 +13,7 @@ Two ideas run through every component:
 - **Exact amounts.** Token amounts and money travel as decimal strings or bigints, never
   floats. Extra digits are cut, never rounded up, dust reads `<0.000001` instead of `0`,
   and a day's spending adds up to the cent.
-- **Motion with a reason.** Digits roll, tokens travel, checks draw themselves.
+- **Motion with a reason.** Digits roll, bars fill, checks draw themselves.
   Springs can be interrupted, keyboard actions skip the animation, and reduced motion
   is respected.
 
@@ -35,7 +35,7 @@ wide screen. Each is one file with sample data at the end to replace. See them r
 
 | Item                    | What it is                                                               |
 | ----------------------- | ------------------------------------------------------------------------ |
-| `swap-widget`           | Token swap card; amounts travel with their tokens when you flip          |
+| `swap-widget`           | Token swap card; amounts change places with their tokens when you flip   |
 | `rolling-number`        | Number whose digits roll into place, with an optional rise/fall flash    |
 | `token-select`          | Searchable token picker with balances and keyboard support               |
 | `token-balances`        | A wallet's tokens by value, with the total and its 24h change            |
