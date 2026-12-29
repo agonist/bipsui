@@ -30,6 +30,7 @@ import NetworkSelectCompact from "./network-select-compact"
 import OrderBookMemecoin from "./order-book-memecoin"
 import OrderBookStates from "./order-book-states"
 import PaymentCardLight from "./payment-card-light"
+import PaymentCardLogo from "./payment-card-logo"
 import PaymentMethodSelectForm from "./payment-method-select-form"
 import PaymentSummaryTransfer from "./payment-summary-transfer"
 import PositionCardStates from "./position-card-states"
@@ -294,6 +295,13 @@ export const EXAMPLES: Record<string, Example[]> = {
       description: "Dark text on a light colour, and no reveal button when only the last four digits are known.",
       component: PaymentCardLight,
       file: "demos/examples/payment-card-light.tsx",
+    },
+    {
+      id: "logo",
+      title: "Your own logo",
+      description: "For a card without a network, such as a store card or one for a demo.",
+      component: PaymentCardLogo,
+      file: "demos/examples/payment-card-logo.tsx",
     },
   ],
   "network-select": [

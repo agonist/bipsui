@@ -1868,6 +1868,7 @@ const [revealed, setRevealed] = React.useState(false)
         props: [
           { name: "number", type: "string", description: "The full number, or just the last four digits." },
           { name: "brand", type: "CardBrand", default: "from the number", description: "The network." },
+          { name: "logo", type: "ReactNode", description: "Your own logo, in place of the network's." },
           { name: "holder", type: "string", description: "Name on the card." },
           { name: "expiry", type: "string", description: 'As printed: "08/29".' },
           { name: "cvc", type: "string", description: "Shown only while revealed." },

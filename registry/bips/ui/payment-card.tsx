@@ -22,6 +22,8 @@ export interface PaymentCardProps extends Omit<React.ComponentProps<"div">, "chi
   number: string
   /** The network. Default: worked out from the number, which needs more than the last four digits. */
   brand?: CardBrand
+  /** Your own logo in the corner, in place of the network's. An SVG gets the height it has room for. */
+  logo?: React.ReactNode
   /** Name on the card. */
   holder?: string
   /** Expiry as printed: "12/27". */
@@ -72,6 +74,7 @@ const TILT_SPRING = { stiffness: 170, damping: 18, mass: 0.6 }
 export function PaymentCard({
   number,
   brand: brandProp,
+  logo,
   holder,
   expiry,
   cvc,
@@ -317,11 +320,15 @@ export function PaymentCard({
                 </CopyButton>
               </Detail>
             )}
-            <CardBrandIcon
-              brand={brand}
-              variant="mark"
-              className={cn("h-auto w-[15cqw]", !brand && "text-current opacity-80")}
-            />
+            {logo ? (
+              <span className="flex h-[9.4cqw] shrink-0 items-center [&>svg]:h-full [&>svg]:w-auto">{logo}</span>
+            ) : (
+              <CardBrandIcon
+                brand={brand}
+                variant="mark"
+                className={cn("h-auto w-[15cqw]", !brand && "text-current opacity-80")}
+              />
+            )}
           </div>
         </div>
 

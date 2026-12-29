@@ -27,6 +27,14 @@ describe("PaymentCard", () => {
     expect(screen.getByRole("group", { name: "Mastercard ending in 4242" })).toBeTruthy()
   })
 
+  it("shows the app's own logo in place of the network's", () => {
+    const { rerender } = render(<PaymentCard number="4242" />)
+    expect(screen.getByRole("img", { name: "Card" })).toBeTruthy()
+    rerender(<PaymentCard number="4242" logo={<svg role="img" aria-label="Acme" />} />)
+    expect(screen.getByRole("img", { name: "Acme" })).toBeTruthy()
+    expect(screen.queryByRole("img", { name: "Card" })).toBeNull()
+  })
+
   it("keeps the details out of the page until they are revealed", () => {
     const { container, rerender } = render(<PaymentCard number={NUMBER} expiry="12/28" cvc="123" />)
     expect(container.innerHTML).not.toContain(NUMBER)
