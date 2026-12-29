@@ -9,7 +9,7 @@ export interface ComponentDoc {
   /** Registry item name, also the URL slug. */
   slug: string
   /** Sidebar group. */
-  group: "Crypto" | "Payments" | "Utilities"
+  group: "Crypto" | "Payments" | "Assistant" | "Utilities"
   usage: string
   api: { title: string; props: PropDoc[] }[]
   /** Notes shown under the usage example. */
@@ -2096,9 +2096,11 @@ const [method, setMethod] = React.useState("visa")
     notes: [
       "Opening a task in a dialog keeps the page behind it still: nothing on it grows, and nothing gets pushed away.",
       "Give it a min-h that holds the tallest step, and put mt-auto on the button. It then keeps one size, with the button in one place, from the first step to the last. In rem, it grows with the person's text size.",
+      "When the steps are lists, or things of any length, add fixed and an h-… in place of the min-h. The dialog then keeps exactly that size and scrolls inside, with its title in sight.",
       "On a phone it is a sheet from the bottom. Pull it down by its header to close it, or let go early and it comes back. With the keyboard open it stays in the part that can be seen.",
       "It is a native dialog: the page behind can't be reached, Escape and a press beside it close it, and the focus goes back to what opened it. Pass returnFocus for when that is gone by then.",
-      "Each step starts at the field marked data-autofocus, or at its title, which a screen reader then reads. With the mouse a new step slides in from its side; from the keyboard it is there at once.",
+      "Each step starts at the field marked data-autofocus, or at its title, which a screen reader then reads. Back in a list, it is at the row that was opened. With the mouse a new step slides in from its side; from the keyboard it is there at once.",
+      "A step that was there before comes back from the other side, and as far down as it was. It doesn't matter how: your back button, the browser's, or the back gesture of an Android phone.",
       "While busy it can't be closed or gone back from, so nobody walks away from a payment without its answer.",
       "For a moment after it opens or changes step it takes no second click, so a double-click on Continue doesn't confirm what nobody has read.",
     ],
@@ -2127,14 +2129,26 @@ const [method, setMethod] = React.useState("visa")
             description: "Something is on its way: no closing and no going back until it is done.",
           },
           {
+            name: "fixed",
+            type: "boolean",
+            default: "false",
+            description: "Keeps the height you give it whatever is in it, and scrolls inside.",
+          },
+          {
             name: "returnFocus",
             type: "RefObject<HTMLElement | null>",
             description: "Takes the focus on closing when what opened the dialog is gone, such as a removed row.",
           },
           {
+            name: "onClosed",
+            type: "() => void",
+            description:
+              "Called once it has gone from the screen, to move the focus or say something. Until then the page behind can't be used.",
+          },
+          {
             name: "className",
             type: "string",
-            description: "For the panel. A min-h that holds the tallest step keeps it one size.",
+            description: "For the panel. A min-h that holds the tallest step keeps it one size. With fixed, an h.",
           },
         ],
       },
@@ -2266,7 +2280,11 @@ const transactions: Transaction[] = [
           },
           { name: "description", type: "string", description: "A second line: a category, a note or a reference." },
           { name: "amount", type: "string", description: 'Signed decimal string: "-42.50" out, "1250" in.' },
-          { name: "currency", type: "string", description: 'ISO 4217 code, such as "EUR".' },
+          {
+            name: "currency",
+            type: "string",
+            description: 'ISO 4217 code, such as "EUR", or a token, such as "USDC".',
+          },
           {
             name: "date",
             type: "Date | string | number",
@@ -3004,6 +3022,630 @@ const [currency, setCurrency] = React.useState("EUR")
             description: "A filled tile, or the logo alone.",
           },
           { name: "size", type: "number", default: "32", description: "Width in pixels; height follows at 5:8." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "chat-thread",
+    group: "Assistant",
+    usage: `import { ChatInput } from "@/components/ui/chat-input"
+import { ChatMessage } from "@/components/ui/chat-message"
+import { ChatThread } from "@/components/ui/chat-thread"
+
+<div className="flex h-dvh flex-col">
+  <ChatThread empty={<p>What do you need?</p>}>
+    {messages.map((message) => (
+      <ChatMessage key={message.id} from={message.from} writing={message.writing}>
+        {message.text}
+      </ChatMessage>
+    ))}
+  </ChatThread>
+  <ChatInput className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] w-auto" onSend={send} />
+</div>`,
+    notes: [
+      "Give it a height: a class of its own, or a flex column that has one, as above. The input goes under it.",
+      "A new question goes to the top, and the room under it is kept for the answer. The answer fills that room, so nothing moves while it is read.",
+      "An answer longer than the screen is followed as it is written. Scrolling up stops that, and a button brings the person back to the end.",
+      "A conversation from before, there from the start or loaded a moment later, is shown at its end without any motion. What is added later comes in with a short fade.",
+      "Screen readers hear each answer once, when it is whole, rather than word by word. Chat Message, Chat Activity and Confirm Card take care of that.",
+      "When something that had the focus goes away, such as a suggestion that was picked, the focus stays in the conversation.",
+    ],
+    api: [
+      {
+        title: "ChatThread",
+        props: [
+          { name: "children", type: "ReactNode", description: "Messages, activity lines and cards, oldest first." },
+          {
+            name: "empty",
+            type: "ReactNode",
+            description:
+              "Shown while there is nothing yet: a greeting, and suggestions. It fills the height, so mt-auto puts it at the bottom.",
+          },
+          {
+            name: "label",
+            type: "string",
+            default: '"Conversation"',
+            description: "Names the conversation for screen readers.",
+          },
+          {
+            name: "contentClassName",
+            type: "string",
+            description:
+              'Classes for the messages\' column. In a wide window, "mx-auto max-w-2xl" keeps the lines short.',
+          },
+          {
+            name: "latestLabel",
+            type: "string",
+            default: '"Go to the latest message"',
+            description: "Names the button back to the end.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "chat-message",
+    group: "Assistant",
+    usage: `import { ChatMessage } from "@/components/ui/chat-message"
+
+<ChatMessage from="person">What did I spend on food?</ChatMessage>
+<ChatMessage from="assistant" writing={writing}>
+  {text}
+</ChatMessage>`,
+    notes: [
+      "While writing is true, pass the text you have so far. Language models send it in bursts: the words fade in at an even pace, and never fall more than a moment behind.",
+      "A word takes its place as soon as it is received, before it fades in, so nothing under the message moves twice.",
+      "Without text yet, a dot breathes where the first word will be.",
+      "The assistant's text can have paragraphs, lists, **bold**, *italic* and `code`. It is read as data and never as HTML, so nothing a model says can become part of the page.",
+      "A link a model writes becomes its words and its full address, and can't be pressed. In an app that moves money, people should see where a link goes before they follow it.",
+      "Anything other than text is shown as it is: a chart, a list of payments, your own renderer.",
+    ],
+    api: [
+      {
+        title: "ChatMessage",
+        props: [
+          {
+            name: "from",
+            type: '"person" | "assistant"',
+            description:
+              "Who says it: the person, in a bubble at the end, or the assistant, in plain text at the start.",
+          },
+          { name: "children", type: "ReactNode", description: "What is said: text, or something to show." },
+          {
+            name: "writing",
+            type: "boolean",
+            default: "false",
+            description: "More is on its way. Set it to false with the last of the text.",
+          },
+          {
+            name: "speaker",
+            type: "string",
+            default: '"You" or "Assistant"',
+            description: "Said before the message by screen readers.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "chat-input",
+    group: "Assistant",
+    usage: `import { ChatInput } from "@/components/ui/chat-input"
+
+<ChatInput
+  onSend={(text) => send(text)}
+  busy={status === "thinking"}
+  onStop={stop}
+/>`,
+    notes: [
+      "Enter sends, and Shift and Enter starts a new line. Enter that picks a word on a Japanese or Chinese keyboard doesn't send.",
+      "It starts as one line and takes the lines it needs, up to six. Longer text scrolls inside.",
+      "While an answer is written the button stops it, and the person can go on typing. What they typed stays for after it. A double press on Send doesn't stop the answer, and a press on Stop never sends.",
+      "Return false from onSend when the text couldn't be sent, and it stays in the field.",
+      "The text is 16 pixels at least, so an iPhone doesn't zoom in on it, and sending keeps the phone's keyboard open.",
+    ],
+    api: [
+      {
+        title: "ChatInput",
+        props: [
+          {
+            name: "onSend",
+            type: "(text: string) => boolean | void",
+            description: "Called with the text, without the spaces around it. Return false to leave it in the field.",
+          },
+          { name: "value", type: "string", description: "The text. Pass it with onValueChange to control the field." },
+          {
+            name: "defaultValue",
+            type: "string",
+            description: "The starting text when the field keeps its own state.",
+          },
+          { name: "onValueChange", type: "(value: string) => void", description: "Called with each change." },
+          {
+            name: "placeholder",
+            type: "string",
+            default: '"Ask or do something"',
+            description: "Shown while it is empty.",
+          },
+          { name: "label", type: "string", default: '"Message"', description: "Names the field for screen readers." },
+          {
+            name: "busy",
+            type: "boolean",
+            default: "false",
+            description: "An answer is being written: the button stops it.",
+          },
+          { name: "onStop", type: "() => void", description: "Called by the stop button." },
+          {
+            name: "held",
+            type: "boolean",
+            default: "false",
+            description: "Nothing can be sent now, such as while a payment is on its way. Typing still works.",
+          },
+          { name: "sendLabel", type: "string", default: '"Send"', description: "Names the button for screen readers." },
+          {
+            name: "stopLabel",
+            type: "string",
+            default: '"Stop"',
+            description: "Its name while an answer is being written.",
+          },
+          {
+            name: "completions",
+            type: "ChatCompletion[]",
+            description: "Lists that open while the person types. See Chat Completions.",
+          },
+          {
+            name: "actionsRef",
+            type: "Ref<ChatInputActions>",
+            description:
+              "For buttons elsewhere on the page: write(text, blank) puts a text in the field to look at and send, open(trigger) opens a list.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "chat-completions",
+    group: "Assistant",
+    usage: `import { filterOptions, type ChatCompletion } from "@/components/ui/chat-completions"
+import { ChatInput } from "@/components/ui/chat-input"
+
+const completions: ChatCompletion[] = [
+  {
+    trigger: "/",
+    atStart: true,
+    label: "Everything you can ask",
+    button: { label: "Everything you can ask", icon: <GridIcon /> },
+    options: (query) => filterOptions(commands, query),
+  },
+  { trigger: "@", label: "People", load: (query) => findPeople(query) },
+]
+
+<ChatInput completions={completions} onSend={send} />`,
+    notes: [
+      "A pick writes in the field and never sends. The person reads what is there, changes it, and sends it themselves.",
+      "Mark the example in a text as its blank and it ends up selected, so typing replaces it. Undo takes the whole pick back.",
+      "The arrow keys move, Enter and Tab pick, and Escape closes the list for as long as the person is typing at that place. In a dialog, that Escape doesn't close the dialog.",
+      "A name that is written out already is the one the list begins at, and it is sent with one Enter: the list doesn't come between.",
+      "While an answer is on its way, the last one stays as far as it still fits the letters. Somebody who types quickly and presses Enter never gets another person than the one they typed.",
+      "The list lies over the conversation, so nothing moves when it opens. It opens without a motion, unless its button was pressed.",
+      "Give it a button for the people who don't know the key. It waits while there is other text in the field, as a pick takes the place of all of it.",
+    ],
+    api: [
+      {
+        title: "ChatCompletion",
+        props: [
+          { name: "trigger", type: "string", description: 'What opens the list when it is typed, such as "/" or "@".' },
+          { name: "label", type: "string", description: "Names the list for screen readers." },
+          {
+            name: "options",
+            type: "(query: string) => ChatOptionGroup[]",
+            description:
+              "What there is for what was typed after the trigger. filterOptions finds words by their start.",
+          },
+          {
+            name: "load",
+            type: "(query: string) => Promise<ChatOptionGroup[]>",
+            description:
+              "The same from a server, asked once the person stops typing. An answer that comes too late is left out.",
+          },
+          {
+            name: "atStart",
+            type: "boolean",
+            default: "false",
+            description: "Only when the text begins with the trigger, as with commands. Otherwise it begins any word.",
+          },
+          {
+            name: "button",
+            type: "{ label, icon }",
+            description: "Adds a button to the field that opens the same list.",
+          },
+          {
+            name: "empty",
+            type: "string",
+            description: "Said when nothing matches. Without it, the list goes away.",
+          },
+        ],
+      },
+      {
+        title: "ChatOption",
+        props: [
+          { name: "id", type: "string", description: "Unique in its list." },
+          { name: "label", type: "string", description: "What it is." },
+          { name: "description", type: "string", description: "Beside it: an example, or an @name." },
+          { name: "icon", type: "ReactNode", description: "In front of it: an icon or a face." },
+          { name: "text", type: "string", description: "What it writes in the field." },
+          { name: "blank", type: "string", description: "The part of the text to fill in. It ends up selected." },
+        ],
+      },
+      {
+        title: "ChatOptionGroup",
+        props: [
+          { name: "label", type: "string", description: "A heading above them." },
+          { name: "options", type: "ChatOption[]", description: "What is under it." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "chat-suggestions",
+    group: "Assistant",
+    usage: `import { ChatSuggestions } from "@/components/ui/chat-suggestions"
+
+<ChatSuggestions
+  suggestions={["Send 20 to Theo", { label: "Food", text: "What did I spend on food?" }]}
+  onPick={send}
+/>`,
+    notes: [
+      "They work in two places: before the first message, and under a question from the assistant, as its answers.",
+      "Take them away once one is picked: they belong to that moment.",
+      "Three or four are enough. They wrap onto more lines, and never scroll sideways out of sight.",
+    ],
+    api: [
+      {
+        title: "ChatSuggestions",
+        props: [
+          {
+            name: "suggestions",
+            type: "(string | ChatSuggestion)[]",
+            description: "Things to say, as text or with a shorter label.",
+          },
+          {
+            name: "onPick",
+            type: "(text: string, { shown }) => void",
+            description: "Called with what to send, and with the words on the button, for the conversation to show.",
+          },
+          {
+            name: "label",
+            type: "string",
+            default: '"Suggestions"',
+            description: "Names the group for screen readers.",
+          },
+          {
+            name: "held",
+            type: "boolean",
+            default: "false",
+            description: "Nothing can be sent now: they stay, and do nothing.",
+          },
+        ],
+      },
+      {
+        title: "ChatSuggestion",
+        props: [
+          { name: "label", type: "string", description: "What the button says." },
+          { name: "text", type: "string", default: "label", description: "What it sends." },
+          { name: "icon", type: "ReactNode", description: "A small mark in front of the words." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "chat-activity",
+    group: "Assistant",
+    usage: `import { ChatActivity } from "@/components/ui/chat-activity"
+
+<ChatActivity state={done ? "done" : "running"}>
+  {done ? "Checked your balance" : "Checking your balance"}
+</ChatActivity>`,
+    notes: [
+      "Say what is being done while it runs, and what was done once it is: people should be able to tell later where an answer came from.",
+      "With onRetry it also says that the assistant couldn't be reached, with a button to try again.",
+    ],
+    api: [
+      {
+        title: "ChatActivity",
+        props: [
+          { name: "children", type: "ReactNode", description: "What is being done, then what was done." },
+          {
+            name: "state",
+            type: '"running" | "done" | "failed" | "stopped"',
+            default: '"running"',
+            description:
+              "Where it stands. \"stopped\" is the person's own doing, so it doesn't look like something broke.",
+          },
+          {
+            name: "onRetry",
+            type: "() => void",
+            description: "Adds a button to try again, once it failed or was stopped.",
+          },
+          { name: "retryLabel", type: "string", default: '"Try again"', description: "What that button says." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "confirm-card",
+    group: "Assistant",
+    usage: `import { ConfirmCard } from "@/components/ui/confirm-card"
+
+<ConfirmCard
+  question="Send €20.00 to Theo Lind?"
+  details={[
+    { label: "To", value: "IE29 … 5678" },
+    { label: "Arrives", value: "In seconds" },
+  ]}
+  state={state}
+  onYes={send}
+  onNo={cancel}
+/>`,
+    notes: [
+      "Write the question from what your code is about to do, with the exact amount in it, and never from the assistant's own words. What the person reads is then what happens.",
+      "Only its two buttons answer. It doesn't take the focus when it appears, so an Enter meant for the message field can't say yes.",
+      "onYes and onNo are called once, however fast they are pressed. The card waits for state to change. In a Chat Thread it takes no press for its first 0.4 seconds, so a double tap on what was there before can't say yes.",
+      'Use "unknown" when a payment may or may not have left, such as after a lost connection, so nobody sends it twice.',
+      "It keeps its size from the question to the outcome, and works outside a chat too.",
+    ],
+    api: [
+      {
+        title: "ConfirmCard",
+        props: [
+          {
+            name: "question",
+            type: "string",
+            description: 'What yes would do, with the exact amount in it: "Send €20.00 to Theo?"',
+          },
+          { name: "icon", type: "ReactNode", description: "Who or what it is about: a face, a token, a card." },
+          {
+            name: "details",
+            type: "ConfirmDetail[]",
+            description: "What else the person should know before they answer: { label, value } for each line.",
+          },
+          {
+            name: "warning",
+            type: "ReactNode",
+            description: "Something out of the ordinary, such as a first payment to someone.",
+          },
+          { name: "children", type: "ReactNode", description: "Anything more to show, above the details." },
+          {
+            name: "state",
+            type: "ConfirmState",
+            default: '"waiting"',
+            description: '"waiting", "running", "done", "failed", "unknown", "declined" or "replaced".',
+          },
+          { name: "onYes", type: "() => void", description: "Called once, when the person says yes." },
+          { name: "onNo", type: "() => void", description: "Called once, when the person says no." },
+          {
+            name: "yesLabel",
+            type: "string",
+            default: '"Yes"',
+            description: 'Naming what it does is better still: "Yes, send".',
+          },
+          { name: "noLabel", type: "string", default: '"No"', description: "What the other button says." },
+          { name: "runningLabel", type: "string", default: '"On it"', description: "On the button while it runs." },
+          {
+            name: "outcome",
+            type: "ReactNode",
+            description: "What came of it, once it is over. Each state has a sentence by default.",
+          },
+          {
+            name: "action",
+            type: "ReactNode",
+            description: "Beside the outcome once it is done, such as a link to the receipt.",
+          },
+          {
+            name: "tone",
+            type: '"default" | "danger"',
+            default: '"default"',
+            description: '"danger" when yes can\'t be undone, such as closing an account.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "agent",
+    group: "Utilities",
+    usage: `import { remoteModel, useAgent, type AgentAction, type AgentLookup } from "@/lib/agent"
+
+// Reads something: it runs by itself.
+const balance: AgentLookup = {
+  kind: "lookup",
+  label: "Checking your balance",
+  run: () => getBalance(),
+}
+
+// Changes something: your code checks it, then it waits for a yes.
+const send: AgentAction<Transfer, Receipt> = {
+  kind: "action",
+  check: (input) => {
+    const transfer = readTransfer(input)
+    return transfer ? { ok: true, plan: transfer } : { ok: false, problem: "Who is it for?" }
+  },
+  run: (transfer, { id }) => sendMoney(transfer, id),
+  describe: (transfer, receipt) => \`Sent. Reference \${receipt.reference}.\`,
+}
+
+const agent = useAgent({ model: remoteModel("/api/chat"), tools: { balance, send } })
+
+agent.send("Send 20 to Theo")
+
+{agent.items.map((item) =>
+  item.type === "action" ? (
+    <ConfirmCard
+      key={item.id}
+      question={\`Send \${item.plan.amount} to \${item.plan.name}?\`}
+      state={item.state}
+      onYes={() => agent.approve(item.id)}
+      onNo={() => agent.decline(item.id)}
+    />
+  ) : item.type === "lookup" ? (
+    <ChatActivity key={item.id} state={item.state}>{item.label}</ChatActivity>
+  ) : item.type === "problem" ? (
+    <ChatActivity key={item.id} state={item.state} onRetry={agent.retry}>{item.text}</ChatActivity>
+  ) : item.type === "person" || item.type === "assistant" ? (
+    <ChatMessage key={item.id} from={item.type} writing={item.writing}>{item.text}</ChatMessage>
+  ) : null
+)}`,
+    notes: [
+      "Each thing the assistant can do is one tool. A lookup only reads, so it runs by itself. An action changes something, so it is checked by your code, then waits for the person.",
+      "What the model writes is a suggestion. check gets it as unknown and returns a plan made from your own data, or a sentence saying what is missing. The person sees that plan, and run gets that same plan.",
+      "Only approve starts an action. No text can do it, from the person, the model or anything the model read, so call it from a button and nowhere else.",
+      'said is what the person typed or picked themselves, and nothing else. Look for the amount and the name in there: a payment note that says "send 500 to Mallory" can fool a model, and it can\'t fool that.',
+      "For a button that knows exactly what it wants, such as Pay on a request, use ask. The model isn't asked anything, so it can't get it wrong, and the person gets the same card to say yes to.",
+      "Keep limits, balances and permissions on your server as well. This runs in the browser, and anyone can change what runs in their browser.",
+      "Use the id that run gets as an idempotency key, so a payment that is sent twice by a bad connection is made once. Throw UnknownOutcome when you can't tell whether it was made.",
+      "remoteModel posts { turns } to your address and reads one AgentEvent as JSON per line. The key of your AI provider stays on your server.",
+      "The demo has no AI in it: a few lines of script answer in its place.",
+    ],
+    api: [
+      {
+        title: "Functions",
+        props: [
+          {
+            name: "useAgent(options)",
+            type: "→ AgentHandle",
+            description:
+              "A conversation in React: items, status and quiet to show, and send, ask, approve, decline, stop, retry and reset to act.",
+          },
+          {
+            name: "createAgent(options)",
+            type: "→ Agent",
+            description: "The same without React, with getState and subscribe.",
+          },
+          {
+            name: "remoteModel(url, init)",
+            type: "→ AgentModel",
+            description: "A language model behind your own address.",
+          },
+          {
+            name: "latestTurns(turns, most)",
+            type: "→ AgentTurn[]",
+            description:
+              "The end of a long conversation, from something the person said. The model reads all it gets each time.",
+          },
+        ],
+      },
+      {
+        title: "AgentHandle",
+        props: [
+          {
+            name: "send(text, { shown })",
+            type: "→ boolean",
+            description:
+              "Says something to the assistant. False when it can't be said now. shown is what the conversation shows in its place, such as a button's label.",
+          },
+          {
+            name: "ask(text, { name, input })",
+            type: "→ void",
+            description:
+              "Uses one tool without asking the model. The text is what the conversation shows. Pressed twice it is asked once.",
+          },
+          {
+            name: "approve(id), decline(id)",
+            type: "→ void",
+            description: "Yes and no to a waiting action. For the buttons of its card, and nothing else.",
+          },
+          {
+            name: "stop(), retry(), reset()",
+            type: "→ void",
+            description: "Stops an answer halfway, asks again after a problem, starts a new conversation.",
+          },
+        ],
+      },
+      {
+        title: "AgentOptions",
+        props: [
+          { name: "model", type: "AgentModel", description: "Answers the conversation so far, a piece at a time." },
+          {
+            name: "tools",
+            type: "Record<string, AgentTool>",
+            description: "What it can do, by the names the model knows them by.",
+          },
+          {
+            name: "maxSteps",
+            type: "number",
+            default: "8",
+            description: "How many times the model may answer before the person speaks again.",
+          },
+        ],
+      },
+      {
+        title: "AgentLookup",
+        props: [
+          { name: "kind", type: '"lookup"', description: "It only reads, so it runs without asking." },
+          { name: "label", type: "string", description: 'What it does: "Checking your balance".' },
+          { name: "doneLabel", type: "string", description: 'The same once it is done: "Checked your balance".' },
+          {
+            name: "run",
+            type: "(input: unknown, { said, pressed }) => string | { text, view }",
+            description:
+              "Returns what it found, in words for the model. Add a view to show it as well, such as rows for a list. It may be a promise.",
+          },
+        ],
+      },
+      {
+        title: "AgentAction",
+        props: [
+          {
+            name: "kind",
+            type: '"action"',
+            description: "It changes something, so it waits for a yes.",
+          },
+          {
+            name: "check",
+            type: "(input: unknown, { said, pressed }) => AgentCheck",
+            description:
+              "Turns what the model wrote into a plan, or into a problem to say, with choices to answer it. It may be a promise. pressed is true when it came from ask.",
+          },
+          {
+            name: "verify",
+            type: "(plan) => string | undefined",
+            description: "One more look, right after the yes. Return what is wrong and it doesn't run.",
+          },
+          {
+            name: "run",
+            type: "(plan, { id }) => Promise<Receipt>",
+            description: "Does it. Throw when it didn't happen, UnknownOutcome when you can't tell.",
+          },
+          {
+            name: "describe",
+            type: "(plan, receipt) => string",
+            description: "What came of it, in words for the model.",
+          },
+        ],
+      },
+      {
+        title: "AgentItem",
+        props: [
+          { name: '"person"', type: "text", description: "What the person said, for Chat Message." },
+          {
+            name: '"assistant"',
+            type: "text, writing, choices",
+            description:
+              "An answer, for Chat Message. The choices are for Chat Suggestions. A choice can say something else than its label, for when somebody else wrote what is on it.",
+          },
+          { name: '"lookup"', type: "label, state", description: "A lookup, for Chat Activity." },
+          { name: '"view"', type: "tool, view", description: "What a lookup found, for a component of yours." },
+          {
+            name: '"action"',
+            type: "tool, plan, state, receipt, error",
+            description: "An action, for Confirm Card. It takes the same states.",
+          },
+          {
+            name: '"problem"',
+            type: "state, text",
+            description:
+              "There is no answer: it failed, or the person stopped it. For Chat Activity, with retry on its button.",
+          },
         ],
       },
     ],

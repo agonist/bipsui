@@ -24,14 +24,24 @@ export interface FlowDialogProps extends Omit<React.ComponentProps<"div">, "titl
   title: React.ReactNode
   /** A line under the title. */
   description?: React.ReactNode
-  /** Name of the step on screen, such as "amount". A new one slides in and takes the focus with it. */
+  /**
+   * Name of the step on screen, such as "amount". A new one slides in and takes the focus with it. One that was there
+   * before comes back from the other side, scrolled to where it was.
+   */
   step?: string
   /** Adds a back button in front of the title. */
   onBack?: () => void
   /** Something is on its way: until it is done there is no closing it and no going back. */
   busy?: boolean
+  /**
+   * Keeps its size whatever is in it, and scrolls inside: for steps of any length, such as a list and one of its items.
+   * Give it an `h-…`; where there is less room it is smaller.
+   */
+  fixed?: boolean
   /** Takes the focus on closing when what opened the dialog is gone, such as a row that was just removed. */
   returnFocus?: React.RefObject<HTMLElement | null>
+  /** Called once it has gone from the screen, for what has to wait for that: until then the page behind can't be used. */
+  onClosed?: () => void
 }
 
 /**
@@ -75,7 +85,9 @@ function Panel({
   step,
   onBack,
   busy = false,
+  fixed = false,
   returnFocus,
+  onClosed,
   className,
   children,
   ...props
@@ -90,13 +102,35 @@ function Panel({
   const present = useIsPresent()
   // How dark the page behind is: it clears as the sheet is pulled down.
   const dim = useMotionValue(1)
-  // Where a new step comes in from. Steps made with the keyboard, and the first one, are there at once.
-  const [view, setView] = React.useState<{ step?: string; from: From }>({ step, from: null })
-  const [goingBack, setGoingBack] = React.useState(false)
-  if (view.step !== step) {
-    setView({ step, from: fromKeyboard() ? null : goingBack ? "start" : "end" })
-    setGoingBack(false)
+  // The steps up to here, and where the last one comes in from. Steps made with the keyboard, and the first one, are
+  // there at once.
+  const [view, setView] = React.useState<{ path: (string | undefined)[]; from: From }>({ path: [step], from: null })
+  if (view.path.at(-1) !== step) {
+    const before = view.path.lastIndexOf(step)
+    setView({
+      path: before < 0 ? [...view.path, step] : view.path.slice(0, before + 1),
+      from: fromKeyboard() ? null : before < 0 ? "end" : "start",
+    })
   }
+  const scroller = React.useRef<HTMLDivElement>(null)
+  /** How far each step was scrolled. */
+  const scrolled = React.useRef(new Map<string | undefined, number>())
+  /** What was pressed in each step, by its place among everything there that takes the focus. */
+  const pressed = React.useRef(new Map<string | undefined, number>())
+  const scrolling = {
+    ref: scroller,
+    onClickCapture: (event: React.MouseEvent<HTMLElement>) => {
+      const control = (event.target as Element).closest<HTMLElement>(FIELDS)
+      if (control) pressed.current.set(step, findIn(event.currentTarget, FIELDS).indexOf(control))
+    },
+    onScroll: (event: React.UIEvent) => scrolled.current.set(step, event.currentTarget.scrollTop),
+  }
+
+  // Whether it is leaving because it was closed, and not with the page around it.
+  const closed = React.useRef<() => void>(undefined)
+  React.useLayoutEffect(() => {
+    closed.current = present ? undefined : onClosed
+  })
 
   React.useLayoutEffect(() => {
     const node = dialog.current
@@ -111,27 +145,55 @@ function Panel({
       unlock()
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- What is there by then, not what was there on opening
       if (document.activeElement === document.body) returnFocus?.current?.focus({ preventScroll: true })
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- The same: what it is by then
+      closed.current?.()
     }
   }, [returnFocus])
 
   const changedAt = React.useRef(0)
   const touched = React.useRef(false)
 
-  // A step starts at the field it marks with `data-autofocus`, or the first one in what it marks, or at its title.
   React.useLayoutEffect(() => {
     changedAt.current = performance.now()
-    // The step on its way out is still there, and inert.
-    const find = (selector: string) =>
-      Array.from(dialog.current?.querySelectorAll<HTMLElement>(selector) ?? []).find((node) => !node.closest("[inert]"))
-    const marked = find("[data-autofocus]")
-    const field = marked?.matches(FIELDS) ? marked : marked?.querySelector<HTMLElement>(FIELDS)
-    const target = field ?? find("[data-title]")
-    target?.focus({ preventScroll: true })
+    // Back in a list, it is at the row that was opened.
+    const place = pressed.current.get(step)
+    const last = scroller.current && place !== undefined ? findIn(scroller.current, FIELDS)[place] : undefined
+    if (dialog.current) focusStep(dialog.current, last)
   }, [step])
+
+  React.useLayoutEffect(() => {
+    for (const places of [scrolled.current, pressed.current]) {
+      for (const one of places.keys()) if (!view.path.includes(one)) places.delete(one)
+    }
+    const node = scroller.current
+    if (!node) return
+    const before = node.scrollTop
+    node.scrollTop = scrolled.current.get(view.path.at(-1)) ?? 0
+    holdLeaving(node, node.scrollTop - before)
+  }, [view.path])
 
   const close = () => {
     if (!busy) onOpenChange(false)
   }
+  const goBack = () => {
+    if (!busy) onBack?.()
+  }
+
+  // What had the focus can go, such as "Try again" once there is an answer. Escape then never gets to the dialog, and
+  // would pass for the back gesture.
+  const onLostEscape = React.useRef<() => void>(undefined)
+  React.useLayoutEffect(() => {
+    onLostEscape.current = present ? close : undefined
+  })
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || document.activeElement !== document.body) return
+      event.preventDefault()
+      onLostEscape.current?.()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   function onDragEnd(_: unknown, { offset, velocity }: PanInfo) {
     const height = panel.current?.offsetHeight ?? 1
@@ -154,11 +216,14 @@ function Panel({
     gone: (skip: boolean) => ({ ...to, transition: skip ? { duration: 0 } : leave }),
   })
 
+  // A name with a space in it would be two ids.
+  const aboutId = `${id}-${step?.replace(/\s/g, "-")}`
+
   return (
     <dialog
       ref={dialog}
       aria-labelledby={`${id}-title`}
-      aria-describedby={description ? `${id}-${step}` : undefined}
+      aria-describedby={description ? aboutId : undefined}
       onPointerDownCapture={(event) => {
         touched.current = event.pointerType === "touch"
       }}
@@ -175,11 +240,20 @@ function Panel({
         event.preventDefault()
         close()
       }}
-      // The back gesture on Android, which comes without a key.
+      // The back gesture on Android, which comes without a key. It goes back one step, as anywhere else.
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
-        close()
+        if (onBack) goBack()
+        else close()
+      }}
+      // The second of two such gestures in a row closes it whatever is said above. As long as it is meant to be open, it
+      // opens again, or the page would go on as if it was there.
+      onClose={(event) => {
+        const node = event.currentTarget
+        if (event.target !== node || node.open || !present) return
+        node.showModal()
+        focusStep(node)
       }}
       className={cn(
         "fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-card-foreground outline-none backdrop:bg-transparent",
@@ -196,7 +270,7 @@ function Panel({
       >
         <motion.div style={{ opacity: dim }} className="size-full bg-black/40 dark:bg-black/60" />
       </motion.div>
-      <Backdrop onPress={close}>
+      <Backdrop onPress={close} {...(!fixed && scrolling)}>
         <motion.div
           ref={panel}
           initial={instant ? false : away}
@@ -213,19 +287,23 @@ function Panel({
           style={{ y }}
           onDrag={(_, { offset }) => dim.set(1 - Math.max(0, offset.y) / (panel.current?.offsetHeight ?? 1))}
           onDragEnd={onDragEnd}
-          className="relative mx-auto mt-auto w-full rounded-t-[1.75rem] border-t bg-card shadow-2xl sm:my-auto sm:max-w-md sm:rounded-[1.75rem] sm:border"
+          className={cn(
+            "relative mx-auto mt-auto w-full rounded-t-[1.75rem] border-t bg-card shadow-2xl sm:my-auto sm:max-w-md sm:rounded-[1.75rem] sm:border",
+            fixed && "flex min-h-0 flex-col"
+          )}
         >
           <div
             {...props}
             aria-busy={busy || undefined}
             // Over a keyboard there is no room to keep for the other steps.
-            className={cn("flex flex-col", className, "in-data-covered:min-h-0!")}
+            className={cn("flex flex-col", fixed && "min-h-0", className, "in-data-covered:min-h-0!")}
           >
             <header
               onPointerDown={(event) => {
                 if (sheet && !busy && !(event.target as Element).closest("button")) drag.start(event)
               }}
-              className="shrink-0 max-sm:touch-none"
+              // In a dialog longer than the window it stays at the top, with the way out in it.
+              className="sticky -top-8 z-10 shrink-0 rounded-t-[1.75rem] bg-card max-sm:touch-none"
             >
               <span
                 aria-hidden
@@ -238,11 +316,7 @@ function Panel({
                     type="button"
                     aria-label="Back"
                     aria-disabled={busy || undefined}
-                    onClick={() => {
-                      if (busy) return
-                      setGoingBack(true)
-                      onBack()
-                    }}
+                    onClick={goBack}
                     className={ICON_BUTTON}
                   >
                     <Icon className="rtl:-scale-x-100">
@@ -278,14 +352,19 @@ function Panel({
                 </button>
               </div>
             </header>
-            <div className="relative flex flex-1 flex-col px-[20px] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5">
+            <div
+              {...(fixed && scrolling)}
+              className={cn(
+                "relative flex flex-1 flex-col px-[20px] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5",
+                // A scrollbar that takes room takes it on both sides, also where there is nothing to scroll.
+                fixed &&
+                  "min-h-0 [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] overflow-x-hidden overflow-y-auto overscroll-contain"
+              )}
+            >
               <AnimatePresence mode="popLayout" initial={false} custom={!view.from}>
                 <Step key={step} from={view.from}>
                   {description && (
-                    <p
-                      id={`${id}-${step}`}
-                      className="-mt-1 mb-5 text-center text-sm text-balance text-muted-foreground"
-                    >
+                    <p id={aboutId} className="-mt-1 mb-5 text-center text-sm text-balance text-muted-foreground">
                       {description}
                     </p>
                   )}
@@ -298,6 +377,33 @@ function Panel({
       </Backdrop>
     </dialog>
   )
+}
+
+/** Without the step on its way out: that is still there, and inert. */
+const findIn = (node: HTMLElement, selector: string) =>
+  Array.from(node.querySelectorAll<HTMLElement>(selector)).filter((one) => !one.closest("[inert]"))
+
+/**
+ * A step starts at the field it marks with `data-autofocus`, or the first one in what it marks. Otherwise where they
+ * were in it `last`, or at its title.
+ */
+function focusStep(dialog: HTMLDialogElement, last?: HTMLElement) {
+  const [marked] = findIn(dialog, "[data-autofocus]")
+  const field = marked?.matches(FIELDS) ? marked : marked?.querySelector<HTMLElement>(FIELDS)
+  const target = field ?? last ?? findIn(dialog, "[data-title]")[0]
+  target?.focus({ preventScroll: true })
+}
+
+/**
+ * The step on its way out stays where it was seen while it fades, although what it is in now stands `by` pixels further.
+ * It is done to what is in it, as Motion puts the step itself back.
+ */
+function holdLeaving(scroller: HTMLElement, by: number) {
+  for (const content of scroller.querySelectorAll<HTMLElement>(":scope > * > *")) {
+    const leaving = content.parentElement?.inert === true && by !== 0
+    content.style.position = leaving ? "relative" : ""
+    content.style.top = leaving ? `${by}px` : ""
+  }
 }
 
 /** Where a step comes in from: a side, or "place" to only fade in. Null when it is there at once. */
@@ -335,7 +441,7 @@ function Step({
 }
 
 /** The room around the panel. A press that starts and ends on it closes the dialog; the end of a selection doesn't. */
-function Backdrop({ onPress, children }: { onPress: () => void; children: React.ReactNode }) {
+function Backdrop({ onPress, ...props }: React.ComponentProps<"div"> & { onPress: () => void }) {
   const pressed = React.useRef(false)
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- Escape and the cross do the same
@@ -348,9 +454,8 @@ function Backdrop({ onPress, children }: { onPress: () => void; children: React.
       }}
       // The dialog scrolls, not the panel: a list opened near the panel's edge can hang over it.
       className="relative flex size-full flex-col overflow-x-clip overflow-y-auto overscroll-contain pt-8 max-sm:[scrollbar-width:none] sm:px-6 sm:pb-8"
-    >
-      {children}
-    </div>
+      {...props}
+    />
   )
 }
 

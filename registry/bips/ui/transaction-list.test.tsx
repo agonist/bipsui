@@ -95,6 +95,14 @@ describe("TransactionList", () => {
     expect(coffee).not.toContain("4.50")
   })
 
+  it("shows a token with its own decimals, and totals a day of it", () => {
+    const eth = { ...BOOKS, currency: "ETH", amount: "-0.0042" }
+    render(<TransactionList transactions={[eth, { ...TAXI, currency: "ETH", amount: "1.5" }]} timeZone={ZONE} />)
+    expect(screen.getByText("-0.0042 ETH")).toBeTruthy()
+    expect(screen.getByText("+1.5 ETH")).toBeTruthy()
+    expect(screen.getByRole("heading").textContent).toContain("+1.4958 ETH")
+  })
+
   it("keeps a transaction whose date can't be read, at the end", () => {
     render(<TransactionList transactions={[payment("Mystery", "soon"), COFFEE]} timeZone={ZONE} />)
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)[1]).toBe("No date")

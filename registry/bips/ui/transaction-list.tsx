@@ -4,6 +4,7 @@ import * as React from "react"
 import { AnimatePresence, motion, type Variants } from "motion/react"
 
 import { cn } from "@/lib/utils"
+import { formatAmount } from "@/registry/bips/lib/crypto-format"
 import {
   FADE_OUT,
   REVEAL,
@@ -22,7 +23,7 @@ export interface Transaction {
   description?: string
   /** Signed decimal string in `currency`: "-42.50" for money out, "1250" for money in. */
   amount: string
-  /** ISO 4217 code, such as "EUR". */
+  /** ISO 4217 code, such as "EUR", or a token's symbol, such as "USDC". */
   currency: string
   /**
    * When it happened: a Date, an ISO string or a timestamp in milliseconds. A day without a time
@@ -239,7 +240,8 @@ export function TransactionList({
             aria-disabled={loadingMore || undefined}
             onClick={(event) => void loadMore(event.detail === 0)}
             className={cn(
-              "inline-grid h-9 touch-manipulation place-items-center rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground select-none hover:bg-accent hover:text-foreground",
+              // The before: box makes a 44px target of it.
+              "relative inline-grid h-9 touch-manipulation place-items-center rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground select-none before:absolute before:-inset-1 hover:bg-accent hover:text-foreground",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:pointer-events-none"
             )}
@@ -365,10 +367,23 @@ const UNKNOWN = "–"
 /** An amount as text, or a dash for one that can't be read: one bad row shouldn't take the statement down. */
 function money(amount: string, currency: string, locale: string, sign: "always" | "auto" | "never") {
   try {
-    return formatMoney(amount, currency, { locale, sign })
+    if (isCurrency(currency)) return formatMoney(amount, currency, { locale, sign })
+    const size = formatAmount(amount.trim().replace(/^[+-]/, ""), { locale })
+    const mark = amount.trim().startsWith("-") ? "-" : "+"
+    // "<0.000001" says enough, and a sign in front of it reads as an arrow.
+    const bare = sign === "never" || (sign === "auto" && mark === "+") || size.startsWith("<")
+    return `${bare ? "" : mark}${size} ${currency}`
   } catch {
     return UNKNOWN
   }
+}
+
+let currencies: Set<string> | undefined
+
+/** Whether it is a currency's code. "ETH" looks like one, and would lose all but two of its decimals. */
+function isCurrency(code: string) {
+  currencies ??= new Set(Intl.supportedValuesOf("currency"))
+  return currencies.has(code.toUpperCase())
 }
 
 /** The merchant's logo, your icon, or a coloured disc with the first letter. */

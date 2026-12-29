@@ -53,6 +53,37 @@ function Cards() {
 }
 
 describe("FlowDialog", () => {
+  it("says when it has gone, with the focus back in the page", async () => {
+    const seen: (string | null | undefined)[] = []
+    function Page() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Pay
+          </button>
+          <FlowDialog
+            open={open}
+            onOpenChange={setOpen}
+            title="Send money"
+            onClosed={() =>
+              seen.push(`${document.querySelectorAll("dialog[open]").length} open`, document.activeElement?.textContent)
+            }
+          />
+        </>
+      )
+    }
+    // React runs effects twice in development: that isn't closing it.
+    const { unmount } = render(<Page />, { wrapper: React.StrictMode })
+    await userEvent.click(button("Pay"))
+    expect(seen).toEqual([])
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(seen).toEqual(["0 open", "Pay"]))
+    await userEvent.click(button("Pay"))
+    unmount()
+    expect(seen).toHaveLength(2)
+  })
+
   it("is named by its title and described by its line", () => {
     renderOpen({ description: "To Jo Lindqvist" })
     const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Send money" })
@@ -136,6 +167,95 @@ describe("FlowDialog", () => {
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Amount" }))
     update({ step: "review", title: "Check and send", children: <button type="button">Send</button> })
     expect(document.activeElement?.textContent).toBe("Check and send")
+  })
+
+  it.each([
+    ["the whole dialog", false, () => screen.getByRole("dialog").lastElementChild!],
+    ["what is in it", true, () => screen.getByText("Rows").parentElement!.parentElement!.parentElement!],
+  ])("comes back to a step where it was left, and starts a new one at its top: %s", (_, fixed, find) => {
+    const { update } = renderOpen({ step: "payments", fixed, children: <p>Rows</p> })
+    const scroller = find()
+    const scrollTo = (top: number) => {
+      scroller.scrollTop = top
+      fireEvent.scroll(scroller)
+    }
+    scrollTo(300)
+    update({ step: "payment" })
+    expect(scroller.scrollTop).toBe(0)
+    scrollTo(40)
+    update({ step: "payments" })
+    expect(scroller.scrollTop).toBe(300)
+    update({ step: "payment" })
+    expect(scroller.scrollTop).toBe(0)
+  })
+
+  it("takes the back gesture as one step back, and closes on the first", () => {
+    const onBack = vi.fn<() => void>()
+    const { onOpenChange, update } = renderOpen({ step: "review", onBack })
+    const gesture = () => fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }))
+    gesture()
+    expect(onBack).toHaveBeenCalledOnce()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    update({ step: "amount", onBack: undefined })
+    gesture()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it("is there again when the browser closed it by itself, as with a second back gesture", async () => {
+    const { onOpenChange, update } = renderOpen({ children: <input aria-label="Amount" data-autofocus /> })
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog")
+    const closeIt = () => {
+      dialog.close()
+      fireEvent(dialog, new Event("close"))
+    }
+    closeIt()
+    expect(dialog.open).toBe(true)
+    expect(document.activeElement).toBe(screen.getByLabelText("Amount"))
+    expect(onOpenChange).not.toHaveBeenCalled()
+    // Unless it was closed by then.
+    update({ open: false })
+    closeIt()
+    expect(dialog.open).toBe(false)
+  })
+
+  it("comes back to what was pressed in a step, unless the step says where it starts", async () => {
+    const rows = ["One", "Two", "Three"].map((row) => (
+      <button key={row} type="button">
+        {row}
+      </button>
+    ))
+    const { user, update } = renderOpen({ fixed: true, step: "list", children: rows })
+    await user.click(button("Two"))
+    update({ step: "payment 2", children: <button type="button">Pay</button> })
+    expect(document.activeElement?.textContent).toBe("Send money")
+    update({ step: "list", children: rows })
+    expect(document.activeElement).toBe(button("Two"))
+
+    // With a field to start at, that comes first.
+    const field = [<input key="amount" aria-label="Amount" data-autofocus />, ...rows]
+    update({ step: "amount", children: field })
+    await user.click(button("Two"))
+    update({ step: "review", children: rows })
+    update({ step: "amount", children: field })
+    expect(document.activeElement).toBe(screen.getByLabelText("Amount"))
+  })
+
+  it("still closes with Escape when what had the focus is gone", async () => {
+    const again = <button type="button">Try again</button>
+    const onBack = vi.fn<() => void>()
+    const { user, onOpenChange, update } = renderOpen({ children: again, onBack })
+    button("Try again").focus()
+    update({ children: "There it is" })
+    expect(document.activeElement).toBe(document.body)
+    await user.keyboard("{Escape}")
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(onBack).not.toHaveBeenCalled()
+  })
+
+  it("is described by its line whatever the step is called", () => {
+    renderOpen({ step: "payment 2", description: "To Theo" })
+    const about = screen.getByRole("dialog").getAttribute("aria-describedby") ?? ""
+    expect(document.getElementById(about)?.textContent).toBe("To Theo")
   })
 
   it("keeps the focus where it is when the same step changes", () => {

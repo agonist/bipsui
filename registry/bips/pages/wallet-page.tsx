@@ -61,7 +61,7 @@ const SCROLL = "min-h-0 md:flex-1 lg:-mx-1 lg:overflow-y-auto lg:overscroll-cont
 const BUTTON =
   "touch-manipulation select-none outline-none transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97]"
 const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
-const QUIET = "bg-muted hover:bg-accent"
+const QUIET = "bg-muted hover:bg-muted-foreground/20"
 /** The button at the bottom of a dialog. */
 const WIDE = cn(
   "min-h-14 w-full rounded-2xl px-4 py-2 text-base font-semibold aria-disabled:pointer-events-none",

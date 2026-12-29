@@ -245,7 +245,7 @@ export function ReceiveCard({
             aria-label="Share address"
             title="Share"
             className={cn(
-              "grid size-12 shrink-0 touch-manipulation place-items-center rounded-2xl bg-muted text-foreground select-none hover:bg-accent",
+              "grid size-12 shrink-0 touch-manipulation place-items-center rounded-2xl bg-muted text-foreground select-none hover:bg-muted-foreground/20",
               "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}

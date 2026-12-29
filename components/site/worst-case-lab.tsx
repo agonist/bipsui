@@ -5,6 +5,7 @@ import * as React from "react"
 import AddressInputWorstCase from "@/components/site/worst-case/address-input"
 import AllocationBarWorstCase from "@/components/site/worst-case/allocation-bar"
 import CashFlowChartWorstCase from "@/components/site/worst-case/cash-flow-chart"
+import ChatWorstCase from "@/components/site/worst-case/chat"
 import CurrencyConverterWorstCase from "@/components/site/worst-case/currency-converter"
 import FlowDialogWorstCase from "@/components/site/worst-case/flow-dialog"
 import HoldButtonWorstCase from "@/components/site/worst-case/hold-button"
@@ -24,6 +25,7 @@ import AddressInputDemo from "@/demos/address-input-demo"
 import AllocationBarDemo from "@/demos/allocation-bar-demo"
 import CardInputDemo from "@/demos/card-input-demo"
 import CashFlowChartDemo from "@/demos/cash-flow-chart-demo"
+import ChatThreadDemo from "@/demos/chat-thread-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
 import CurrencyConverterDemo from "@/demos/currency-converter-demo"
 import FlowDialogDemo from "@/demos/flow-dialog-demo"
@@ -369,6 +371,10 @@ export function WorstCaseLab() {
 
       <Section title="Hold button">
         <div key={mode}>{mode === "demo" ? <HoldButtonDemo /> : <HoldButtonWorstCase />}</div>
+      </Section>
+
+      <Section title="Chat">
+        <div key={mode}>{mode === "demo" ? <ChatThreadDemo /> : <ChatWorstCase />}</div>
       </Section>
 
       <Section title="Segmented control">

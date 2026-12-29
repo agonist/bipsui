@@ -313,7 +313,7 @@ function Choice({ label, onChange, children }: { label: string; onChange: () => 
           aria-label={`Change ${label.toLowerCase()}`}
           onClick={onChange}
           className={cn(
-            "ms-auto min-h-9 shrink-0 rounded-full bg-muted px-3.5 text-[0.8125rem] font-medium hover:bg-accent",
+            "ms-auto min-h-9 shrink-0 rounded-full bg-muted px-3.5 text-[0.8125rem] font-medium hover:bg-muted-foreground/20",
             TOUCH,
             BUTTON
           )}
@@ -546,7 +546,11 @@ function PromoCode({ applied, onApply, onRemove }: { applied: boolean; onApply: 
           />
           <button
             type="submit"
-            className={cn("h-9 shrink-0 rounded-xl bg-muted px-3.5 text-sm font-medium hover:bg-accent", TOUCH, BUTTON)}
+            className={cn(
+              "h-9 shrink-0 rounded-xl bg-muted px-3.5 text-sm font-medium hover:bg-muted-foreground/20",
+              TOUCH,
+              BUTTON
+            )}
           >
             Apply
           </button>
@@ -650,7 +654,7 @@ function Receipt({ title, total, facts, onDone }: ReceiptProps) {
           </div>
         ))}
       </dl>
-      <button type="button" onClick={onDone} className={cn(WIDE, "bg-muted hover:bg-accent lg:mt-0")}>
+      <button type="button" onClick={onDone} className={cn(WIDE, "bg-muted hover:bg-muted-foreground/20 lg:mt-0")}>
         Back to the shop
       </button>
     </section>

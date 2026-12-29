@@ -7,12 +7,14 @@ import { getItem } from "@/lib/registry"
 
 export const metadata: Metadata = {
   title: "Components",
-  description: "Every BipsUI component: crypto, payments and the formatting libraries they share.",
+  description:
+    "Every BipsUI component: crypto, payments, a chat for assistants, and the formatting libraries they share.",
 }
 
 const GROUPS: { group: ComponentDoc["group"]; body: string }[] = [
   { group: "Crypto", body: "Swaps, wallets, fees and transactions." },
   { group: "Payments", body: "Cards, amounts, conversions, transfers and statements." },
+  { group: "Assistant", body: "A chat for an assistant that can act, once the person says yes." },
   { group: "Utilities", body: "The exact formatting the components share, usable on its own." },
 ]
 

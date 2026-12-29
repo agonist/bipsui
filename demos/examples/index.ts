@@ -9,7 +9,14 @@ import ApproveButtonStates from "./approve-button-states"
 import CardInputBrands from "./card-input-brands"
 import CashFlowChartStates from "./cash-flow-chart-states"
 import CashFlowChartYear from "./cash-flow-chart-year"
+import ChatActivityFailed from "./chat-activity-failed"
+import ChatInputStates from "./chat-input-states"
+import ChatMessageContent from "./chat-message-content"
+import ChatSuggestionsAnswers from "./chat-suggestions-answers"
+import ChatThreadHistory from "./chat-thread-history"
 import CodeInputBackup from "./code-input-backup"
+import ConfirmCardKinds from "./confirm-card-kinds"
+import ConfirmCardStates from "./confirm-card-states"
 import CurrencyConverterSimple from "./currency-converter-simple"
 import CurrencySelectShort from "./currency-select-short"
 import FlowDialogSingle from "./flow-dialog-single"
@@ -57,6 +64,67 @@ export interface Example {
 
 /** More examples for a docs page, shown under Usage: the states and options the main demo doesn't show. */
 export const EXAMPLES: Record<string, Example[]> = {
+  "chat-thread": [
+    {
+      id: "history",
+      title: "A conversation from before",
+      description: "Opened later, it is at its end and nothing comes in: only what is added from then on does.",
+      component: ChatThreadHistory,
+      file: "demos/examples/chat-thread-history.tsx",
+    },
+  ],
+  "chat-message": [
+    {
+      id: "content",
+      title: "More than text",
+      description: "Anything can be an answer. Here a Cash Flow Chart, then a sentence about it.",
+      component: ChatMessageContent,
+      file: "demos/examples/chat-message-content.tsx",
+    },
+  ],
+  "chat-input": [
+    {
+      id: "states",
+      title: "States",
+      description: "Empty, an answer on its way, held while a payment goes through, and several lines.",
+      component: ChatInputStates,
+      file: "demos/examples/chat-input-states.tsx",
+    },
+  ],
+  "chat-suggestions": [
+    {
+      id: "answers",
+      title: "Answers to a question",
+      description: "With a mark in front of each, for people, accounts or tokens to pick from.",
+      component: ChatSuggestionsAnswers,
+      file: "demos/examples/chat-suggestions-answers.tsx",
+    },
+  ],
+  "chat-activity": [
+    {
+      id: "failed",
+      title: "When it fails",
+      description: "A line for what couldn't be done, and one with a way to try again.",
+      component: ChatActivityFailed,
+      file: "demos/examples/chat-activity-failed.tsx",
+    },
+  ],
+  "confirm-card": [
+    {
+      id: "kinds",
+      title: "Other things to ask",
+      description: "A swap, a first payment to someone, and something that can't be undone.",
+      component: ConfirmCardKinds,
+      file: "demos/examples/confirm-card-kinds.tsx",
+    },
+    {
+      id: "states",
+      title: "States",
+      description: "On its way, done with a receipt, refused, uncertain, and left unanswered.",
+      component: ConfirmCardStates,
+      file: "demos/examples/confirm-card-states.tsx",
+    },
+  ],
   "swap-widget": [
     {
       id: "states",

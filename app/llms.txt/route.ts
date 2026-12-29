@@ -26,7 +26,7 @@ export function GET() {
   return new Response(
     `# ${SITE_NAME}
 
-> Fintech components for React, as a shadcn registry: swaps, wallets, cards, payments and statements. The source is copied into your project.
+> Fintech components for React, as a shadcn registry: swaps, wallets, cards, payments, statements and chat assistants that act. The source is copied into your project.
 
 They need React 19, Tailwind CSS v4 and shadcn. Add the registry to \`components.json\` once:
 
@@ -60,6 +60,10 @@ ${components("Crypto")}
 ## Payments
 
 ${components("Payments")}
+
+## Assistant
+
+${components("Assistant")}
 
 ## Utilities
 

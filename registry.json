@@ -401,6 +401,30 @@
       ]
     },
     {
+      "name": "chat-text",
+      "type": "registry:lib",
+      "title": "Chat text",
+      "description": "Reads the light marks language models write with, such as lists and bold, as plain data: nothing a model says can become markup.",
+      "files": [
+        {
+          "path": "registry/bips/lib/chat-text.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "agent",
+      "type": "registry:lib",
+      "title": "Agent",
+      "description": "The conversation behind an assistant that can act: lookups run by themselves, and an action waits for a yes. Works with any language model.",
+      "files": [
+        {
+          "path": "registry/bips/lib/agent.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "card-brand-icon",
       "type": "registry:ui",
       "title": "Card Brand Icon",
@@ -464,7 +488,12 @@
       "title": "Transaction List",
       "description": "A bank statement grouped by day with exact day totals: pending, declined and foreign payments, new ones sliding in at the top, and older pages on demand.",
       "dependencies": ["motion"],
-      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets", "@bipsui/payment-format"],
+      "registryDependencies": [
+        "@bipsui/theme",
+        "@bipsui/motion-presets",
+        "@bipsui/crypto-format",
+        "@bipsui/payment-format"
+      ],
       "files": [
         {
           "path": "registry/bips/ui/transaction-list.tsx",
@@ -701,6 +730,97 @@
       "files": [
         {
           "path": "registry/bips/ui/flow-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chat-thread",
+      "type": "registry:ui",
+      "title": "Chat Thread",
+      "description": "A conversation that holds still: a new question goes to the top and its answer fills the room under it.",
+      "registryDependencies": ["@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/chat-thread.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chat-message",
+      "type": "registry:ui",
+      "title": "Chat Message",
+      "description": "What a person or an assistant says. Words fade in at an even pace, with lists and bold, and never move once they are there.",
+      "registryDependencies": ["@bipsui/chat-text", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/chat-message.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chat-input",
+      "type": "registry:ui",
+      "title": "Chat Input",
+      "description": "Where the person writes: one line that takes the lines it needs, and a button that sends or stops.",
+      "registryDependencies": ["@bipsui/chat-completions"],
+      "files": [
+        {
+          "path": "registry/bips/ui/chat-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chat-completions",
+      "type": "registry:ui",
+      "title": "Chat Completions",
+      "description": "The list that opens while somebody types in Chat Input: everything they can ask, or people by their @name.",
+      "files": [
+        {
+          "path": "registry/bips/ui/chat-completions.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chat-suggestions",
+      "type": "registry:ui",
+      "title": "Chat Suggestions",
+      "description": "Things to say with one press: to start a conversation, or as answers to a question.",
+      "files": [
+        {
+          "path": "registry/bips/ui/chat-suggestions.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chat-activity",
+      "type": "registry:ui",
+      "title": "Chat Activity",
+      "description": "A quiet line for what an assistant does on its own, such as looking something up, and what came of it.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/chat-activity.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "confirm-card",
+      "type": "registry:ui",
+      "title": "Confirm Card",
+      "description": "What is about to happen, to say yes or no to: a payment, a swap, a frozen card. It keeps its size to the end.",
+      "dependencies": ["motion"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/motion-presets"],
+      "files": [
+        {
+          "path": "registry/bips/ui/confirm-card.tsx",
           "type": "registry:ui"
         }
       ]

@@ -1,13 +1,21 @@
 import type { ComponentType } from "react"
 
 import AddressInputDemo from "./address-input-demo"
+import AgentDemo from "./agent-demo"
 import AllocationBarDemo from "./allocation-bar-demo"
 import AmountInputDemo from "./amount-input-demo"
 import ApproveButtonDemo from "./approve-button-demo"
 import CardBrandIconDemo from "./card-brand-icon-demo"
 import CardInputDemo from "./card-input-demo"
 import CashFlowChartDemo from "./cash-flow-chart-demo"
+import ChatActivityDemo from "./chat-activity-demo"
+import ChatCompletionsDemo from "./chat-completions-demo"
+import ChatInputDemo from "./chat-input-demo"
+import ChatMessageDemo from "./chat-message-demo"
+import ChatSuggestionsDemo from "./chat-suggestions-demo"
+import ChatThreadDemo from "./chat-thread-demo"
 import CodeInputDemo from "./code-input-demo"
+import ConfirmCardDemo from "./confirm-card-demo"
 import CryptoFormatDemo from "./crypto-format-demo"
 import CurrencyConverterDemo from "./currency-converter-demo"
 import CurrencySelectDemo from "./currency-select-demo"
@@ -45,6 +53,14 @@ import WalletPickerDemo from "./wallet-picker-demo"
 
 /** The live example for each docs page, and the file its Code tab shows. */
 export const DEMOS: Record<string, { component: ComponentType; file: string }> = {
+  "chat-thread": { component: ChatThreadDemo, file: "demos/chat-thread-demo.tsx" },
+  "chat-message": { component: ChatMessageDemo, file: "demos/chat-message-demo.tsx" },
+  "chat-completions": { component: ChatCompletionsDemo, file: "demos/chat-completions-demo.tsx" },
+  "chat-input": { component: ChatInputDemo, file: "demos/chat-input-demo.tsx" },
+  "chat-suggestions": { component: ChatSuggestionsDemo, file: "demos/chat-suggestions-demo.tsx" },
+  "chat-activity": { component: ChatActivityDemo, file: "demos/chat-activity-demo.tsx" },
+  "confirm-card": { component: ConfirmCardDemo, file: "demos/confirm-card-demo.tsx" },
+  agent: { component: AgentDemo, file: "demos/agent-demo.tsx" },
   "swap-widget": { component: SwapWidgetDemo, file: "demos/swap-widget-demo.tsx" },
   "rolling-number": { component: RollingNumberDemo, file: "demos/rolling-number-demo.tsx" },
   "token-select": { component: TokenSelectDemo, file: "demos/token-select-demo.tsx" },

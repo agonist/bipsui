@@ -13,7 +13,13 @@ import ApproveButtonDemo from "@/demos/approve-button-demo"
 import CardBrandIconDemo from "@/demos/card-brand-icon-demo"
 import CardInputDemo from "@/demos/card-input-demo"
 import CashFlowChartDemo from "@/demos/cash-flow-chart-demo"
+import ChatActivityDemo from "@/demos/chat-activity-demo"
+import ChatInputDemo from "@/demos/chat-input-demo"
+import ChatMessageDemo from "@/demos/chat-message-demo"
+import ChatSuggestionsDemo from "@/demos/chat-suggestions-demo"
+import ChatThreadDemo from "@/demos/chat-thread-demo"
 import CodeInputDemo from "@/demos/code-input-demo"
+import ConfirmCardDemo from "@/demos/confirm-card-demo"
 import CurrencyConverterDemo from "@/demos/currency-converter-demo"
 import CurrencySelectDemo from "@/demos/currency-select-demo"
 import FlowDialogDemo from "@/demos/flow-dialog-demo"
@@ -80,8 +86,8 @@ export default function Home() {
           Fintech components <span className="text-muted-foreground">that feel right.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
-          Swaps, wallets, cards, payments and statements for React. Install one with the shadcn CLI and the source is
-          yours.
+          Swaps, wallets, cards, payments and a chat that can act, for React. Install one with the shadcn CLI and the
+          source is yours.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
@@ -275,6 +281,40 @@ export default function Home() {
           <Tile slug="card-brand-icon">
             <CardBrandIconDemo />
           </Tile>
+        </div>
+      </section>
+
+      <section aria-labelledby="assistant-heading" className="mx-auto mt-24 max-w-6xl px-4 sm:mt-32 sm:px-6">
+        <SectionHeading
+          id="assistant-heading"
+          eyebrow={`Assistant · ${groupCount("Assistant")} components`}
+          title="Ask for it, say yes, and it's done."
+          href="/components#assistant"
+          linkLabel="All assistant"
+        />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Tile slug="chat-thread">
+            <ChatThreadDemo />
+          </Tile>
+          <div className="grid gap-4">
+            <Tile slug="confirm-card">
+              <ConfirmCardDemo />
+            </Tile>
+            <Tile slug="chat-input">
+              <ChatInputDemo />
+            </Tile>
+          </div>
+          <Tile slug="chat-message">
+            <ChatMessageDemo />
+          </Tile>
+          <div className="grid gap-4">
+            <Tile slug="chat-suggestions">
+              <ChatSuggestionsDemo />
+            </Tile>
+            <Tile slug="chat-activity">
+              <ChatActivityDemo />
+            </Tile>
+          </div>
         </div>
       </section>
 

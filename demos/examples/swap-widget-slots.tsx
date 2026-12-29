@@ -28,7 +28,7 @@ export default function SwapWidgetSlots() {
             aria-expanded={open}
             aria-controls="swap-slippage"
             onClick={() => setOpen(!open)}
-            className="h-8 touch-manipulation rounded-full bg-muted px-3 text-xs font-medium transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
+            className="h-8 touch-manipulation rounded-full bg-muted px-3 text-xs font-medium transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-muted-foreground/20 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
           >
             Slippage {percent}%
           </button>

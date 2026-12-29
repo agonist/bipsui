@@ -2,7 +2,7 @@
 
 Copy-paste React components for fintech interfaces: swaps, wallets and network fees on
 the crypto side; cards, currency conversion, bank transfers, statements and one-time codes on the payments
-side. Built with Tailwind CSS v4 and Motion, distributed as a
+side; and a chat for assistants that can act. Built with Tailwind CSS v4 and Motion, distributed as a
 [shadcn registry](https://ui.shadcn.com/docs/registry), so the source lands in your
 project and is yours to change.
 
@@ -75,6 +75,14 @@ wide screen. Each is one file with sample data at the end to replace. See them r
 | `currency-converter`    | Send one currency, get another: the fee, the rate and its countdown      |
 | `transfer-tracker`      | Where a transfer is, step by step, and what holds it up                  |
 | `card-brand-icon`       | Card network logos, as a tile or a bare mark                             |
+| `chat-thread`           | A conversation that holds still while it is read                         |
+| `chat-message`          | What is said: words fade in evenly, with lists and bold                  |
+| `chat-input`            | Where to write: grows to six lines, sends or stops                       |
+| `chat-completions`      | Everything there is to ask on /, and people on @, while typing           |
+| `chat-suggestions`      | Things to say with one press                                             |
+| `chat-activity`         | What an assistant looked up on its own, or couldn't                      |
+| `confirm-card`          | What is about to happen, to say yes or no to                             |
+| `agent`                 | The conversation: lookups run, actions wait for a yes                    |
 | `crypto-format`         | The token formatting library the crypto components share                 |
 | `payment-format`        | Money, card numbers, expiry dates, IBANs and caret-safe regrouping       |
 | `motion-presets`        | The easing curves, durations and springs every component shares          |

@@ -22,6 +22,7 @@ export const NAV: NavSection[] = [
   },
   { title: "Crypto", links: linksFor("Crypto") },
   { title: "Payments", links: linksFor("Payments") },
+  { title: "Assistant", links: linksFor("Assistant") },
   { title: "Utilities", links: linksFor("Utilities") },
 ]
 

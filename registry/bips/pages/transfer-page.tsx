@@ -69,7 +69,7 @@ const BUTTON =
   "touch-manipulation font-semibold select-none outline-none transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] aria-disabled:pointer-events-none"
 const ROW = cn("flex min-h-15 w-full items-center gap-3 rounded-2xl px-2 py-2 text-start", BUTTON)
 const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
-const QUIET = "bg-muted hover:bg-accent"
+const QUIET = "bg-muted hover:bg-muted-foreground/20"
 /** The button at the bottom of a dialog. */
 const WIDE = cn("mt-auto min-h-14 w-full shrink-0 rounded-2xl px-4 py-2 text-base", BUTTON)
 /** One of two buttons side by side. */

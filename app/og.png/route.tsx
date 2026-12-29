@@ -7,6 +7,6 @@ export function GET() {
   return ogImage({
     eyebrow: "A shadcn registry",
     title: "Fintech components that feel right",
-    description: "Swaps, wallets, cards, payments and statements for React. Exact amounts, calm motion.",
+    description: "Swaps, wallets, cards, payments and a chat that can act, for React. Exact amounts, calm motion.",
   })
 }

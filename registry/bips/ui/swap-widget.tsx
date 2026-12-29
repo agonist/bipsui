@@ -626,7 +626,7 @@ export function SwapWidget({
                 : insufficient
                   ? "bg-negative/10 text-negative"
                   : canRetry
-                    ? "bg-muted text-foreground hover:bg-accent"
+                    ? "bg-muted text-foreground hover:bg-muted-foreground/20"
                     : "bg-muted text-muted-foreground"
           )}
         >

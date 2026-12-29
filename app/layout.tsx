@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 })
 
 const DESCRIPTION =
-  "Copy-paste React components for swaps, wallets, cards, payments and statements. Exact amounts, calm motion, installed with the shadcn CLI."
+  "Copy-paste React components for swaps, wallets, cards, payments and chat assistants that act. Exact amounts, calm motion, installed with the shadcn CLI."
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
