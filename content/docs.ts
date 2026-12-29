@@ -3505,6 +3505,7 @@ agent.send("Send 20 to Theo")
     notes: [
       "Each thing the assistant can do is one tool. A lookup only reads, so it runs by itself. An action changes something, so it is checked by your code, then waits for the person.",
       "What the model writes is a suggestion. check gets it as unknown and returns a plan made from your own data, or a sentence saying what is missing. The person sees that plan, and run gets that same plan.",
+      "A problem that is final, such as a conversation that got too long, stays one however often it is tried again. Offer reset there instead of retry.",
       "Only approve starts an action. No text can do it, from the person, the model or anything the model read, so call it from a button and nowhere else.",
       'said is what the person typed or picked themselves, and nothing else. Look for the amount and the name in there: a payment note that says "send 500 to Mallory" can fool a model, and it can\'t fool that.',
       "For a button that knows exactly what it wants, such as Pay on a request, use ask. The model isn't asked anything, so it can't get it wrong, and the person gets the same card to say yes to.",
@@ -3529,9 +3530,10 @@ agent.send("Send 20 to Theo")
             description: "The same without React, with getState and subscribe.",
           },
           {
-            name: "remoteModel(url, init)",
+            name: "remoteModel(url, init, { patience })",
             type: "→ AgentModel",
-            description: "A language model behind your own address.",
+            description:
+              "A language model behind your own address. patience is how many milliseconds it can stay silent before that counts as no answer. Default 60,000.",
           },
           {
             name: "latestTurns(turns, most)",

@@ -35,8 +35,8 @@ export type AgentEvent =
   | { type: "text"; text: string }
   | { type: "call"; call: AgentCall }
   | { type: "end"; raw?: unknown }
-  /** It can't answer. `text` is for the person. */
-  | { type: "error"; text: string }
+  /** It can't answer. `text` is for the person. `final` when asking again won't help either. */
+  | { type: "error"; text: string; final?: boolean }
 
 /** A language model, or anything that answers like one. */
 export type AgentModel = (turns: readonly AgentTurn[], options: { signal: AbortSignal }) => AsyncIterable<AgentEvent>
@@ -130,8 +130,11 @@ export type AgentItem<Plan = unknown, Receipt = unknown, View = unknown> =
   /** What a lookup found, to show. `tool` is the lookup's name. */
   | { id: string; type: "view"; tool: string; view: View }
   | AgentActionItem<Plan, Receipt>
-  /** There is no answer: the model couldn't give one, or the person stopped it before its first word. */
-  | { id: string; type: "problem"; state: "failed" | "stopped"; text: string }
+  /**
+   * There is no answer: the model couldn't give one, or the person stopped it before its first word. After a `final` one
+   * only a new conversation helps, so offer `reset` in place of `retry`.
+   */
+  | { id: string; type: "problem"; state: "failed" | "stopped"; text: string; final?: boolean }
 
 /** "waiting" is for the person's approval, "running" is an approved action on its way. */
 export type AgentStatus = "idle" | "thinking" | "waiting" | "running"
@@ -204,6 +207,8 @@ export function createAgent<Plan, Receipt, View = never>(
   let round: { controller: AbortController; answered: Map<string, AgentResult> } | undefined
   /** What was said in place of an approval, for once the round has the answers it waits for. */
   let interjection: string | undefined
+  /** The last thing that happened is a card with its outcome on it, so the model may have nothing left to say. */
+  let cardSaysIt = false
   /** The actions waiting for the person, and how to give the model its answer. */
   const waiting = new Map<string, (result: Omit<AgentResult, "id">) => void>()
   const listeners = new Set<() => void>()
@@ -238,6 +243,7 @@ export function createAgent<Plan, Receipt, View = never>(
     if (interjection === undefined) return false
     turns = [...turns, { from: "person", text: interjection }]
     interjection = undefined
+    cardSaysIt = false
     return true
   }
 
@@ -259,7 +265,7 @@ export function createAgent<Plan, Receipt, View = never>(
 
         for await (const event of options.model(turns, { signal })) {
           if (late()) return
-          if (event.type === "error") throw new ModelProblem(event.text)
+          if (event.type === "error") throw new ModelProblem(event.text, event.final)
           if (event.type === "call") calls.push(event.call)
           if (event.type === "text" && event.text) {
             text += event.text
@@ -275,10 +281,12 @@ export function createAgent<Plan, Receipt, View = never>(
           }
         }
         if (late()) return
-        if (!ended || (text.trim() === "" && calls.length === 0)) throw new ModelProblem(NO_ANSWER)
+        const silent = text.trim() === "" && calls.length === 0
+        if (!ended || (silent && !cardSaysIt)) throw new ModelProblem(NO_ANSWER)
 
-        turns = [...turns, { from: "assistant", text, calls, raw }]
-        if (writing) update(writing, { writing: false, choices: calls.length === 0 ? choices : undefined })
+        if (!silent) turns = [...turns, { from: "assistant", text, calls, raw }]
+        if (writing && silent) remove(writing)
+        else if (writing) update(writing, { writing: false, choices: calls.length === 0 ? choices : undefined })
         writing = undefined
         if (calls.length === 0) {
           round = undefined
@@ -297,6 +305,7 @@ export function createAgent<Plan, Receipt, View = never>(
         if (late()) return
         turns = [...turns, { from: "tools", results: outcomes.map(({ result }) => result) }]
         choices = outcomes.find((outcome) => outcome.choices)?.choices
+        cardSaysIt = outcomes.every((outcome) => outcome.onCard)
         if (takeInterjection()) {
           choices = undefined
           step = -1
@@ -308,8 +317,8 @@ export function createAgent<Plan, Receipt, View = never>(
       // Half an answer is no answer: asking again brings a whole one.
       if (writing) remove(writing)
       round = undefined
-      const text = error instanceof ModelProblem ? error.message : NO_ANSWER
-      add({ id: nextId(), type: "problem", state: "failed", text })
+      const problem = error instanceof ModelProblem ? error : new ModelProblem(NO_ANSWER)
+      add({ id: nextId(), type: "problem", state: "failed", text: problem.message, final: problem.final })
     }
   }
 
@@ -345,6 +354,8 @@ export function createAgent<Plan, Receipt, View = never>(
     choices?: readonly AgentChoice[]
     /** It came to nothing: it can't be done, or nobody could tell, and then it can be tried again. */
     short?: "refused" | "lost"
+    /** The person answered a card, and what came of that is on it. */
+    onCard?: boolean
   }
 
   /** Does what a call asks, or gets the person's word on it. Never throws: the model hears what went wrong. */
@@ -391,7 +402,7 @@ export function createAgent<Plan, Receipt, View = never>(
     const id = nextId()
     const { plan } = check
     return new Promise((resolve) => {
-      waiting.set(id, ({ ok, text }) => resolve(outcome(ok, text)))
+      waiting.set(id, ({ ok, text }) => resolve(outcome(ok, text, { onCard: true })))
       add({ id, type: "action", tool: call.name, plan: Object.freeze(plan), state: "waiting" })
     })
   }
@@ -504,6 +515,7 @@ export function createAgent<Plan, Receipt, View = never>(
         return true
       }
       turns = [...turns, { from: "person", text: words }]
+      cardSaysIt = false
       addPerson(shown ?? words)
       void answer()
       return true
@@ -559,13 +571,20 @@ export function createAgent<Plan, Receipt, View = never>(
 }
 
 /** A problem with words fit for the person. */
-class ModelProblem extends Error {}
+class ModelProblem extends Error {
+  constructor(
+    text: string,
+    readonly final?: boolean
+  ) {
+    super(text)
+  }
+}
 
-const TOO_MUCH = "This conversation has become too long. Start a new one, and go on from there."
-const PROBLEMS: Record<number, string> = {
+const TOO_MUCH = { text: "This conversation has become too long. Start a new one, and go on from there.", final: true }
+const PROBLEMS: Record<number, { text: string; final?: boolean }> = {
   413: TOO_MUCH,
   422: TOO_MUCH,
-  429: "That's a lot of messages at once. Wait a moment and try again.",
+  429: { text: "That's a lot of messages at once. Wait a moment and try again." },
 }
 
 /**
@@ -580,26 +599,47 @@ export function latestTurns(turns: readonly AgentTurn[], most: number): readonly
 
 /**
  * A model behind your own address. The key stays on your server: the browser sends the conversation as
- * `{ turns }`, and reads the answer as lines of JSON, one `AgentEvent` each.
+ * `{ turns }`, and reads the answer as lines of JSON, one `AgentEvent` each. A browser would wait forever for one that
+ * isn't coming, so after `patience` milliseconds without a sign of it, that counts as no answer. Default a minute.
  */
-export function remoteModel(url: string, init: Omit<RequestInit, "body" | "method" | "signal"> = {}): AgentModel {
+export function remoteModel(
+  url: string,
+  init: Omit<RequestInit, "body" | "method" | "signal"> = {},
+  { patience = 60_000 }: { patience?: number } = {}
+): AgentModel {
   return async function* remote(turns, { signal }) {
     const headers = new Headers(init.headers)
     headers.set("Content-Type", "application/json")
-    const response = await fetch(url, { ...init, method: "POST", headers, signal, body: JSON.stringify({ turns }) })
-    const problem = PROBLEMS[response.status]
-    if (problem) {
-      yield { type: "error", text: problem }
-      return
+    const silence = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const wait = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => silence.abort(new Error("The assistant doesn't answer")), patience)
     }
-    if (!response.ok || !response.body) throw new Error(`The assistant answered with status ${response.status}`)
 
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let rest = ""
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
     try {
+      wait()
+      const response = await fetch(url, {
+        ...init,
+        method: "POST",
+        headers,
+        signal: AbortSignal.any([signal, silence.signal]),
+        body: JSON.stringify({ turns }),
+      })
+      const problem = PROBLEMS[response.status]
+      if (problem) {
+        yield { type: "error", ...problem }
+        return
+      }
+      if (!response.ok || !response.body) throw new Error(`The assistant answered with status ${response.status}`)
+
+      reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let rest = ""
       for (;;) {
         const { done, value } = await reader.read()
+        wait()
         rest += decoder.decode(value, { stream: !done })
         const lines = rest.split("\n")
         rest = done ? "" : (lines.pop() ?? "")
@@ -607,8 +647,9 @@ export function remoteModel(url: string, init: Omit<RequestInit, "body" | "metho
         if (done) return
       }
     } finally {
+      clearTimeout(timer)
       // Left early, by a stop or a problem: the rest needn't be sent.
-      void reader.cancel().catch(() => {})
+      void reader?.cancel().catch(() => {})
     }
   }
 }

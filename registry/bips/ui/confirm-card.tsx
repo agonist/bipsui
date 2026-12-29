@@ -122,11 +122,12 @@ export function ConfirmCard({
         className
       )}
     >
-      <div className={cn("transition-opacity duration-200", undone && "opacity-60")}>
+      {/* It steps back when nothing was done, and stays as easy to read as anything else in grey. */}
+      <div className={cn("transition-colors duration-200", undone && "text-muted-foreground")}>
         {/* With large text the question goes under the icon, instead of into a sliver beside it. */}
         <div className="flex flex-wrap items-center gap-3">
           {icon && (
-            <span aria-hidden className="shrink-0">
+            <span aria-hidden className={cn("shrink-0 transition-opacity duration-200", undone && "opacity-60")}>
               {icon}
             </span>
           )}

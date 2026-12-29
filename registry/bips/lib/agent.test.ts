@@ -35,6 +35,10 @@ const call = (name: string, input: unknown = {}, id = `call-${name}`): AgentEven
   call: { id, name, input },
 })
 
+/** What a server that is out of reach answers: nothing, until nobody waits any more. */
+const never = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
+
 function action(over: Partial<AgentAction<Plan, string>> = {}) {
   const run = vi.fn<(plan: Plan) => Promise<string>>(async (plan) => `ran ${plan.what}`)
   const tool: AgentAction<Plan, string> = {
@@ -190,6 +194,40 @@ describe("an action", () => {
     expect(run).toHaveBeenCalledWith({ what: "x" }, { id })
     expect(actions()[0]).toMatchObject({ state: "done", receipt: "ran x" })
     expect(results(asked, 1)).toEqual([{ id: "call-act", ok: true, text: "ran x" }])
+  })
+
+  it("needs no more words once it says itself what came of it", async () => {
+    for (const how of ["approve", "decline"] as const) {
+      const { tool } = action()
+      const { model, asked } = script(
+        [call("act", { what: "x" }), END],
+        [say(" "), END],
+        [call("look"), END],
+        // After anything else, silence is no answer.
+        [END]
+      )
+      const look = { kind: "lookup" as const, label: "Looking", run: () => "20 euros" }
+      const { agent, until, items, actions } = start({ model, tools: { act: tool, look } })
+      agent.send("Do x")
+      await until("waiting")
+      void agent[how](actions()[0].id)
+      await until("idle")
+      expect(items()).toMatchObject([{ type: "person" }, { type: "action" }])
+
+      agent.send("How much is left?")
+      await until("idle")
+      expect(asked[2].slice(-2)).toMatchObject([{ from: "tools" }, { from: "person" }])
+      expect(items().at(-1)).toMatchObject({ type: "problem", state: "failed" })
+    }
+  })
+
+  it("that was refused is on no card, so silence about it is a problem", async () => {
+    const { tool } = action({ check: () => ({ ok: false, problem: "There is no x." }) })
+    const { model } = script([call("act", { what: "x" }), END], [END])
+    const { agent, until, items } = start({ model, tools: { act: tool } })
+    agent.send("Do x")
+    await until("idle")
+    expect(items()).toMatchObject([{ type: "person" }, { type: "problem", state: "failed" }])
   })
 
   it("isn't approved by anything that is written", async () => {
@@ -616,5 +654,36 @@ describe("remoteModel", () => {
   it("explains a limit, and throws on anything else", async () => {
     expect((await read(new Response("", { status: 429 }))).events).toMatchObject([{ type: "error" }])
     await expect(read(new Response("", { status: 500 }))).rejects.toThrow("500")
+  })
+
+  it("says when only a new conversation helps", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 413 }))
+    const { agent, until, items } = start({ model: remoteModel("/api/agent"), tools: {} })
+    agent.send("Hi")
+    await until("idle")
+    expect(items().at(-1)).toMatchObject({ type: "problem", final: true })
+  })
+
+  it("doesn't wait forever, neither for the start of an answer nor for the rest", async () => {
+    const half = (signal: AbortSignal) =>
+      new Response(
+        new ReadableStream({
+          async start(controller) {
+            controller.enqueue(new TextEncoder().encode(`${JSON.stringify(say("Your"))}\n`))
+            await never(signal).catch((reason) => controller.error(reason))
+          },
+        })
+      )
+    const fetches = [
+      (_: string, { signal }: RequestInit) => never(signal!),
+      async (_: string, { signal }: RequestInit) => half(signal!),
+    ]
+    for (const fetch of fetches) {
+      vi.stubGlobal("fetch", fetch)
+      const { agent, until, items } = start({ model: remoteModel("/api/agent", {}, { patience: 20 }), tools: {} })
+      agent.send("Hi")
+      await until("idle")
+      expect(items()).toMatchObject([{ type: "person" }, { type: "problem", state: "failed" }])
+    }
   })
 })
