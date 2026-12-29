@@ -84,6 +84,29 @@ describe("FlowDialog", () => {
     expect(seen).toHaveLength(2)
   })
 
+  it("leaves a page behind it that can be written in", async () => {
+    function Page() {
+      const [open, setOpen] = React.useState(true)
+      const [text, setText] = React.useState("")
+      const field = React.useRef<HTMLInputElement>(null)
+      return (
+        <>
+          <input aria-label="Message" ref={field} value={text} onChange={(event) => setText(event.target.value)} />
+          <output>{text}</output>
+          <FlowDialog
+            open={open}
+            onOpenChange={setOpen}
+            title="Jo"
+            onClosed={() => fireEvent.change(field.current!, { target: { value: "Send €20 to Jo" } })}
+          />
+        </>
+      )
+    }
+    render(<Page />)
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Send €20 to Jo"))
+  })
+
   it("is named by its title and described by its line", () => {
     renderOpen({ description: "To Jo Lindqvist" })
     const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Send money" })

@@ -145,8 +145,10 @@ function Panel({
       unlock()
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- What is there by then, not what was there on opening
       if (document.activeElement === document.body) returnFocus?.current?.focus({ preventScroll: true })
+      // Once React is done with this change. Until then it doesn't hear events, such as those of a field written in.
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- The same: what it is by then
-      closed.current?.()
+      const then = closed.current
+      if (then) queueMicrotask(then)
     }
   }, [returnFocus])
 
