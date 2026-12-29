@@ -201,7 +201,14 @@ export function PaymentCard({
           />
         )}
 
-        <div inert={frozen} className="flex h-full flex-col p-[6cqw]">
+        {/* Frozen, what is printed on it blurs. The card itself doesn't: at its corners the page would shine through. */}
+        <div
+          inert={frozen}
+          className={cn(
+            "flex h-full flex-col p-[6cqw] transition-[filter] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]",
+            frozen && "blur-[5px]"
+          )}
+        >
           <div className="flex h-[8cqw] items-center justify-between gap-[3cqw]">
             <span className="min-w-0 truncate text-[3.6cqw] font-medium opacity-85">{label}</span>
             {onRevealedChange && (
@@ -332,14 +339,14 @@ export function PaymentCard({
           </div>
         </div>
 
-        {/* Frost: blurs what is behind it, so the card reads as out of use at a glance. */}
+        {/* Frost: the card reads as out of use at a glance. */}
         <AnimatePresence initial={false}>
           {frozen && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.3, ease: EASE_OUT } }}
               exit={{ opacity: 0, transition: FADE }}
-              className="absolute inset-0 grid place-items-center bg-white/14 backdrop-blur-[5px]"
+              className="absolute inset-0 grid place-items-center bg-white/14"
             >
               <span className="flex items-center gap-[1.8cqw] rounded-full bg-black/25 px-[3.5cqw] py-[1.6cqw] text-[3.6cqw] font-medium text-white">
                 <SnowflakeIcon />
