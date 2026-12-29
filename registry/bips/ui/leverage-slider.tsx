@@ -430,8 +430,8 @@ export function LeverageSlider({
           <div
             className="absolute inset-0 rounded-4xl bg-foreground"
             style={{
-              // Filled up to the thumb's centre, which travels inset from the ends.
-              clipPath: `inset(0 calc(${round((1 - ratio) * 100)}% + ${round(INSET - (1 - ratio) * 2 * INSET)}px) 0 0 round 999px)`,
+              // Filled up to the thumb's centre, which travels inset from the ends. The corners are the track's.
+              clipPath: `inset(0 calc(${round((1 - ratio) * 100)}% + ${round(INSET - (1 - ratio) * 2 * INSET)}px) 0 0 round calc(var(--radius) * 2.6))`,
               transition: glide ? `clip-path ${GLIDE}` : undefined,
             }}
           >

@@ -309,7 +309,10 @@ export function OrderBook({
 
       <div className={BOOK_GRID}>
         {/* Each row says what its numbers are, so screen readers skip these. */}
-        <div aria-hidden className={cn(ROW, "text-[0.6875rem] text-muted-foreground")}>
+        <div
+          aria-hidden
+          className={cn(ROW, "h-auto min-h-6 items-end py-1 text-[0.6875rem] leading-4 text-muted-foreground")}
+        >
           <ColumnHeader name="Price" symbol={quoteSymbol} />
           <ColumnHeader name="Size" symbol={baseSymbol} className="text-end" />
           <ColumnHeader name="Total" symbol={baseSymbol} className={cn("text-end", TOTAL_CELL)} />
@@ -614,11 +617,10 @@ function TickPicker({ ticks, value, onChange }: { ticks: string[]; value: string
 }
 
 function ColumnHeader({ name, symbol, className }: { name: string; symbol?: string; className?: string }) {
-  const text = symbol ? `${name} (${symbol})` : name
   return (
-    // Contained, so a long symbol is cut here instead of widening the price column.
-    <span title={text} className={cn("truncate [contain:inline-size]", className)}>
-      {text}
+    // Contained, so a long symbol never widens the price column: it takes its own line, and is cut only past that.
+    <span title={symbol && `${name} (${symbol})`} className={cn("[contain:inline-size]", className)}>
+      {name} {symbol && <span className="inline-block max-w-full truncate align-bottom">({symbol})</span>}
     </span>
   )
 }

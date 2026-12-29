@@ -118,7 +118,8 @@ export function PaymentMethodSelect({
               data-checked={checked || undefined}
               className={cn(
                 !off && "has-[label:hover]:bg-accent/60",
-                // The ring sits inside the row: the list's rounded corners cut off what hangs over them.
+                // The ring sits inside the row and follows the list's corners, which cut off what hangs over them.
+                "first:rounded-t-[inherit] last:rounded-b-[inherit]",
                 "has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50 has-[input:focus-visible]:ring-inset"
               )}
             >
@@ -216,7 +217,7 @@ export function PaymentMethodSelect({
             type="button"
             onClick={onAdd}
             className={cn(
-              "flex min-h-14 w-full touch-manipulation items-center gap-[12px] px-[14px] py-2.5 text-start text-sm font-medium select-none hover:bg-accent/60",
+              "flex min-h-14 w-full touch-manipulation items-center gap-[12px] px-[14px] py-2.5 text-start text-sm font-medium select-none first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/60",
               "transition-[background-color] duration-150 active:bg-accent",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
             )}

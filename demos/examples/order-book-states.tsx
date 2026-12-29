@@ -29,7 +29,7 @@ export default function OrderBookStates() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
+      <div className="w-full overflow-hidden rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
         <OrderBook
           label="NEW/USDC"
           bids={BIDS}

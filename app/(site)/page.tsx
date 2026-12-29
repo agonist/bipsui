@@ -83,7 +83,8 @@ export default function Home() {
           {count} components, free to copy
           <span aria-hidden>→</span>
         </Link>
-        <h1 className="mx-auto mt-6 max-w-3xl text-[2.5rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
+        {/* Three lines on a phone in every font, so a theme picked below doesn't move under the finger. */}
+        <h1 className="mx-auto mt-6 max-w-3xl content-center text-[2.5rem] leading-[1.05] font-semibold tracking-tight text-balance max-sm:min-h-[3lh] sm:text-6xl">
           Fintech components <span className="text-muted-foreground">that feel right.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-3xl text-base text-balance text-muted-foreground sm:text-lg">

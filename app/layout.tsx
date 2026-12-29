@@ -11,7 +11,14 @@ import "./globals.css"
 // Only the default look's are fetched ahead: the others come with the theme that wears them.
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
-const jetBrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], preload: false })
+const jetBrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  preload: false,
+  // Until it arrives, another font with letters of one width: the stand-in made for it is a stretched Arial.
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "Menlo", "Consolas", "monospace"],
+})
 const sourceSerif = Source_Serif_4({ variable: "--font-source-serif-4", subsets: ["latin"], preload: false })
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], preload: false })
 const plexSans = IBM_Plex_Sans({ variable: "--font-ibm-plex-sans", subsets: ["latin"], preload: false })

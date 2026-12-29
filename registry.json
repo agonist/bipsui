@@ -325,7 +325,7 @@
           "ring": "oklch(0.62 0.21 296)",
           "positive": "oklch(0.505 0.14 160)",
           "negative": "oklch(0.56 0.22 12)",
-          "warning": "oklch(0.75 0.17 60)"
+          "warning": "oklch(0.75 0.16 70)"
         },
         "dark": {
           "background": "oklch(0.185 0.055 295)",

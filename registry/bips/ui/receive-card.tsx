@@ -363,7 +363,7 @@ function MemoRow({ memo, reduceMotion }: { memo: ReceiveMemo; reduceMotion: bool
           </AnimatePresence>
         </button>
       </div>
-      <p className="mt-1.5 text-[0.8125rem] leading-5 text-pretty text-[color-mix(in_oklch,var(--color-warning)_65%,var(--color-foreground))]">
+      <p className="mt-1.5 text-[0.8125rem] leading-5 text-pretty text-[color-mix(in_oklab,var(--color-warning)_55%,var(--color-foreground))]">
         Send it with the {label.toLowerCase()}, or it can&apos;t reach you.
       </p>
       <span className="sr-only" aria-live="polite">

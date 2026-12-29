@@ -62,7 +62,9 @@ export function SlippageSettings({
   React.useLayoutEffect(() => {
     const read = () => {
       const first = radios.current[0]
-      if (first) setRadius(parseFloat(getComputedStyle(first).borderTopLeftRadius) || undefined)
+      if (!first) return
+      const pixels = parseFloat(getComputedStyle(first).borderTopLeftRadius)
+      setRadius(Number.isNaN(pixels) ? undefined : pixels)
     }
     read()
     // A theme picked while the page is open can change it.

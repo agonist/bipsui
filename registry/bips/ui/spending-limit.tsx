@@ -51,7 +51,7 @@ const MILLIONTHS = 1_000_000
 
 // --warning is too light for text on a light card. Mixing in the foreground darkens it there
 // and lightens it on a dark card.
-const CAUTION_TEXT = "text-[color-mix(in_oklch,var(--color-warning)_65%,var(--color-foreground))]"
+const CAUTION_TEXT = "text-[color-mix(in_oklab,var(--color-warning)_55%,var(--color-foreground))]"
 
 const TEXT: Record<SpendingLimitStatus, string> = {
   within: "text-foreground",

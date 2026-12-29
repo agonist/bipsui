@@ -170,7 +170,7 @@ const STATE_WORDS: Record<State, string> = {
 const MARK: Record<State, string> = {
   done: "bg-positive text-background",
   current: "border-2 border-foreground/20",
-  warning: "bg-warning/20 text-[color-mix(in_oklch,var(--color-warning)_65%,var(--color-foreground))]",
+  warning: "bg-warning/20 text-[color-mix(in_oklab,var(--color-warning)_55%,var(--color-foreground))]",
   error: "bg-negative/15 text-negative",
   next: "border-2 border-border",
 }

@@ -101,7 +101,7 @@ const QUOTE_DELAY = 250
 
 // --warning is too light for text on a light card. Mixing in the foreground darkens it there
 // and lightens it on a dark card.
-const CAUTION_TEXT = "text-[color-mix(in_oklch,var(--color-warning)_65%,var(--color-foreground))]"
+const CAUTION_TEXT = "text-[color-mix(in_oklab,var(--color-warning)_55%,var(--color-foreground))]"
 // Price impact, in percent, worth a second look.
 const COSTLY = 1
 

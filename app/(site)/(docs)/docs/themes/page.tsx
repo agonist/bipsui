@@ -43,7 +43,7 @@ export default function ThemesPage() {
               <AmountInputDemo />
               <MiniChartDemo />
             </div>
-            <ThemeActions name={theme.name} />
+            <ThemeActions name={theme.name} title={theme.title} />
           </section>
         ))}
 

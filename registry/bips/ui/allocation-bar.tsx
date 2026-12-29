@@ -514,7 +514,7 @@ function colorsFor(slices: AllocationSlice[]) {
 
 /** An opaque grey between the background and the text, so it suits light and dark themes alike. */
 function grey(percentOfForeground: number) {
-  return `color-mix(in oklch, var(--color-foreground) ${Math.round(percentOfForeground)}%, var(--color-background))`
+  return `color-mix(in oklab, var(--color-foreground) ${Math.round(percentOfForeground)}%, var(--color-background))`
 }
 
 /** Holdings are keyed by id; Other by a key no id can take. */
