@@ -177,12 +177,15 @@ function ThemeOption({
 
 /** A piece of a theme: it wears that theme's colour, corners and font, whichever the page has. */
 function Swatch({ name, className }: { name: string; className?: string }) {
+  // Its font waits until the page works: four of them ahead of the scripts would hold those up on a slow line.
+  const ready = useThemeName() !== null
   return (
     <span
       aria-hidden
       data-theme={name}
       className={cn(
-        "grid shrink-0 place-items-center rounded-lg bg-primary font-sans font-semibold text-primary-foreground",
+        "grid shrink-0 place-items-center rounded-lg bg-primary font-semibold text-primary-foreground",
+        ready && "font-sans",
         className
       )}
     >
