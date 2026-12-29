@@ -597,7 +597,7 @@ function TickPicker({ ticks, value, onChange }: { ticks: string[]; value: string
         onChange={(event) => onChange(event.target.value)}
         className={cn(
           // 16px on touch screens, or iOS zooms the page when the picker opens.
-          "h-7 appearance-none rounded-full bg-muted ps-3 pe-7 text-xs font-medium tabular-nums pointer-coarse:text-base",
+          "h-7 appearance-none rounded-4xl bg-muted ps-3 pe-7 text-xs font-medium tabular-nums pointer-coarse:text-base",
           "transition-colors duration-150 hover:bg-accent dark:[color-scheme:dark]",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         )}

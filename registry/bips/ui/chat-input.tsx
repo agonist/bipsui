@@ -48,7 +48,7 @@ const TEXT =
   "col-start-1 row-start-1 min-w-0 py-3 pe-1 text-base leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]"
 
 const BUTTON = cn(
-  "relative m-[5px] grid size-9 shrink-0 cursor-default touch-manipulation place-items-center rounded-full select-none before:absolute before:-inset-1.5",
+  "relative m-[5px] grid size-9 shrink-0 cursor-default touch-manipulation place-items-center rounded-4xl select-none before:absolute before:-inset-1.5",
   "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:active:scale-100"
 )
@@ -157,7 +157,7 @@ export function ChatInput({
         field.current?.focus()
       }}
       className={cn(
-        "relative flex w-full cursor-text items-end rounded-[1.5rem] border bg-card text-card-foreground shadow-xs",
+        "relative flex w-full cursor-text items-end rounded-3xl border bg-card text-card-foreground shadow-xs",
         // It has the focus for most of a conversation: its edge says so, without a ring around it.
         "transition-[border-color] duration-150 focus-within:border-ring",
         className

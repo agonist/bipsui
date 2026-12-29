@@ -154,11 +154,11 @@ export function PositionCard({
             aria-valuenow={Math.round(cushion.left * 100)}
             aria-valuetext={cushionWords(cushion, price(liquidationPrice ?? "0"), locale)}
             dir="ltr"
-            className="relative h-1.5 overflow-hidden rounded-full bg-muted"
+            className="relative h-1.5 overflow-hidden rounded-4xl bg-muted"
           >
             <span
               aria-hidden
-              className={cn("absolute inset-0 origin-left rounded-full", CUSHION_BAR[cushion.level])}
+              className={cn("absolute inset-0 origin-left rounded-4xl", CUSHION_BAR[cushion.level])}
               style={{
                 transform: `scaleX(${Math.round(cushion.left * 1e4) / 1e4})`,
                 transition: reduceMotion ? "none" : `${BAR_CSS}, background-color 300ms ease`,

@@ -113,11 +113,11 @@ export function ReceiveCard({
       {...props}
       aria-busy={loading || props["aria-busy"]}
       className={cn(
-        "relative w-full max-w-[20rem] rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
+        "relative w-full max-w-[20rem] rounded-4xl border bg-card p-2 text-card-foreground shadow-sm",
         className
       )}
     >
-      <div className="rounded-[1.25rem] bg-muted/60 p-5">
+      <div className="rounded-2xl bg-muted/60 p-5">
         {loading ? (
           <div className="aspect-square rounded-2xl bg-foreground/[0.05] motion-safe:animate-pulse">
             <span className="sr-only">Loading address</span>

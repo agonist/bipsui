@@ -42,6 +42,9 @@ the site deploys.
   `positive`, `negative` and `warning` from the `theme` item. No raw colours
   except token brand colours passed in as data, and a QR code's plate, which
   stays dark on white in both themes so scanners can read it.
+- Corners come from `--radius` through `rounded-sm` to `rounded-4xl`, never a size typed by
+  hand, so a theme with square corners is square everywhere. A pill (button, chip, bar) is
+  `rounded-4xl`; `rounded-full` is for what is round itself: a logo, a dot, a radio.
 - Text sizes are in rem (`text-[0.8125rem]`, never `text-[13px]`), so they follow
   the reader's own text size. Icons and logos beside text stay in pixels, which
   leaves the room to the words, and rows wrap rather than cut a number.
@@ -100,6 +103,9 @@ the site deploys.
   files. Every page must render at build time: no cookies, headers, redirects,
   proxy, Server Actions, Cache Components or request-reading route handlers. A
   dynamic route needs `generateStaticParams` and `dynamicParams = false`.
+- A theme is a `theme-…` item in `registry.json`, with its font as a `font-…` item loaded under
+  the same name in `app/layout.tsx`. `app/themes.mjs` gives the site those values, so they are
+  written nowhere else. Look at a changed component in every theme: Terminal's letters are wide.
 - URLs come from `lib/site.ts` (`SITE_URL`, `GITHUB_URL`), never typed out.
 - Pages that exist only for development end in `.dev.tsx`; `next.config.ts` makes
   them pages under `next dev` only.

@@ -11,7 +11,7 @@ export default function CurrencyConverterSimple() {
   const [down, setDown] = React.useState(false)
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
         <CurrencyConverter
           key={String(down)}
           currencies={["USD", "JPY", "EUR"]}

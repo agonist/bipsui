@@ -76,7 +76,7 @@ export function SegmentedControl<Value extends string>({
             onPointerDown={() => setKeyboard(false)}
             className={cn(
               // The before: box makes a 44px target for a finger.
-              "group/segment relative flex min-w-min flex-1 basis-0 touch-manipulation items-center justify-center rounded-[1.25rem] px-2.5 py-1 text-center leading-tight font-medium select-none before:absolute before:inset-x-0 before:-inset-y-1.5",
+              "group/segment relative flex min-w-min flex-1 basis-0 touch-manipulation items-center justify-center rounded-2xl px-2.5 py-1 text-center leading-tight font-medium select-none before:absolute before:inset-x-0 before:-inset-y-1.5",
               "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
               size === "sm" ? "min-h-8 text-[0.8125rem]" : "min-h-10 text-sm",
               off ? "opacity-50" : "cursor-pointer active:scale-[0.97]"
@@ -97,7 +97,7 @@ export function SegmentedControl<Value extends string>({
                 layoutId={`${id}-highlight`}
                 layoutDependency={value}
                 aria-hidden
-                className="absolute inset-0 overflow-hidden rounded-[1.25rem] bg-card shadow-xs ring-1 ring-border dark:bg-foreground/10"
+                className="absolute inset-0 overflow-hidden rounded-2xl bg-card shadow-xs ring-1 ring-border dark:bg-foreground/10"
                 transition={animated ? HIGHLIGHT : { duration: 0 }}
               >
                 {option.tone && <span className={cn("absolute inset-0", TONES[option.tone].fill)} />}

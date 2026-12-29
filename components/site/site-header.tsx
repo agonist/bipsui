@@ -3,9 +3,11 @@ import Link from "next/link"
 import { NAV, PAGES_NAV } from "@/lib/nav"
 import { getItem } from "@/lib/registry"
 import { GITHUB_URL, SITE_NAME } from "@/lib/site"
+import { THEMES } from "@/lib/themes"
 
 import { CommandMenu, type SearchItem } from "./command-menu"
 import { HeaderNav } from "./header-nav"
+import { ThemeMenu } from "./theme-picker"
 import { ThemeToggle } from "./theme-toggle"
 
 const SEARCH_ITEMS: SearchItem[] = [...NAV, PAGES_NAV].flatMap((section) =>
@@ -37,7 +39,7 @@ export function GitHubLink({ className }: { className?: string }) {
       aria-label={`${SITE_NAME} on GitHub`}
       className={
         className ??
-        "grid size-9 place-items-center rounded-full text-muted-foreground transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent hover:text-foreground active:scale-[0.97]"
+        "grid size-9 place-items-center rounded-4xl text-muted-foreground transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent hover:text-foreground active:scale-[0.97]"
       }
     >
       <GitHubMark className="size-[18px]" />
@@ -56,16 +58,17 @@ export function GitHubMark({ className }: { className?: string }) {
 export function SiteHeader() {
   return (
     <header className="site-header sticky top-0 z-40 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Logo />
         <HeaderNav />
         <div className="ml-auto flex items-center gap-1">
-          <div className="mr-1">
+          <div className="sm:mr-1">
             <CommandMenu items={SEARCH_ITEMS} />
           </div>
           <div className="hidden sm:block">
             <GitHubLink />
           </div>
+          <ThemeMenu themes={THEMES} />
           <ThemeToggle />
         </div>
       </div>

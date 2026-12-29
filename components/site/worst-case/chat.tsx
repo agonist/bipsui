@@ -13,7 +13,7 @@ import { ConfirmCard } from "@/registry/bips/ui/confirm-card"
 export default function ChatWorstCase() {
   const [said, setSaid] = React.useState<string[]>([])
   return (
-    <div className="flex h-[40rem] flex-col rounded-[1.75rem] border bg-card text-card-foreground">
+    <div className="flex h-[40rem] flex-col rounded-4xl border bg-card text-card-foreground">
       <ChatThread>
         <ChatMessage from="person">?</ChatMessage>
         <ChatMessage from="assistant">

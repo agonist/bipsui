@@ -54,7 +54,7 @@ const ACTIONS: { value: Action; label: string }[] = [
   { value: "receive", label: "Receive" },
 ]
 
-const CARD = "rounded-[1.75rem] border bg-card text-card-foreground shadow-sm"
+const CARD = "rounded-4xl border bg-card text-card-foreground shadow-sm"
 /** A card that keeps its size on a wide screen: what doesn't fit scrolls inside it. */
 const PANEL = cn(CARD, "flex min-h-0 min-w-0 flex-col p-3")
 const SCROLL = "min-h-0 md:flex-1 lg:-mx-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:[scrollbar-width:thin]"
@@ -182,7 +182,7 @@ export function WalletPage({
                 aria-haspopup="dialog"
                 onClick={() => show(value)}
                 className={cn(
-                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full ps-3 pe-4 text-sm font-semibold md:min-h-10",
+                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-4xl ps-3 pe-4 text-sm font-semibold md:min-h-10",
                   BUTTON,
                   value === "swap" ? PRIMARY : QUIET
                 )}

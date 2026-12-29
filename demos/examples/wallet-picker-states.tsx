@@ -21,7 +21,7 @@ async function refuse(wallet: WalletOption) {
 
 export default function WalletPickerStates() {
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <WalletPicker wallets={WALLETS} onConnect={refuse} />
     </div>
   )

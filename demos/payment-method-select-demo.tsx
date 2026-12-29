@@ -25,7 +25,7 @@ const DETAILS: Record<string, string> = {
 export default function PaymentMethodSelectDemo() {
   const [method, setMethod] = React.useState("visa")
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <div className="flex items-baseline justify-between gap-3 px-3.5 pt-2 pb-3">
         <h3 className="text-base font-semibold">Pay with</h3>
         <span className="text-sm text-muted-foreground tabular-nums">€49.00</span>

@@ -58,7 +58,7 @@ export default function PriceChartDemo() {
   const data = React.useMemo(() => [...history.slice(0, -1), { time: now, value: price }], [history, now, price])
 
   return (
-    <div ref={ref} className="w-full max-w-md rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div ref={ref} className="w-full max-w-md rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <PriceChart
         label={
           <span className="flex items-center gap-2">

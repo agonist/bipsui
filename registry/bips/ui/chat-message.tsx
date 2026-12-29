@@ -47,7 +47,7 @@ export function ChatMessage({
         // New messages come in. The ones that were there when the page opened just are.
         "transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
         "group-data-[live]/chat:starting:opacity-0 motion-safe:group-data-[live]/chat:starting:translate-y-1.5",
-        person && "ms-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-ee-md bg-muted px-4 py-2.5",
+        person && "ms-auto w-fit max-w-[85%] rounded-2xl rounded-ee-md bg-muted px-4 py-2.5",
         className
       )}
     >

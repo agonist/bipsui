@@ -91,15 +91,15 @@ export function CommandMenu({ items }: { items: SearchItem[] }) {
         aria-label="Search components"
         aria-keyshortcuts="Meta+K Control+K"
         className={cn(
-          "inline-flex h-9 touch-manipulation items-center gap-2 rounded-full text-sm text-muted-foreground select-none",
+          "inline-flex h-9 touch-manipulation items-center gap-2 rounded-4xl text-sm text-muted-foreground select-none",
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "w-9 justify-center hover:bg-accent hover:text-foreground",
-          "md:w-56 md:justify-start md:border md:bg-card md:pr-1.5 md:pl-3 md:hover:bg-card"
+          "md:w-60 md:justify-start md:border md:bg-card md:pr-1.5 md:pl-3 md:hover:bg-card"
         )}
       >
         <SearchIcon className="size-4 shrink-0" />
-        <span className="hidden md:inline">Search components…</span>
-        <kbd className="ml-auto hidden h-6 items-center rounded-full border bg-muted px-2 font-sans text-[11px] font-medium md:inline-flex">
+        <span className="hidden min-w-0 truncate md:inline">Search components…</span>
+        <kbd className="ml-auto hidden h-6 shrink-0 items-center rounded-4xl border bg-muted px-2 font-sans text-[11px] font-medium md:inline-flex">
           {shortcut}
         </kbd>
       </button>
@@ -134,7 +134,7 @@ export function CommandMenu({ items }: { items: SearchItem[] }) {
             enterKeyHint="go"
             className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
           />
-          <kbd className="hidden h-6 items-center rounded-full border bg-muted px-2 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex">
+          <kbd className="hidden h-6 items-center rounded-4xl border bg-muted px-2 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex">
             Esc
           </kbd>
         </div>

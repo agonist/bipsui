@@ -87,7 +87,7 @@ export default async function ExamplePage({ params }: PageProps<"/pages/[slug]">
               <li key={piece}>
                 <Link
                   href={`/components/${piece}`}
-                  className="group relative flex min-h-9 items-center justify-between gap-3 rounded-full border bg-card px-3.5 text-sm font-medium transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-1 hover:bg-accent lg:-mx-3 lg:rounded-xl lg:border-0 lg:bg-transparent lg:px-3"
+                  className="group relative flex min-h-9 items-center justify-between gap-3 rounded-4xl border bg-card px-3.5 text-sm font-medium transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-1 hover:bg-accent lg:-mx-3 lg:rounded-xl lg:border-0 lg:bg-transparent lg:px-3"
                 >
                   {getItem(piece)?.title}
                   <span

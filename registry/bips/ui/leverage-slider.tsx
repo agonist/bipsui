@@ -423,12 +423,12 @@ export function LeverageSlider({
         onPointerCancel={onPointerCancel}
         onLostPointerCapture={endDrag}
       >
-        <div ref={trackRef} className="@container relative h-1.5 rounded-full bg-foreground/10">
+        <div ref={trackRef} className="@container relative h-1.5 rounded-4xl bg-foreground/10">
           {/* Mark dots twice: grey on the track, and light inside the fill, which uncovers them
               exactly as it grows, glide included. */}
           <MarkDots marks={marks} min={min} max={max} className="bg-foreground/25" />
           <div
-            className="absolute inset-0 rounded-full bg-foreground"
+            className="absolute inset-0 rounded-4xl bg-foreground"
             style={{
               // Filled up to the thumb's centre, which travels inset from the ends.
               clipPath: `inset(0 calc(${round((1 - ratio) * 100)}% + ${round(INSET - (1 - ratio) * 2 * INSET)}px) 0 0 round 999px)`,
@@ -460,7 +460,7 @@ export function LeverageSlider({
           >
             <span
               className={cn(
-                "block size-full rounded-full bg-white",
+                "block size-full rounded-4xl bg-white",
                 "shadow-[0_0_0_0.5px_rgb(0_0_0/0.14),0_1px_2px_rgb(0_0_0/0.14),0_2px_6px_rgb(0_0_0/0.1)]",
                 "dark:shadow-[0_0_0_0.5px_rgb(0_0_0/0.5),0_1px_3px_rgb(0_0_0/0.5)]",
                 "transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",

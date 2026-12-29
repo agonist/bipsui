@@ -127,7 +127,7 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
                   <Link
                     key={extra.name}
                     href={extra.href}
-                    className="inline-flex h-7 items-center rounded-full border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                    className="inline-flex h-7 items-center rounded-4xl border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
                   >
                     {extra.name}
                   </Link>
@@ -135,7 +135,7 @@ export default async function ComponentPage({ params }: PageProps<"/components/[
                   <span
                     key={extra.name}
                     className={cn(
-                      "inline-flex h-7 items-center rounded-full border bg-card px-3 text-xs text-foreground",
+                      "inline-flex h-7 items-center rounded-4xl border bg-card px-3 text-xs text-foreground",
                       extra.npm ? "font-mono" : "font-medium"
                     )}
                   >

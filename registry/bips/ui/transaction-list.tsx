@@ -241,7 +241,7 @@ export function TransactionList({
             onClick={(event) => void loadMore(event.detail === 0)}
             className={cn(
               // The before: box makes a 44px target of it.
-              "relative inline-grid h-9 touch-manipulation place-items-center rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground select-none before:absolute before:-inset-1 hover:bg-accent hover:text-foreground",
+              "relative inline-grid h-9 touch-manipulation place-items-center rounded-4xl px-3.5 text-[0.8125rem] font-medium text-muted-foreground select-none before:absolute before:-inset-1 hover:bg-accent hover:text-foreground",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:pointer-events-none"
             )}

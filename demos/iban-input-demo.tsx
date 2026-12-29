@@ -11,7 +11,7 @@ export default function IbanInputDemo() {
   const ready = details?.valid === true
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <div className="px-3 pt-1.5 pb-3">
         <h3 className="text-base font-semibold">Add a bank account</h3>
         <p className="mt-0.5 text-sm text-muted-foreground">Payouts arrive in 1 to 2 business days.</p>

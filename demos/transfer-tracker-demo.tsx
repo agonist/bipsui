@@ -31,7 +31,7 @@ export default function TransferTrackerDemo() {
 
   return (
     <div ref={ref} className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
         <TransferTracker
           steps={STEPS}
           done={done}
@@ -45,7 +45,7 @@ export default function TransferTrackerDemo() {
                     <button
                       type="button"
                       onClick={() => setHeld(false)}
-                      className="h-9 touch-manipulation rounded-full bg-primary px-4 text-[0.8125rem] font-semibold text-primary-foreground transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
+                      className="h-9 touch-manipulation rounded-4xl bg-primary px-4 text-[0.8125rem] font-semibold text-primary-foreground transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
                     >
                       Say what it&apos;s for
                     </button>

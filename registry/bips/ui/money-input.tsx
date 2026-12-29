@@ -358,7 +358,7 @@ export function MoneyInput({
                 aria-pressed={active}
                 onClick={() => update(quick)}
                 className={cn(
-                  "h-9 min-w-max flex-1 touch-manipulation rounded-full border px-3 text-sm font-medium tabular-nums select-none",
+                  "h-9 min-w-max flex-1 touch-manipulation rounded-4xl border px-3 text-sm font-medium tabular-nums select-none",
                   "transition-[scale,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                   active ? "border-foreground/25 bg-accent" : "bg-card hover:bg-accent"

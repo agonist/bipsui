@@ -139,7 +139,7 @@ export function SpendingLimit({
             // "Edit Monthly limit": the button names what it edits.
             aria-labelledby={`${editId} ${labelId}`}
             className={cn(
-              "ms-auto h-7 shrink-0 touch-manipulation rounded-full bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
+              "ms-auto h-7 shrink-0 touch-manipulation rounded-4xl bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}
@@ -176,7 +176,7 @@ export function SpendingLimit({
         aria-valuenow={summary.percent}
         aria-valuetext={words.valueText}
         dir="ltr"
-        className="relative mt-3.5 h-2 overflow-hidden rounded-full bg-muted"
+        className="relative mt-3.5 h-2 overflow-hidden rounded-4xl bg-muted"
       >
         {/* Moved rather than stretched, so the stripes keep their spacing at any width. */}
         <motion.div
@@ -231,7 +231,7 @@ function Swatch({ className, style }: { className?: string; style?: React.CSSPro
   return (
     <span
       aria-hidden
-      className={cn("h-2 w-3 shrink-0 rounded-full transition-colors duration-300", className)}
+      className={cn("h-2 w-3 shrink-0 rounded-4xl transition-colors duration-300", className)}
       style={style}
     />
   )

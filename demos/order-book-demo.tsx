@@ -41,7 +41,7 @@ export default function OrderBookDemo() {
   const asks = React.useMemo(() => feed.asks.map(toLevel), [feed.asks])
 
   return (
-    <div ref={ref} className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div ref={ref} className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <OrderBook
         label={
           <span className="flex items-center gap-2">

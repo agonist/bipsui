@@ -18,10 +18,10 @@ export default function AmountInputDemo() {
   const ready = hasAmount && !tooMuch
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
         <h3 className="text-base font-semibold">Deposit</h3>
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">4.2% APY</span>
+        <span className="rounded-4xl bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">4.2% APY</span>
       </div>
       <AmountInput token={token} value={amount} onValueChange={setAmount} label="You deposit">
         <TokenSelect

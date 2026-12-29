@@ -113,13 +113,14 @@ describe("the example pages", () => {
 })
 
 describe("the registry", () => {
-  it.each(ITEMS.map((item) => [item.name, item] as const))("installs exactly what %s imports", (_, item) => {
+  const withFiles = ITEMS.filter((item) => item.files)
+  it.each(withFiles.map((item) => [item.name, item] as const))("installs exactly what %s imports", (_, item) => {
     const listed = (item.registryDependencies ?? []).filter((dependency) => dependency !== "@bipsui/theme")
     expect({ pieces: listed.toSorted(), packages: (item.dependencies ?? []).toSorted() }).toEqual(imports(item))
   })
 
   it("brings the theme with every component that uses its colours", () => {
-    const without = ITEMS.filter((item) => !item.registryDependencies?.includes("@bipsui/theme"))
+    const without = withFiles.filter((item) => !item.registryDependencies?.includes("@bipsui/theme"))
     expect(without.filter(usesThemeColours)).toEqual([])
   })
 })

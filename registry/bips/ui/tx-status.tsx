@@ -148,7 +148,7 @@ export function TxStatus({
           rel="noreferrer"
           aria-label="View on block explorer"
           // The before: box makes a 44px target for a finger around the 32px circle.
-          className="relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] before:absolute before:-inset-1.5 hover:bg-accent hover:text-foreground active:scale-[0.97] active:bg-accent"
+          className="relative grid size-8 shrink-0 place-items-center rounded-4xl text-muted-foreground transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] before:absolute before:-inset-1.5 hover:bg-accent hover:text-foreground active:scale-[0.97] active:bg-accent"
         >
           <svg
             className="size-4"

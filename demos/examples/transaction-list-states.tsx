@@ -13,7 +13,7 @@ export default function TransactionListStates() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-3 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-3 text-card-foreground shadow-sm">
         <TransactionList
           transactions={[]}
           loading={state === "loading"}

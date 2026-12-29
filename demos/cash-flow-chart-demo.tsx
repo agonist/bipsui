@@ -15,7 +15,7 @@ const MONTHS: CashFlowMonth[] = [
 
 export default function CashFlowChartDemo() {
   return (
-    <div className="w-full max-w-md rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-md rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <CashFlowChart months={MONTHS} currency="EUR" locale="en-GB" />
     </div>
   )

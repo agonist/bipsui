@@ -210,7 +210,7 @@ function reasonFor(error: unknown, wallet: WalletOption) {
 
 function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex h-7 items-center rounded-full bg-secondary px-3 text-secondary-foreground">{children}</span>
+    <span className="flex h-7 items-center rounded-4xl bg-secondary px-3 text-secondary-foreground">{children}</span>
   )
 }
 
@@ -224,7 +224,7 @@ function WalletIcon({ wallet }: { wallet: WalletOption }) {
         alt=""
         draggable={false}
         onError={() => setBroken(wallet.icon ?? null)}
-        className="size-[40px] shrink-0 rounded-[10px] object-cover outline -outline-offset-1 outline-foreground/10"
+        className="size-[40px] shrink-0 rounded-lg object-cover outline -outline-offset-1 outline-foreground/10"
       />
     )
   }
@@ -233,7 +233,7 @@ function WalletIcon({ wallet }: { wallet: WalletOption }) {
       aria-hidden
       style={wallet.color ? { backgroundColor: wallet.color } : undefined}
       className={cn(
-        "grid size-[40px] shrink-0 place-items-center rounded-[10px] text-[17px] font-semibold",
+        "grid size-[40px] shrink-0 place-items-center rounded-lg text-[17px] font-semibold",
         wallet.color ? "text-white" : "bg-muted text-muted-foreground"
       )}
     >

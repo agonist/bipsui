@@ -15,7 +15,7 @@ export default function FlowDialogDemo() {
   const [dialog, setDialog] = React.useState({ open: false, run: 0 })
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <h3 className="text-sm text-muted-foreground">Holiday fund</h3>
       <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{money(saved)}</p>
       <button

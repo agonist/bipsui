@@ -30,7 +30,7 @@ export function DemoButton({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "h-7 touch-manipulation rounded-full border border-dashed px-3 text-xs select-none",
+        "h-7 touch-manipulation rounded-4xl border border-dashed px-3 text-xs select-none",
         "transition-[scale,color,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         pressed

@@ -137,7 +137,7 @@ export function CashFlowChart({
         <p className="flex min-h-5 flex-wrap items-center gap-x-2 text-[0.8125rem] leading-5 text-muted-foreground">
           {shown ? monthName(shown.month, "long", locale) : <Bar className="h-3 w-24" />}
           {shown?.projected && (
-            <span className="rounded-full bg-muted px-2 text-xs leading-5 font-medium">Expected</span>
+            <span className="rounded-4xl bg-muted px-2 text-xs leading-5 font-medium">Expected</span>
           )}
         </p>
         <dl className="mt-1.5 flex flex-wrap gap-x-6 gap-y-2">
@@ -172,11 +172,11 @@ export function CashFlowChart({
                 <span key={index} className="flex h-full max-w-28 min-w-0 flex-1 flex-col pt-5">
                   <span className="flex min-h-0 flex-1 items-end justify-center gap-0.5 border-b border-border px-[12%]">
                     <span
-                      className="w-full max-w-5 rounded-t-[4px] bg-foreground/[0.07] motion-safe:animate-pulse"
+                      className="w-full max-w-5 rounded-t-[min(4px,var(--radius))] bg-foreground/[0.07] motion-safe:animate-pulse"
                       style={{ height: `${into}%` }}
                     />
                     <span
-                      className="w-full max-w-5 rounded-t-[4px] bg-foreground/[0.07] motion-safe:animate-pulse"
+                      className="w-full max-w-5 rounded-t-[min(4px,var(--radius))] bg-foreground/[0.07] motion-safe:animate-pulse"
                       style={{ height: `${out}%` }}
                     />
                   </span>
@@ -281,7 +281,7 @@ function Column({
         animate={{ y: `${100 - share}%` }}
         transition={reduceMotion ? { duration: 0 } : BAR}
         className={cn(
-          "absolute inset-0 rounded-t-[4px]",
+          "absolute inset-0 rounded-t-[min(4px,var(--radius))]",
           projected
             ? "border-[1.5px] border-b-0 border-current bg-[repeating-linear-gradient(135deg,currentColor_0_1.5px,transparent_1.5px_5px)]"
             : "bg-current"
@@ -295,7 +295,7 @@ function Figure({ label, swatch, amount }: { label: string; swatch?: string; amo
   return (
     <div className="min-w-0">
       <dt className="flex items-center gap-1.5 text-[0.8125rem] leading-5 text-muted-foreground">
-        {swatch && <span aria-hidden className={cn("size-[8px] shrink-0 rounded-[2px]", swatch)} />}
+        {swatch && <span aria-hidden className={cn("size-[8px] shrink-0 rounded-[min(2px,var(--radius))]", swatch)} />}
         {label}
       </dt>
       <dd

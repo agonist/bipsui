@@ -4,7 +4,7 @@ import { CardInput } from "@/registry/bips/ui/card-input"
 
 export default function CardInputBrands() {
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-4 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-4 text-card-foreground shadow-sm">
       <CardInput
         label="Card details"
         brands={["visa", "mastercard"]}

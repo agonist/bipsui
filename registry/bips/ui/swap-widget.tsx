@@ -365,7 +365,7 @@ export function SwapWidget({
     <div
       {...props}
       className={cn(
-        "relative flex w-full max-w-[26rem] flex-col rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm",
+        "relative flex w-full max-w-[26rem] flex-col rounded-4xl border bg-card p-2 text-card-foreground shadow-sm",
         className
       )}
     >
@@ -373,7 +373,7 @@ export function SwapWidget({
         <div className="flex min-h-9 items-center justify-between gap-3 px-3 pb-2">
           <h3 className="text-base font-semibold">{title}</h3>
           {settings ?? (
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+            <span className="rounded-4xl bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
               {formatPercent(slippage, { signed: false })} slippage
             </span>
           )}

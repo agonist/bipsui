@@ -9,7 +9,7 @@ const CASES: (TransferTrackerProps & { key: string })[] = [
     problem: {
       message:
         "Bartholomew's bank asked for the source of these funds. Send a payslip or a contract by 21 December or the money goes back to Checking.",
-      action: <button className="h-9 rounded-full bg-primary px-4 text-primary-foreground">Send a document</button>,
+      action: <button className="h-9 rounded-4xl bg-primary px-4 text-primary-foreground">Send a document</button>,
     },
     steps: [
       { id: "a", title: "You sent €98,765,432,109.87 from the shared household account", time: "2026-12-14T09:12:00Z" },

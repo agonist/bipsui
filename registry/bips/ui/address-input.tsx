@@ -388,7 +388,7 @@ export function AddressInput({
                   action.current?.focus()
                 }}
                 className={cn(
-                  "inline-flex h-8 max-w-full touch-manipulation items-center gap-1.5 rounded-full border bg-card ps-1 pe-3 text-[0.8125rem] font-medium select-none",
+                  "inline-flex h-8 max-w-full touch-manipulation items-center gap-1.5 rounded-4xl border bg-card ps-1 pe-3 text-[0.8125rem] font-medium select-none",
                   "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 )}

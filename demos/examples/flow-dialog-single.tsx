@@ -14,11 +14,11 @@ const DETAILS = [
 export default function FlowDialogSingle() {
   const [open, setOpen] = React.useState(false)
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-15 w-full touch-manipulation items-center justify-between gap-3 rounded-[1.25rem] px-3.5 text-start transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] outline-none select-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.99]"
+        className="flex min-h-15 w-full touch-manipulation items-center justify-between gap-3 rounded-2xl px-3.5 text-start transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] outline-none select-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.99]"
       >
         <span>
           <span className="block text-sm font-medium">Monoprix</span>

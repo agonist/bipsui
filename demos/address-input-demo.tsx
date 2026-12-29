@@ -39,7 +39,7 @@ export default function AddressInputDemo() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
         <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
           <h3 className="text-base font-semibold">Send</h3>
           <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular-nums">

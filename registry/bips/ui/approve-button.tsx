@@ -166,7 +166,7 @@ export function ApproveButton({
             Approve {token.symbol}
           </Step>
           {/* The line between the steps fills in once the approval confirms: the flow moving on, shown once. */}
-          <li aria-hidden className="relative h-px min-w-4 flex-1 overflow-hidden rounded-full bg-border">
+          <li aria-hidden className="relative h-px min-w-4 flex-1 overflow-hidden rounded-4xl bg-border">
             <span
               className={cn(
                 "absolute inset-0 origin-left bg-positive",

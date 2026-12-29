@@ -23,7 +23,7 @@ export default function WalletPickerDemo() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-2 pt-4 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-2 pt-4 text-card-foreground shadow-sm">
         <h3 className="px-3 pb-2 text-base font-semibold">Connect a wallet</h3>
         <WalletPicker key={round} wallets={DEMO_WALLETS} recent="io.rabby" onConnect={connect}>
           <p className="pb-2">

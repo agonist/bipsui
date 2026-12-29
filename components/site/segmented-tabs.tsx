@@ -64,7 +64,7 @@ export function SegmentedTabs<T extends string>({
               onValueChange(tab)
             }}
             className={cn(
-              "relative rounded-[10px] font-medium select-none",
+              "relative rounded-lg font-medium select-none",
               "transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3.5 text-sm",
               active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
@@ -73,7 +73,7 @@ export function SegmentedTabs<T extends string>({
             {active && (
               <motion.span
                 layoutId={`${group}-tab`}
-                className="absolute inset-0 rounded-[10px] bg-card shadow-xs ring-1 ring-border"
+                className="absolute inset-0 rounded-lg bg-card shadow-xs ring-1 ring-border"
                 transition={reduceMotion || keyboard ? { duration: 0 } : HIGHLIGHT}
               />
             )}

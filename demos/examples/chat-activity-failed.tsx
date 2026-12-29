@@ -13,7 +13,7 @@ export default function ChatActivityFailed() {
   }, [trying])
 
   return (
-    <div className="min-h-32 w-full max-w-sm space-y-4 rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="min-h-32 w-full max-w-sm space-y-4 rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <ChatActivity state="failed">Your card's limit couldn't be looked up just now.</ChatActivity>
       <ChatActivity state={trying ? "running" : "failed"} onRetry={() => setTrying(true)}>
         {trying ? "Trying again" : "The assistant couldn't answer. Check your connection."}

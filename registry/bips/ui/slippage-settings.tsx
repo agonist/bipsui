@@ -56,12 +56,19 @@ export function SlippageSettings({
   const radios = React.useRef<(HTMLButtonElement | null)[]>([])
   const [keyboard, setKeyboard] = React.useState(false)
   // The highlight's corner radius in pixels. Motion keeps corners round while the highlight
-  // stretches only for a radius it is given as a number, so it is read from the theme once.
+  // stretches only for a radius it is given as a number, so it is read from the theme.
   const [radius, setRadius] = React.useState<number | undefined>(undefined)
 
   React.useLayoutEffect(() => {
-    const first = radios.current[0]
-    if (first) setRadius(parseFloat(getComputedStyle(first).borderTopLeftRadius) || undefined)
+    const read = () => {
+      const first = radios.current[0]
+      if (first) setRadius(parseFloat(getComputedStyle(first).borderTopLeftRadius) || undefined)
+    }
+    read()
+    // A theme picked while the page is open can change it.
+    const observer = new MutationObserver(read)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] })
+    return () => observer.disconnect()
   }, [])
 
   // Keys and pointers are watched on the whole page: Shift+Tab into the custom field starts outside it.

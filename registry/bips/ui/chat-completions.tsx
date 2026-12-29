@@ -299,7 +299,7 @@ function CompletionList({
       // The focus stays in the field, and so does a phone's keyboard.
       onPointerDown={(event) => event.preventDefault()}
       className={cn(
-        "absolute inset-x-0 bottom-full z-20 mb-2 cursor-default overflow-hidden rounded-[1.5rem] border bg-popover text-popover-foreground shadow-lg",
+        "absolute inset-x-0 bottom-full z-20 mb-2 cursor-default overflow-hidden rounded-3xl border bg-popover text-popover-foreground shadow-lg",
         moves &&
           "origin-bottom transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0 motion-safe:starting:scale-[0.98]"
       )}
@@ -334,7 +334,7 @@ function CompletionList({
                     }}
                     onClick={() => onPick(option)}
                     className={cn(
-                      "flex min-h-11 touch-manipulation scroll-my-1.5 items-center gap-3 rounded-[1.125rem] px-3 py-1.5 select-none active:bg-accent",
+                      "flex min-h-11 touch-manipulation scroll-my-1.5 items-center gap-3 rounded-2xl px-3 py-1.5 select-none active:bg-accent",
                       // With the heading above it.
                       group.label && place === 0 && "scroll-mt-9",
                       index === active && "bg-accent text-accent-foreground"

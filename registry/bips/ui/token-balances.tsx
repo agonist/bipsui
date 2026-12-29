@@ -331,9 +331,9 @@ function TokenRow({ row, total, onClick }: TokenRowProps) {
       <div className={cn("hidden items-center gap-2.5 @min-[40rem]:flex", COLUMN.share)}>
         {share !== undefined && (
           <>
-            <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+            <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-4xl bg-muted">
               <span
-                className="block h-full rounded-full"
+                className="block h-full rounded-4xl"
                 style={{ width: `${Math.max(share * 100, 3)}%`, background: token.color ?? "var(--foreground)" }}
               />
             </span>

@@ -12,7 +12,7 @@ export default function NetworkSelectCompact() {
 
   return (
     <div className="w-full max-w-xs">
-      <div className="flex items-center gap-1.5 rounded-full border bg-card p-1.5 pl-4 text-card-foreground shadow-sm">
+      <div className="flex items-center gap-1.5 rounded-4xl border bg-card p-1.5 pl-4 text-card-foreground shadow-sm">
         <span className="mr-auto text-sm font-semibold">Earn</span>
         <NetworkSelect
           networks={DEMO_NETWORKS}

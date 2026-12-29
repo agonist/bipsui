@@ -87,7 +87,7 @@ export function TransferTracker({
                 // From this mark to the next one. It fills once this step is done, after its check.
                 <span
                   aria-hidden
-                  className="absolute start-[11px] top-[26px] bottom-[2px] w-[2px] overflow-hidden rounded-full bg-border"
+                  className="absolute start-[11px] top-[26px] bottom-[2px] w-[2px] overflow-hidden rounded-4xl bg-border"
                 >
                   <motion.span
                     className="absolute inset-0 origin-top bg-positive"

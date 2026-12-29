@@ -31,7 +31,7 @@ export default function VestingScheduleLinear() {
   const [ref, inView] = useInView<HTMLDivElement>()
 
   return (
-    <div ref={ref} className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div ref={ref} className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <VestingSchedule
         token={UNI}
         total="250000"

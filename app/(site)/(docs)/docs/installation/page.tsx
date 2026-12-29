@@ -91,7 +91,7 @@ export default function Page() {
             ["negative", "bg-negative"],
             ["warning", "bg-warning"],
           ].map(([name, swatch]) => (
-            <li key={name} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs">
+            <li key={name} className="inline-flex items-center gap-2 rounded-4xl border px-3 py-1 font-mono text-xs">
               <span className={`size-2.5 rounded-full ${swatch}`} />
               --{name}
             </li>

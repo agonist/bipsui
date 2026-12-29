@@ -8,7 +8,7 @@ export default function LeverageSliderRange() {
   const [leverage, setLeverage] = React.useState(3)
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <div className="rounded-2xl bg-muted/60 px-4 pt-3.5 pb-3">
         {/* A cautious market: up to 10×, in half steps, with no liquidation price to show yet. */}
         <LeverageSlider

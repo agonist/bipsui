@@ -19,7 +19,7 @@ export default function PriceChartStates() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
         <PriceChart
           label="Chainlink"
           data={state === "refreshing" ? DATA : []}

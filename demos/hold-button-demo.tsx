@@ -19,7 +19,7 @@ export default function HoldButtonDemo() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
           <span className="text-muted-foreground">To Jo Lindqvist</span>
           <span className="text-xl font-semibold tracking-tight tabular-nums">€500.00</span>

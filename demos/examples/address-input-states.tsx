@@ -6,7 +6,7 @@ import { DEMO_ADDRESS } from "../tokens"
 
 export default function AddressInputStates() {
   return (
-    <div className="w-full max-w-sm space-y-2 rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm space-y-2 rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <AddressInput label="Withdraw to" self={DEMO_ADDRESS} defaultValue={DEMO_ADDRESS} />
       <AddressInput
         label="Refund to"

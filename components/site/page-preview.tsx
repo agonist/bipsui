@@ -71,7 +71,7 @@ export function PagePreview({ slug, title }: { slug: string; title: string }) {
         <div
           ref={stage}
           className={cn(
-            "relative flex justify-center overflow-hidden rounded-[1.4rem]",
+            "relative flex justify-center overflow-hidden rounded-3xl",
             room === undefined && "max-sm:h-[46rem] sm:aspect-[1280/860]"
           )}
           style={room === undefined ? undefined : { height: Math.ceil(height * scale) }}
@@ -86,7 +86,7 @@ export function PagePreview({ slug, title }: { slug: string; title: string }) {
               height={height}
               className={cn(
                 "absolute top-0 max-w-none origin-top bg-background",
-                size === "Desktop" ? "rounded-[1.4rem]" : "rounded-[1.4rem] border sm:rounded-[2rem]"
+                size === "Desktop" ? "rounded-3xl" : "rounded-3xl border sm:rounded-4xl"
               )}
               style={{ scale }}
             />

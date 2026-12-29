@@ -15,7 +15,7 @@ export default function MoneyInputDemo() {
   const ready = Number(amount) >= 10 && Number(amount) <= 1000
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <h3 className="px-4 pt-2 pb-3 text-base font-semibold">Add money</h3>
       <MoneyInput
         label="Amount"

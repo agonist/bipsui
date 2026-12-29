@@ -12,7 +12,7 @@ export default function OrderBookMemecoin() {
   const [tickSize, setTickSize] = React.useState("0.00000001")
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <OrderBook
         label="PEPE/USDC"
         bids={BIDS}

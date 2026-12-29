@@ -116,7 +116,7 @@ export function ConfirmCard({
       data-state={state}
       data-announce={over ? (typeof answer === "string" ? answer : OUTCOMES[state]) : question}
       className={cn(
-        "relative w-full max-w-sm rounded-[1.5rem] border bg-card p-4 text-card-foreground shadow-sm",
+        "relative w-full max-w-sm rounded-3xl border bg-card p-4 text-card-foreground shadow-sm",
         "transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
         "group-data-[live]/chat:starting:opacity-0 motion-safe:group-data-[live]/chat:starting:translate-y-1.5",
         className

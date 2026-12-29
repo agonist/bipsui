@@ -123,7 +123,7 @@ export function CheckoutPage({ items = ITEMS, locale = "en-IE", className, ...pr
           aria-haspopup="dialog"
           onClick={() => setOpen("order")}
           className={cn(
-            "inline-flex min-h-11 items-center gap-2 rounded-full border bg-card ps-4 pe-3 text-sm font-medium tabular-nums hover:bg-accent",
+            "inline-flex min-h-11 items-center gap-2 rounded-4xl border bg-card ps-4 pe-3 text-sm font-medium tabular-nums hover:bg-accent",
             BUTTON
           )}
         >
@@ -313,7 +313,7 @@ function Choice({ label, onChange, children }: { label: string; onChange: () => 
           aria-label={`Change ${label.toLowerCase()}`}
           onClick={onChange}
           className={cn(
-            "ms-auto min-h-9 shrink-0 rounded-full bg-muted px-3.5 text-[0.8125rem] font-medium hover:bg-muted-foreground/20",
+            "ms-auto min-h-9 shrink-0 rounded-4xl bg-muted px-3.5 text-[0.8125rem] font-medium hover:bg-muted-foreground/20",
             TOUCH,
             BUTTON
           )}
@@ -605,7 +605,7 @@ function BankCode({ open, total, method, onConfirmed, onCancel }: BankCodeProps)
           type="button"
           onClick={onCancel}
           className={cn(
-            "mt-3 min-h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground",
+            "mt-3 min-h-11 rounded-4xl px-4 text-sm font-medium text-muted-foreground hover:text-foreground",
             BUTTON
           )}
         >

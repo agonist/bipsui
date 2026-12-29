@@ -26,7 +26,7 @@ export default function SegmentedControlDemo() {
   const [type, setType] = React.useState<keyof typeof HINTS>("market")
 
   return (
-    <div className="w-full max-w-sm space-y-3 rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm space-y-3 rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <SegmentedControl options={SIDES} value={side} onValueChange={setSide} aria-label="Side" />
       <SegmentedControl options={TYPES} value={type} onValueChange={setType} size="sm" aria-label="Order type" />
       <p className="px-1 text-sm text-pretty text-muted-foreground">{HINTS[type]}</p>

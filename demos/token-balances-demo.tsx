@@ -58,7 +58,7 @@ export default function TokenBalancesDemo() {
   }, [inView])
 
   return (
-    <div ref={ref} className="w-full max-w-sm rounded-[1.75rem] border bg-card p-3 text-card-foreground shadow-sm">
+    <div ref={ref} className="w-full max-w-sm rounded-4xl border bg-card p-3 text-card-foreground shadow-sm">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold">Wallet</h3>
         <WalletAddress address={DEMO_ADDRESS} name="mara.eth" />

@@ -81,7 +81,7 @@ const BUTTON =
   "touch-manipulation select-none outline-none transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97]"
 /** A small button at the end of a row. The before: box makes a target for a finger of it. */
 const ROW_BUTTON = cn(
-  "relative min-h-8 rounded-full bg-muted px-3 text-[0.8125rem] font-medium before:absolute before:-inset-x-1 before:-inset-y-1.5 hover:bg-muted-foreground/20",
+  "relative min-h-8 rounded-4xl bg-muted px-3 text-[0.8125rem] font-medium before:absolute before:-inset-x-1 before:-inset-y-1.5 hover:bg-muted-foreground/20",
   BUTTON
 )
 /** Left out of a low window, where the fields need the room: the shares first come back, then the lines. */

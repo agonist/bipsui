@@ -9,10 +9,12 @@ import PaymentCardDemo from "@/demos/payment-card-demo"
 import SwapWidgetDemo from "@/demos/swap-widget-demo"
 import TransactionListDemo from "@/demos/transaction-list-demo"
 import { shadcnCommand, usePackageManager } from "@/lib/package-manager"
+import type { Theme } from "@/lib/themes"
 import { FADE, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
 
 import { CopyButton } from "./copy-button"
 import { SegmentedTabs } from "./segmented-tabs"
+import { ThemeSwatches } from "./theme-picker"
 
 const SHOWCASE = {
   Swap: { slug: "swap-widget", title: "Swap Widget", group: "Crypto", Demo: SwapWidgetDemo },
@@ -23,8 +25,8 @@ const SHOWCASE = {
 
 const TABS = Object.keys(SHOWCASE) as (keyof typeof SHOWCASE)[]
 
-/** The hero's live example: a few components in one frame, each with its install command. */
-export function HeroShowcase() {
+/** The hero's live example: a few components in one frame, each with its install command, and the themes they can wear. */
+export function HeroShowcase({ themes }: { themes: Theme[] }) {
   const [tab, setTab] = React.useState<(typeof TABS)[number]>("Swap")
   const [manager] = usePackageManager()
   const reduceMotion = usePrefersReducedMotion()
@@ -33,8 +35,9 @@ export function HeroShowcase() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="flex justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:justify-between">
         <SegmentedTabs id={id} tabs={TABS} value={tab} onValueChange={setTab} label="Example component" />
+        <ThemeSwatches themes={themes} />
       </div>
       <div className="mt-5 rounded-3xl border bg-card">
         {/* One height for every tab, so switching never moves the page. */}

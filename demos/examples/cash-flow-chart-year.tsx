@@ -29,7 +29,7 @@ export default function CashFlowChartYear() {
   const [month, setMonth] = React.useState("2026-08")
 
   return (
-    <div className="w-full max-w-md rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-md rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <CashFlowChart
         months={MONTHS}
         month={month}

@@ -34,7 +34,7 @@ export default function ChatMessageDemo() {
 
   return (
     <div ref={ref} className="flex w-full max-w-md flex-col items-center gap-4">
-      <div className="flex min-h-[21rem] w-full flex-col gap-4 rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="flex min-h-[21rem] w-full flex-col gap-4 rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
         <ChatMessage from="person">Where did my money go last month?</ChatMessage>
         <ChatMessage key={run} from="assistant" writing={length < ANSWER.length}>
           {ANSWER.slice(0, length)}

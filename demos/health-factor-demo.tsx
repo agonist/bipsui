@@ -40,9 +40,9 @@ export default function HealthFactorDemo() {
   const problem = tooMuch ? (mode === "borrow" ? "More than you can borrow" : "More than you owe") : undefined
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5 pb-2">
-        <div className="flex rounded-full bg-muted p-0.5 text-sm font-medium">
+        <div className="flex rounded-4xl bg-muted p-0.5 text-sm font-medium">
           {(["borrow", "repay"] as const).map((option) => (
             <button
               key={option}
@@ -53,7 +53,7 @@ export default function HealthFactorDemo() {
                 setAmount("")
               }}
               className={cn(
-                "rounded-full px-3.5 py-1.5 capitalize transition-colors duration-150",
+                "rounded-4xl px-3.5 py-1.5 capitalize transition-colors duration-150",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                 mode === option ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}

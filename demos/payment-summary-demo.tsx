@@ -20,7 +20,7 @@ export default function PaymentSummaryDemo() {
   const lines = [...BASKET, express ? EXPRESS : STANDARD, ...(promo ? [PROMO] : [])]
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <h3 className="mb-2 text-base font-semibold">Your order</h3>
       <PaymentSummary
         currency="EUR"
@@ -55,7 +55,7 @@ function Option({ pressed, onClick, children }: { pressed: boolean; onClick: () 
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "h-9 touch-manipulation rounded-full border px-3.5 text-[0.8125rem] font-medium select-none",
+        "h-9 touch-manipulation rounded-4xl border px-3.5 text-[0.8125rem] font-medium select-none",
         "transition-[scale,background-color,color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         pressed ? "border-foreground bg-foreground text-background" : "hover:bg-accent"

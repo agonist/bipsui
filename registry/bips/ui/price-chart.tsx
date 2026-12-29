@@ -551,7 +551,7 @@ function RangePicker({
             onClick={(event) => onPick(option, event.detail === 0)}
             className={cn(
               // The before: box makes a 44px target for a finger around the 32px button.
-              "relative h-8 min-w-[2.125rem] flex-1 touch-manipulation rounded-full px-1 text-[0.8125rem] font-medium whitespace-nowrap outline-none select-none before:absolute before:inset-x-0 before:-inset-y-1.5 @min-[32rem]:min-w-12 @min-[32rem]:flex-none",
+              "relative h-8 min-w-[2.125rem] flex-1 touch-manipulation rounded-4xl px-1 text-[0.8125rem] font-medium whitespace-nowrap outline-none select-none before:absolute before:inset-x-0 before:-inset-y-1.5 @min-[32rem]:min-w-12 @min-[32rem]:flex-none",
               "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50"
             )}
@@ -561,7 +561,7 @@ function RangePicker({
                 layoutId={`${id}-range`}
                 layoutDependency={value}
                 aria-hidden
-                className="absolute inset-0 rounded-full bg-muted"
+                className="absolute inset-0 rounded-4xl bg-muted"
                 transition={keyboard || reduceMotion ? { duration: 0 } : HIGHLIGHT}
               />
             )}

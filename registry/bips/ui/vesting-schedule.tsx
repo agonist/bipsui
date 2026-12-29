@@ -364,7 +364,7 @@ export function VestingSchedule({
             <span
               aria-hidden
               className={cn(
-                "absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card",
+                "absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-4xl ring-2 ring-card",
                 time >= plan.cliff ? "bg-muted-foreground" : "bg-foreground"
               )}
               style={{ left: `${round(position(plan, plan.cliff) * 100)}%` }}
@@ -853,7 +853,7 @@ function Track({
     segments.push([0, 1])
   }
   return (
-    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+    <div className="flex h-2 gap-0.5 overflow-hidden rounded-4xl">
       {segments.map(([from, to]) => (
         <Segment key={from} from={from} to={to} solid={solid} reached={reached} reduceMotion={reduceMotion} />
       ))}
@@ -935,7 +935,7 @@ function Placeholder({
               <Bar className="ml-[20%] h-3 w-24" />
             </div>
           )}
-          <Bar className="h-2 w-full rounded-full" />
+          <Bar className="h-2 w-full rounded-4xl" />
           <div className="mt-2 flex h-4 items-center justify-between">
             <Bar className="h-3 w-16" />
             <Bar className="h-3 w-16" />

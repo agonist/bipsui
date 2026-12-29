@@ -193,7 +193,7 @@ export function CodeInput({
             const cells = Array.from({ length: size }, (_, offset) => offsets[group] + offset)
             return (
               <React.Fragment key={group}>
-                {group > 0 && <span className="mx-0.5 h-0.5 w-2.5 shrink-0 rounded-full bg-border" />}
+                {group > 0 && <span className="mx-0.5 h-0.5 w-2.5 shrink-0 rounded-4xl bg-border" />}
                 {cells.map((index) => (
                   <Cell
                     key={index}
@@ -303,7 +303,7 @@ function Cell({
       {selected && !character && (
         // A blinking caret where the next character goes. Steady under reduced motion.
         <motion.span
-          className="absolute h-6 w-0.5 rounded-full bg-foreground"
+          className="absolute h-6 w-0.5 rounded-4xl bg-foreground"
           animate={reduceMotion ? undefined : { opacity: [1, 1, 0, 0] }}
           transition={{ duration: 1.1, times: [0, 0.5, 0.5, 1], repeat: Infinity, ease: "linear" }}
         />

@@ -297,7 +297,7 @@ export function CurrencyConverter({
               aria-label={`Switch to sending ${to}`}
               title="Switch currencies"
               className={cn(
-                "relative grid size-[28px] shrink-0 touch-manipulation place-items-center rounded-full border bg-card text-foreground shadow-xs select-none hover:bg-accent",
+                "relative grid size-[28px] shrink-0 touch-manipulation place-items-center rounded-4xl border bg-card text-foreground shadow-xs select-none hover:bg-accent",
                 "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95]",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                 // A finger gets 44px.

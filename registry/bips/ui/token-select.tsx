@@ -172,7 +172,7 @@ export function TokenSelect({
           open ? close({ restoreFocus: false, instant: event.detail === 0 }) : openList(event.detail === 0)
         }
         className={cn(
-          "inline-flex h-10 min-w-0 touch-manipulation items-center gap-2 rounded-full border text-base font-semibold whitespace-nowrap shadow-xs select-none",
+          "inline-flex h-10 min-w-0 touch-manipulation items-center gap-2 rounded-4xl border text-base font-semibold whitespace-nowrap shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           value
@@ -253,7 +253,7 @@ export function TokenSelect({
                     tabIndex={-1}
                     onClick={(event) => select(token, { instant: event.detail === 0 })}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1 rounded-full border ps-0.5 pe-2 text-[0.8125rem] font-medium",
+                      "inline-flex h-7 items-center gap-1 rounded-4xl border ps-0.5 pe-2 text-[0.8125rem] font-medium",
                       "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
                       tokenKey(token) === selectedKey && "bg-accent"
                     )}

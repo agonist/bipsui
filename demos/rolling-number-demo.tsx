@@ -31,7 +31,7 @@ export default function RollingNumberDemo() {
       <div className="flex items-center gap-2.5">
         <TokenIcon token={{ symbol: "ETH", logo: "/logos/tokens/eth.svg", color: "#627EEA" }} size={28} />
         <div className="text-sm font-medium">Ether</div>
-        <div className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">ETH / USD</div>
+        <div className="ml-auto rounded-4xl bg-muted px-2 py-0.5 text-xs text-muted-foreground">ETH / USD</div>
       </div>
       <div className="mt-4 text-4xl font-semibold tracking-tight">
         <RollingNumber value={price} format={(value) => formatFiat(Number(value))} flash />

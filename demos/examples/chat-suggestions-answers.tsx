@@ -10,7 +10,7 @@ const FACES = { Theo: "#9A5BD6", Jo: "#0F9D8F", Rosa: "#C2410C" }
 export default function ChatSuggestionsAnswers() {
   const [who, setWho] = React.useState<string>()
   return (
-    <div className="flex min-h-56 w-full max-w-md flex-col gap-3 rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="flex min-h-56 w-full max-w-md flex-col gap-3 rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <ChatMessage from="person">Send 20</ChatMessage>
       <ChatMessage from="assistant">Who is it for?</ChatMessage>
       {who ? (

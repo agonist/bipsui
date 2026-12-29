@@ -52,6 +52,7 @@ import VestingScheduleDemo from "@/demos/vesting-schedule-demo"
 import WalletAddressDemo from "@/demos/wallet-address-demo"
 import WalletPickerDemo from "@/demos/wallet-picker-demo"
 import { getItem } from "@/lib/registry"
+import { THEMES } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 import { formatAmount, formatFiat } from "@/registry/bips/lib/crypto-format"
 
@@ -76,7 +77,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 text-center sm:px-6 sm:pt-24 sm:pb-16">
         <Link
           href="/components"
-          className="inline-flex items-center gap-2 rounded-full border bg-card py-1 pr-2.5 pl-3 text-xs font-medium text-muted-foreground shadow-xs transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-2 rounded-4xl border bg-card py-1 pr-2.5 pl-3 text-xs font-medium text-muted-foreground shadow-xs transition-colors hover:text-foreground"
         >
           <span className="size-1.5 rounded-full bg-positive" />
           {count} components, free to copy
@@ -85,20 +86,20 @@ export default function Home() {
         <h1 className="mx-auto mt-6 max-w-3xl text-[2.5rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
           Fintech components <span className="text-muted-foreground">that feel right.</span>
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
+        <p className="mx-auto mt-5 max-w-3xl text-base text-balance text-muted-foreground sm:text-lg">
           Swaps, wallets, cards, payments and a chat that can act, for React. Install one with the shadcn CLI and the
           source is yours.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/components"
-            className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-primary/90 active:scale-[0.97]"
+            className="inline-flex h-11 items-center rounded-4xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-primary/90 active:scale-[0.97]"
           >
             Browse components
           </Link>
           <Link
             href="/docs/installation"
-            className="inline-flex h-11 items-center gap-1.5 rounded-full border bg-card px-5 text-sm font-semibold transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]"
+            className="inline-flex h-11 items-center gap-1.5 rounded-4xl border bg-card px-5 text-sm font-semibold transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]"
           >
             Installation
           </Link>
@@ -114,7 +115,7 @@ export default function Home() {
       </section>
 
       <section aria-label="Live example" className="px-4 sm:px-6">
-        <HeroShowcase />
+        <HeroShowcase themes={THEMES} />
       </section>
 
       <section aria-labelledby="pages-heading" className="mx-auto mt-24 max-w-6xl px-4 sm:mt-32 sm:px-6">
@@ -325,7 +326,7 @@ export default function Home() {
             title="Exact amounts"
             body="Balances travel as decimal strings and bigints, never floats. Extra digits are cut, never rounded up, and dust never reads as zero."
             visual={
-              <dl className="w-full max-w-60 divide-y rounded-2xl border bg-card text-sm shadow-sm">
+              <dl className="w-full max-w-64 divide-y rounded-2xl border bg-card text-sm shadow-sm">
                 {EXACT.map((row) => (
                   <div key={row.input} className="flex items-center justify-between gap-3 px-3.5 py-2">
                     <dt className="truncate font-mono text-xs text-muted-foreground">{row.input}</dt>
@@ -400,7 +401,7 @@ function SectionHeading({
       {href && (
         <Link
           href={href}
-          className="inline-flex h-9 items-center gap-1 rounded-full border bg-card px-4 text-sm font-medium transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]"
+          className="inline-flex h-9 items-center gap-1 rounded-4xl border bg-card px-4 text-sm font-medium transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]"
         >
           {linkLabel}
           <span aria-hidden className="text-muted-foreground">

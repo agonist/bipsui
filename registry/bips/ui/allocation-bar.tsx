@@ -214,7 +214,7 @@ export function AllocationBar({
           role={empty ? undefined : "img"}
           aria-label={empty ? undefined : summary}
           aria-hidden={empty || undefined}
-          className={cn("relative h-2.5 overflow-hidden rounded-full", empty && "bg-muted")}
+          className={cn("relative h-2.5 overflow-hidden rounded-4xl", empty && "bg-muted")}
         >
           <AnimatePresence initial={false}>
             {/* In a stable order, so a holding that moves up a place slides there instead of
@@ -372,11 +372,11 @@ function Segment({
       transition={instant ? INSTANT : FADE}
     >
       <span
-        className="absolute inset-0 overflow-hidden rounded-full"
+        className="absolute inset-0 overflow-hidden rounded-4xl"
         style={{ transform: `translateX(calc(${toPercent(start)}% + ${lead}px))`, transition }}
       >
         <span
-          className="absolute inset-0 rounded-full"
+          className="absolute inset-0 rounded-4xl"
           style={{
             background: color,
             transform: `translateX(calc(${toPercent(drawnEnd - start - 1)}% - ${lead + trail}px))`,

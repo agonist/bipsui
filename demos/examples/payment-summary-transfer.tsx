@@ -4,7 +4,7 @@ import { PaymentSummary } from "@/registry/bips/ui/payment-summary"
 
 export default function PaymentSummaryTransfer() {
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <PaymentSummary
         currency="JPY"
         locale="ja-JP"

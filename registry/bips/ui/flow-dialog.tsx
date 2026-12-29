@@ -288,7 +288,7 @@ function Panel({
           onDrag={(_, { offset }) => dim.set(1 - Math.max(0, offset.y) / (panel.current?.offsetHeight ?? 1))}
           onDragEnd={onDragEnd}
           className={cn(
-            "relative mx-auto mt-auto w-full rounded-t-[1.75rem] border-t bg-card shadow-2xl sm:my-auto sm:max-w-md sm:rounded-[1.75rem] sm:border",
+            "relative mx-auto mt-auto w-full rounded-t-4xl border-t bg-card shadow-2xl sm:my-auto sm:max-w-md sm:rounded-4xl sm:border",
             fixed && "flex min-h-0 flex-col"
           )}
         >
@@ -303,11 +303,11 @@ function Panel({
                 if (sheet && !busy && !(event.target as Element).closest("button")) drag.start(event)
               }}
               // In a dialog longer than the window it stays at the top, with the way out in it.
-              className="sticky -top-8 z-10 shrink-0 rounded-t-[1.75rem] bg-card max-sm:touch-none"
+              className="sticky -top-8 z-10 shrink-0 rounded-t-4xl bg-card max-sm:touch-none"
             >
               <span
                 aria-hidden
-                className="mx-auto -mb-1 block h-[5px] w-[36px] translate-y-2 rounded-full bg-foreground/15 sm:hidden"
+                className="mx-auto -mb-1 block h-[5px] w-[36px] translate-y-2 rounded-4xl bg-foreground/15 sm:hidden"
               />
               {/* The title is in the middle, so it stays there when a back button comes or goes. */}
               <div className="flex min-h-16 items-center gap-1 px-[12px] pt-1">
@@ -460,7 +460,7 @@ function Backdrop({ onPress, ...props }: React.ComponentProps<"div"> & { onPress
 }
 
 const ICON_BUTTON = cn(
-  "relative grid size-9 shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground select-none",
+  "relative grid size-9 shrink-0 touch-manipulation place-items-center rounded-4xl text-muted-foreground select-none",
   // The before: box makes a 44px target of it.
   "before:absolute before:-inset-1",
   "transition-[scale,background-color,color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent hover:text-foreground active:scale-[0.97]",

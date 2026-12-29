@@ -83,7 +83,7 @@ export function MobileNav({ sections }: { sections: NavSection[] }) {
               href={link.href}
               aria-current={pathname === link.href ? "page" : undefined}
               className={cn(
-                "block rounded-full border px-3 py-1 text-xs whitespace-nowrap transition-colors",
+                "block rounded-4xl border px-3 py-1 text-xs whitespace-nowrap transition-colors",
                 pathname === link.href
                   ? "bg-foreground text-background"
                   : "bg-card text-muted-foreground hover:text-foreground"

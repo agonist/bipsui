@@ -65,10 +65,10 @@ export default function VestingScheduleDemo() {
 
   return (
     <div className="w-full max-w-sm space-y-3">
-      <div className="rounded-[1.75rem] border bg-card p-2 text-card-foreground shadow-sm">
+      <div className="rounded-4xl border bg-card p-2 text-card-foreground shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 pt-1.5 pb-3">
           <h3 className="text-base font-semibold whitespace-nowrap">Team grant</h3>
-          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground">
+          <span className="rounded-4xl bg-muted px-2.5 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground">
             Monthly · 1-year cliff
           </span>
         </div>

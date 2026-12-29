@@ -63,7 +63,7 @@ interface DialogState {
 const WIDE_QUERY = "(min-width: 80rem)"
 
 /** A card that keeps its size on a wide screen: what doesn't fit scrolls inside it. */
-const PANEL = "flex min-h-0 min-w-0 flex-col rounded-[1.75rem] border bg-card text-card-foreground shadow-sm"
+const PANEL = "flex min-h-0 min-w-0 flex-col rounded-4xl border bg-card text-card-foreground shadow-sm"
 const SCROLL = "min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin]"
 const BUTTON =
   "touch-manipulation font-semibold select-none outline-none transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] aria-disabled:pointer-events-none"

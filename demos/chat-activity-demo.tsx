@@ -25,7 +25,7 @@ export default function ChatActivityDemo() {
 
   return (
     <div ref={ref} className="flex w-full max-w-sm flex-col items-center gap-4">
-      <div className="min-h-32 w-full space-y-2.5 rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="min-h-32 w-full space-y-2.5 rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
         {STEPS.slice(0, step + 1).map(({ doing, done }, index) => (
           <ChatActivity key={doing} state={index < step ? "done" : "running"}>
             {index < step ? done : doing}

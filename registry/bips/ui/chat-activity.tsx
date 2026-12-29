@@ -84,7 +84,7 @@ export function ChatActivity({
           type="button"
           onClick={onRetry}
           className={cn(
-            "relative ms-6 inline-flex min-h-8 touch-manipulation items-center rounded-full bg-muted px-3 py-1 text-start text-[0.8125rem] font-medium text-foreground select-none before:absolute before:-inset-1.5 hover:bg-muted-foreground/20",
+            "relative ms-6 inline-flex min-h-8 touch-manipulation items-center rounded-4xl bg-muted px-3 py-1 text-start text-[0.8125rem] font-medium text-foreground select-none before:absolute before:-inset-1.5 hover:bg-muted-foreground/20",
             "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           )}

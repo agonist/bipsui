@@ -5,7 +5,7 @@ import { ChatMessage } from "@/registry/bips/ui/chat-message"
 
 export default function ChatMessageContent() {
   return (
-    <div className="flex w-full max-w-md flex-col gap-4 rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="flex w-full max-w-md flex-col gap-4 rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <ChatMessage from="person">How has my year been going?</ChatMessage>
       <ChatMessage from="assistant">
         <CashFlowChart

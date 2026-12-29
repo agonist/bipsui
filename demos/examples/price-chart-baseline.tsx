@@ -18,7 +18,7 @@ export default function PriceChartBaseline() {
   const point = read ?? DATA[DATA.length - 1]
 
   return (
-    <div className="w-full max-w-sm rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+    <div className="w-full max-w-sm rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
       <PriceChart
         label="Hermine SA, Paris"
         data={DATA}

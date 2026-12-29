@@ -66,7 +66,7 @@ export default function PositionCardDemo() {
 
   return (
     <div ref={ref} className="flex w-full max-w-md flex-col items-center gap-4">
-      <div className="w-full rounded-[1.75rem] border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="w-full rounded-4xl border bg-card p-5 text-card-foreground shadow-sm">
         {position ? (
           <PositionCard
             position={{ ...position, markPrice: mark.toFixed(2) }}
@@ -81,7 +81,7 @@ export default function PositionCardDemo() {
                 ref={again}
                 type="button"
                 onClick={() => setPosition(OPENED)}
-                className="mt-3 h-9 rounded-full bg-secondary px-4 font-medium text-secondary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
+                className="mt-3 h-9 rounded-4xl bg-secondary px-4 font-medium text-secondary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
               >
                 Open it again
               </button>

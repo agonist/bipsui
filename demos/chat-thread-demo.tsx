@@ -31,7 +31,7 @@ export default function ChatThreadDemo() {
   return (
     <div
       ref={ref}
-      className="flex h-[35rem] w-full max-w-md flex-col rounded-[1.75rem] border bg-card text-card-foreground shadow-sm"
+      className="flex h-[35rem] w-full max-w-md flex-col rounded-4xl border bg-card text-card-foreground shadow-sm"
     >
       <ChatThread
         empty={

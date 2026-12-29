@@ -257,7 +257,7 @@ function Zone({
 
   return (
     <div
-      className="relative h-1.5 min-w-1 overflow-hidden rounded-full bg-muted"
+      className="relative h-1.5 min-w-1 overflow-hidden rounded-4xl bg-muted"
       style={{ flex: `${round(span)} 1 0%` }}
     >
       <div className={cn("absolute inset-y-0 left-0", fill)} style={{ width: `${round(local(solid))}%` }} />

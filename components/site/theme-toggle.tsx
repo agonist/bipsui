@@ -1,18 +1,9 @@
 "use client"
 
-import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
 
-import { THEME_COLORS } from "@/lib/theme-script"
+import { setTheme, useDark } from "@/lib/theme"
 import { iconSwap, usePrefersReducedMotion } from "@/registry/bips/lib/motion-presets"
-
-function subscribe(onChange: () => void) {
-  const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
-  return () => observer.disconnect()
-}
-
-const isDark = () => document.documentElement.classList.contains("dark")
 
 const SUN = (
   <>
@@ -35,35 +26,15 @@ const ICON = {
 export function ThemeToggle() {
   // Unknown on the server and during hydration: CSS then picks the icon from the class the
   // theme script set before paint, so nothing swaps or animates when the page loads.
-  const dark = React.useSyncExternalStore(subscribe, isDark, () => null)
+  const dark = useDark()
   const reduceMotion = usePrefersReducedMotion()
-
-  function toggle() {
-    const next = !isDark()
-    // One clean cut: colours that normally fade on hover would otherwise fade through grey.
-    const pause = document.createElement("style")
-    pause.textContent = "*,*::before,*::after{transition:none!important}"
-    document.head.appendChild(pause)
-    document.documentElement.classList.toggle("dark", next)
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", next ? THEME_COLORS.dark : THEME_COLORS.light)
-    // Reading a style applies the new colours now, while transitions are still off.
-    window.getComputedStyle(document.body).getPropertyValue("color")
-    window.setTimeout(() => pause.remove(), 1)
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light")
-    } catch {
-      // Storage can be blocked; the theme then lasts for this visit.
-    }
-  }
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => setTheme({ dark: !dark })}
       aria-label={dark === null ? "Toggle theme" : dark ? "Use light theme" : "Use dark theme"}
-      className="grid size-9 place-items-center rounded-full text-muted-foreground transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent hover:text-foreground active:scale-[0.97]"
+      className="grid size-9 place-items-center rounded-4xl text-muted-foreground transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent hover:text-foreground active:scale-[0.97]"
     >
       {dark === null ? (
         <>
