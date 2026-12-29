@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 
 import { shadcnCommand, usePackageManager } from "@/lib/package-manager"
 import { setTheme, useThemeName } from "@/lib/theme"
@@ -10,13 +11,11 @@ import { placePopover } from "@/registry/bips/lib/motion-presets"
 
 import { CopyButton } from "./copy-button"
 
-/** The site's themes behind a button in the header, with the command that installs the one in use. */
+/** The site's themes behind a button in the header, on every page. */
 export function ThemeMenu({ themes }: { themes: Theme[] }) {
   const [open, setOpen] = React.useState(false)
   const root = React.useRef<HTMLDivElement>(null)
   const trigger = React.useRef<HTMLButtonElement>(null)
-  const name = useThemeName() ?? "default"
-  const [manager] = usePackageManager()
 
   React.useEffect(() => {
     if (!open) return
@@ -76,16 +75,14 @@ export function ThemeMenu({ themes }: { themes: Theme[] }) {
               </ThemeOption>
             ))}
           </div>
-          <div className="mt-1 flex items-center justify-between gap-2 border-t py-1 ps-2 pe-1">
-            <code className="min-w-0 font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
-              @bipsui/theme-{name}
-            </code>
-            <CopyButton
-              value={shadcnCommand(manager, `add @bipsui/theme-${name}`)}
-              label="Copy the command that installs this theme"
-              className="shrink-0"
-            />
-          </div>
+          <Link
+            href="/docs/themes"
+            onClick={() => setOpen(false)}
+            className="mt-1 flex min-h-11 items-center justify-between gap-2 border-t px-2 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          >
+            Compare and install
+            <span aria-hidden>→</span>
+          </Link>
         </div>
       )}
     </div>
@@ -112,6 +109,41 @@ export function ThemeSwatches({ themes }: { themes: Theme[] }) {
   )
 }
 
+/** Under a theme on the Themes page: put it on the site, or copy the command that installs it. */
+export function ThemeActions({ name }: { name: string }) {
+  const [manager] = usePackageManager()
+  const inUse = useThemeName() === name
+  return (
+    <div className="flex items-center justify-between gap-2 border-t py-1.5 ps-5 pe-2">
+      <div className="flex min-w-0 items-center gap-1">
+        <code className="min-w-0 truncate font-mono text-xs text-muted-foreground">@bipsui/theme-{name}</code>
+        <CopyButton
+          value={shadcnCommand(manager, `add @bipsui/theme-${name}`)}
+          label={`Copy the command that installs @bipsui/theme-${name}`}
+          className="shrink-0"
+        />
+      </div>
+      {/* Both labels hold the width, so nothing moves when it is pressed. */}
+      <button
+        type="button"
+        aria-pressed={inUse}
+        onClick={(event) => setThemeInPlace(name, event.currentTarget)}
+        className="relative grid h-8 shrink-0 touch-manipulation items-center justify-items-end rounded-lg px-2.5 text-sm font-medium transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none before:absolute before:-inset-1.5 hover:bg-accent active:scale-[0.97]"
+      >
+        <span className={cn("col-start-1 row-start-1", inUse && "invisible")}>Try it on the site</span>
+        <span className={cn("col-start-1 row-start-1 text-muted-foreground", !inUse && "invisible")}>On the site</span>
+      </button>
+    </div>
+  )
+}
+
+/** Another font can take a line more or less above: what was pressed stays under the finger. */
+function setThemeInPlace(name: string, pressed: HTMLElement) {
+  const top = pressed.getBoundingClientRect().top
+  setTheme({ name })
+  window.scrollBy({ top: pressed.getBoundingClientRect().top - top, behavior: "instant" })
+}
+
 function ThemeOption({
   theme,
   group,
@@ -120,13 +152,6 @@ function ThemeOption({
 }: { theme: Theme; group: string } & React.ComponentProps<"label">) {
   const label = React.useRef<HTMLLabelElement>(null)
   const checked = useThemeName() === theme.name
-
-  function pick() {
-    const top = label.current!.getBoundingClientRect().top
-    setTheme({ name: theme.name })
-    // Another font can take a line more or less above: what was pressed stays under the finger.
-    window.scrollBy({ top: label.current!.getBoundingClientRect().top - top, behavior: "instant" })
-  }
 
   return (
     <label
@@ -142,7 +167,7 @@ function ThemeOption({
         name={`theme-${group}`}
         value={theme.name}
         checked={checked}
-        onChange={pick}
+        onChange={() => setThemeInPlace(theme.name, label.current!)}
         className="sr-only"
       />
       {props.children}

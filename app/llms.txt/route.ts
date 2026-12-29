@@ -2,6 +2,7 @@ import { DOCS, type ComponentDoc } from "@/content/docs"
 import { PAGE_DOCS } from "@/content/pages"
 import { getItem } from "@/lib/registry"
 import { GITHUB_URL, SITE_NAME, SITE_URL } from "@/lib/site"
+import { THEMES } from "@/lib/themes"
 
 export const dynamic = "force-static"
 
@@ -41,6 +42,7 @@ Amounts are decimal strings or bigints, never floats. Each page has the props, a
 ## Docs
 
 - [Installation](${SITE_URL}/docs/installation): setting up shadcn and the registry.
+- [Themes](${SITE_URL}/docs/themes): ${THEMES.length} looks to install, colours, corners and font: ${THEMES.map(({ name }) => `\`@bipsui/theme-${name}\``).join(", ")}.
 - [Customising](${SITE_URL}/docs/customising): words, languages, colours, motion, forms and updates.
 - [Source on GitHub](${GITHUB_URL})
 

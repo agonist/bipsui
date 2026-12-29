@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { getItem } from "@/lib/registry"
+import { THEMES } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 /** How many of its pieces are components with a page of their own. */
@@ -21,19 +22,19 @@ export function PageCard({ slug, className }: { slug: string; className?: string
       )}
     >
       <div className="aspect-[16/10] overflow-hidden border-b bg-background">
-        {(["light", "dark"] as const).map((theme) => (
-          // A plain image: the site is exported, so there is no server to resize it. The other
-          // theme's stays unloaded, as a lazy image that isn't displayed is never fetched.
+        {THEMES.flatMap(({ name }) => [`${name}-light`, `${name}-dark`]).map((look) => (
+          // A plain image: the site is exported, so there is no server to resize it.
           // oxlint-disable-next-line next/no-img-element
           <img
-            key={theme}
-            src={`/pages/${slug}-${theme}.webp`}
+            key={look}
+            data-picture={look}
+            src={`/pages/${slug}-${look}.webp`}
             alt=""
             width={1280}
             height={800}
             loading="lazy"
             decoding="async"
-            className={cn("size-full object-cover", theme === "light" ? "dark:hidden" : "hidden dark:block")}
+            className="size-full object-cover"
           />
         ))}
       </div>

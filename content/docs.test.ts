@@ -8,6 +8,7 @@ import { DEMOS } from "@/demos"
 import { PAGE_DEMOS } from "@/demos/pages"
 import { getItem, ITEMS, type RegistryItem } from "@/lib/registry"
 import { readExports } from "@/lib/source-types"
+import { THEMES } from "@/lib/themes"
 
 const COMPONENTS = DOCS.filter((doc) => doc.group !== "Utilities")
 const LIBRARIES = DOCS.filter((doc) => doc.group === "Utilities")
@@ -106,8 +107,9 @@ describe("the example pages", () => {
     expect(blocks.filter((item) => !item.description)).toEqual([])
   })
 
-  it("have a picture in both themes", () => {
-    const pictures = slugs.flatMap((slug) => [`${slug}-dark.webp`, `${slug}-light.webp`])
+  it("have a picture in every theme, light and dark", () => {
+    const looks = THEMES.flatMap(({ name }) => [`${name}-dark`, `${name}-light`])
+    const pictures = slugs.flatMap((slug) => looks.map((look) => `${slug}-${look}.webp`))
     expect(fs.readdirSync("public/pages").toSorted()).toEqual(pictures.toSorted())
   })
 })

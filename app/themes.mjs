@@ -10,6 +10,7 @@ const shared = items.find((item) => item.name === "theme")
 const declarations = (values) => Object.fromEntries(Object.entries(values).map(([name, value]) => [`--${name}`, value]))
 
 export default plugin(({ addBase }) => {
+  addBase({ "[data-picture]": { display: "none" } })
   for (const theme of items.filter((item) => item.name.startsWith("theme-"))) {
     const name = theme.name.replace("theme-", "")
     const font = theme.registryDependencies.map((dependency) => dependency.replace("@bipsui/", "")).find(isFont)
@@ -25,6 +26,10 @@ export default plugin(({ addBase }) => {
         ...shared.cssVars.dark,
         ...theme.cssVars.dark,
       }),
+      // An example page has a picture in every theme (page-card.tsx). Only this one shows, and as a lazy
+      // image that isn't displayed is never fetched, only this one is loaded.
+      [`:root[data-theme="${name}"]:not(.dark) [data-picture="${name}-light"]`]: { display: "block" },
+      [`:root[data-theme="${name}"].dark [data-picture="${name}-dark"]`]: { display: "block" },
     })
   }
 })

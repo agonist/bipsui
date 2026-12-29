@@ -47,16 +47,42 @@
       }
     },
     {
-      "name": "font-geist-mono",
+      "name": "font-jetbrains-mono",
       "type": "registry:font",
-      "title": "Geist Mono",
+      "title": "JetBrains Mono",
       "font": {
-        "family": "'Geist Mono Variable', monospace",
+        "family": "'JetBrains Mono Variable', monospace",
         "provider": "google",
-        "import": "Geist_Mono",
+        "import": "JetBrains_Mono",
         "variable": "--font-sans",
         "subsets": ["latin"],
-        "dependency": "@fontsource-variable/geist-mono"
+        "dependency": "@fontsource-variable/jetbrains-mono"
+      }
+    },
+    {
+      "name": "font-source-serif-4",
+      "type": "registry:font",
+      "title": "Source Serif 4",
+      "font": {
+        "family": "'Source Serif 4 Variable', serif",
+        "provider": "google",
+        "import": "Source_Serif_4",
+        "variable": "--font-sans",
+        "subsets": ["latin"],
+        "dependency": "@fontsource-variable/source-serif-4"
+      }
+    },
+    {
+      "name": "font-ibm-plex-sans",
+      "type": "registry:font",
+      "title": "IBM Plex Sans",
+      "font": {
+        "family": "'IBM Plex Sans Variable', sans-serif",
+        "provider": "google",
+        "import": "IBM_Plex_Sans",
+        "variable": "--font-sans",
+        "subsets": ["latin"],
+        "dependency": "@fontsource-variable/ibm-plex-sans"
       }
     },
     {
@@ -136,7 +162,7 @@
       "type": "registry:theme",
       "title": "Terminal",
       "description": "Square corners, one width of letter and phosphor green, for a screen that is open all day.",
-      "registryDependencies": ["@bipsui/theme", "@bipsui/font-geist-mono"],
+      "registryDependencies": ["@bipsui/theme", "@bipsui/font-jetbrains-mono"],
       "cssVars": {
         "theme": {
           "radius-sm": "calc(var(--radius) * 0.6)",
@@ -193,6 +219,71 @@
           "positive": "oklch(0.84 0.2 148)",
           "negative": "oklch(0.7 0.19 25)",
           "warning": "oklch(0.83 0.16 85)"
+        }
+      }
+    },
+    {
+      "name": "theme-paper",
+      "type": "registry:theme",
+      "title": "Paper",
+      "description": "Cream, ink and a serif, like a statement from a private bank.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/font-source-serif-4"],
+      "cssVars": {
+        "theme": {
+          "radius-sm": "calc(var(--radius) * 0.6)",
+          "radius-md": "calc(var(--radius) * 0.8)",
+          "radius-lg": "var(--radius)",
+          "radius-xl": "calc(var(--radius) * 1.4)",
+          "radius-2xl": "calc(var(--radius) * 1.8)",
+          "radius-3xl": "calc(var(--radius) * 2.2)",
+          "radius-4xl": "calc(var(--radius) * 2.6)"
+        },
+        "light": {
+          "radius": "0.25rem",
+          "background": "oklch(0.957 0.017 86)",
+          "foreground": "oklch(0.25 0.022 55)",
+          "card": "oklch(0.982 0.01 88)",
+          "card-foreground": "oklch(0.25 0.022 55)",
+          "popover": "oklch(0.982 0.01 88)",
+          "popover-foreground": "oklch(0.25 0.022 55)",
+          "primary": "oklch(0.36 0.095 18)",
+          "primary-foreground": "oklch(0.975 0.012 86)",
+          "secondary": "oklch(0.918 0.025 84)",
+          "secondary-foreground": "oklch(0.25 0.022 55)",
+          "muted": "oklch(0.932 0.021 85)",
+          "muted-foreground": "oklch(0.485 0.03 62)",
+          "accent": "oklch(0.9 0.03 82)",
+          "accent-foreground": "oklch(0.25 0.022 55)",
+          "destructive": "oklch(0.52 0.19 30)",
+          "border": "oklch(0.868 0.028 82)",
+          "input": "oklch(0.83 0.034 80)",
+          "ring": "oklch(0.52 0.09 25)",
+          "positive": "oklch(0.47 0.1 152)",
+          "negative": "oklch(0.52 0.19 30)",
+          "warning": "oklch(0.7 0.14 70)"
+        },
+        "dark": {
+          "background": "oklch(0.175 0.012 50)",
+          "foreground": "oklch(0.935 0.02 85)",
+          "card": "oklch(0.212 0.014 50)",
+          "card-foreground": "oklch(0.935 0.02 85)",
+          "popover": "oklch(0.232 0.015 50)",
+          "popover-foreground": "oklch(0.935 0.02 85)",
+          "primary": "oklch(0.86 0.06 82)",
+          "primary-foreground": "oklch(0.22 0.025 50)",
+          "secondary": "oklch(0.275 0.018 50)",
+          "secondary-foreground": "oklch(0.935 0.02 85)",
+          "muted": "oklch(0.255 0.016 50)",
+          "muted-foreground": "oklch(0.72 0.03 78)",
+          "accent": "oklch(0.305 0.02 52)",
+          "accent-foreground": "oklch(0.935 0.02 85)",
+          "destructive": "oklch(0.72 0.16 28)",
+          "border": "oklch(0.325 0.02 55)",
+          "input": "oklch(0.38 0.024 58)",
+          "ring": "oklch(0.65 0.06 78)",
+          "positive": "oklch(0.78 0.12 150)",
+          "negative": "oklch(0.72 0.16 28)",
+          "warning": "oklch(0.82 0.13 78)"
         }
       }
     },
@@ -258,6 +349,71 @@
           "positive": "oklch(0.83 0.16 162)",
           "negative": "oklch(0.75 0.16 8)",
           "warning": "oklch(0.84 0.14 75)"
+        }
+      }
+    },
+    {
+      "name": "theme-navy",
+      "type": "registry:theme",
+      "title": "Navy",
+      "description": "Deep blue and tight corners, the bank everybody already knows.",
+      "registryDependencies": ["@bipsui/theme", "@bipsui/font-ibm-plex-sans"],
+      "cssVars": {
+        "theme": {
+          "radius-sm": "calc(var(--radius) * 0.6)",
+          "radius-md": "calc(var(--radius) * 0.8)",
+          "radius-lg": "var(--radius)",
+          "radius-xl": "calc(var(--radius) * 1.4)",
+          "radius-2xl": "calc(var(--radius) * 1.8)",
+          "radius-3xl": "calc(var(--radius) * 2.2)",
+          "radius-4xl": "calc(var(--radius) * 2.6)"
+        },
+        "light": {
+          "radius": "0.375rem",
+          "background": "oklch(0.967 0.008 258)",
+          "foreground": "oklch(0.24 0.055 264)",
+          "card": "oklch(1 0 0)",
+          "card-foreground": "oklch(0.24 0.055 264)",
+          "popover": "oklch(1 0 0)",
+          "popover-foreground": "oklch(0.24 0.055 264)",
+          "primary": "oklch(0.36 0.125 264)",
+          "primary-foreground": "oklch(0.985 0.005 258)",
+          "secondary": "oklch(0.932 0.018 258)",
+          "secondary-foreground": "oklch(0.24 0.055 264)",
+          "muted": "oklch(0.945 0.013 258)",
+          "muted-foreground": "oklch(0.49 0.045 262)",
+          "accent": "oklch(0.912 0.026 258)",
+          "accent-foreground": "oklch(0.24 0.055 264)",
+          "destructive": "oklch(0.54 0.2 25)",
+          "border": "oklch(0.89 0.02 258)",
+          "input": "oklch(0.86 0.026 258)",
+          "ring": "oklch(0.55 0.13 262)",
+          "positive": "oklch(0.5 0.115 165)",
+          "negative": "oklch(0.54 0.2 25)",
+          "warning": "oklch(0.72 0.16 70)"
+        },
+        "dark": {
+          "background": "oklch(0.185 0.048 264)",
+          "foreground": "oklch(0.955 0.014 255)",
+          "card": "oklch(0.225 0.056 264)",
+          "card-foreground": "oklch(0.955 0.014 255)",
+          "popover": "oklch(0.245 0.058 264)",
+          "popover-foreground": "oklch(0.955 0.014 255)",
+          "primary": "oklch(0.76 0.115 250)",
+          "primary-foreground": "oklch(0.2 0.06 264)",
+          "secondary": "oklch(0.292 0.062 264)",
+          "secondary-foreground": "oklch(0.955 0.014 255)",
+          "muted": "oklch(0.272 0.06 264)",
+          "muted-foreground": "oklch(0.735 0.05 258)",
+          "accent": "oklch(0.322 0.068 264)",
+          "accent-foreground": "oklch(0.955 0.014 255)",
+          "destructive": "oklch(0.73 0.17 22)",
+          "border": "oklch(0.335 0.06 264)",
+          "input": "oklch(0.385 0.066 264)",
+          "ring": "oklch(0.66 0.12 252)",
+          "positive": "oklch(0.8 0.14 165)",
+          "negative": "oklch(0.73 0.17 22)",
+          "warning": "oklch(0.83 0.14 80)"
         }
       }
     },

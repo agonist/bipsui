@@ -71,8 +71,12 @@ export default function CustomisingPage() {
 
         <Section {...SECTIONS[2]}>
           <p>
-            Everything is drawn with your shadcn tokens, so a theme change reaches every component. Three more tokens
-            carry meaning, and you can set them like the others:
+            Everything is drawn with your shadcn tokens, so a theme change reaches every component. Corners follow{" "}
+            <Code>--radius</Code>: at <Code>0</Code>, cards, buttons and bars are all square. See it in five{" "}
+            <Link href="/docs/themes" className="font-medium text-foreground underline underline-offset-4">
+              themes
+            </Link>
+            . Three more tokens carry meaning, and you can set them like the others:
           </p>
           <CodeBlock
             title="globals.css"
@@ -82,6 +86,18 @@ export default function CustomisingPage() {
   --warning: oklch(0.72 0.16 70);  /* worth a second look */
 }`}
           />
+          <p>
+            Buttons and chips are pills because the largest step of the scale is rounder than they are tall. A project
+            set up before shadcn had <Code>--radius-2xl</Code>, <Code>3xl</Code> and <Code>4xl</Code> keeps
+            Tailwind&apos;s fixed sizes for those: copy the scale from{" "}
+            <a
+              href="https://ui.shadcn.com/docs/theming"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              shadcn&apos;s theming page
+            </a>{" "}
+            and they follow too.
+          </p>
           <p>
             <Code>className</Code> goes to the outer element, or to the button of a picker, and wins over the
             component&apos;s own classes.

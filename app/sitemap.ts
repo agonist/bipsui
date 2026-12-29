@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${SITE_URL}/`, priority: 1 },
     { url: `${SITE_URL}/docs/installation`, priority: 0.8 },
+    { url: `${SITE_URL}/docs/themes`, priority: 0.7 },
     { url: `${SITE_URL}/docs/customising`, priority: 0.6 },
     { url: `${SITE_URL}/components`, priority: 0.8 },
     { url: `${SITE_URL}/pages`, priority: 0.8 },

@@ -89,6 +89,19 @@ wide screen. Each is one file with sample data at the end to replace. See them r
 | `use-form-reset`        | Puts a formatted field back when the form around it is reset             |
 | `theme`                 | The `positive`, `negative` and `warning` colour tokens                   |
 
+## Themes
+
+The same components in five looks: colours, corner radius and font, light and dark. See them side
+by side at [bipsui.dev/docs/themes](https://bipsui.dev/docs/themes).
+
+| Item             | What it is                                                   |
+| ---------------- | ------------------------------------------------------------ |
+| `theme-default`  | Calm greys and soft corners, with colour kept for money      |
+| `theme-terminal` | Square corners, a fixed-width font and phosphor green        |
+| `theme-paper`    | Cream, ink and a serif, like a statement from a private bank |
+| `theme-candy`    | Very round, bright violet and friendly                       |
+| `theme-navy`     | Deep blue and tight corners                                  |
+
 ## Using it in a project
 
 You need React 19, Tailwind CSS v4 and shadcn (`shadcn init`). Next.js, Vite, React
@@ -135,7 +148,8 @@ It is a page only under `next dev` (`page.dev.tsx`), so it never ships.
 registry/bips/ui/     components, installed to components/ui/
 registry/bips/pages/  whole pages made of them, installed to components/
 registry/bips/lib/    shared code, installed to lib/
-registry.json         the registry manifest: files, dependencies, theme tokens
+registry.json         the registry manifest: files, dependencies, and every theme's values
+app/themes.mjs        gives the site the themes' values from registry.json
 demos/                live examples for the docs, one per item
 content/docs.ts       usage snippets, notes and API tables
 content/pages.ts      the pages' order and notes
