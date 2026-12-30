@@ -139,7 +139,7 @@ export function SpendingLimit({
             // "Edit Monthly limit": the button names what it edits.
             aria-labelledby={`${editId} ${labelId}`}
             className={cn(
-              "ms-auto h-7 shrink-0 touch-manipulation rounded-4xl bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
+              "ms-auto h-7 shrink-0 cursor-pointer touch-manipulation rounded-4xl bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}

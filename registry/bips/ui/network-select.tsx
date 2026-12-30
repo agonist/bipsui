@@ -266,7 +266,7 @@ export function NetworkSelect({
           }
         }}
         className={cn(
-          "inline-flex h-10 max-w-full shrink-0 touch-manipulation items-center gap-2 rounded-4xl border pe-2.5 text-sm font-semibold whitespace-nowrap shadow-xs select-none",
+          "inline-flex h-10 max-w-full shrink-0 cursor-pointer touch-manipulation items-center gap-2 rounded-4xl border pe-2.5 text-sm font-semibold whitespace-nowrap shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           wrong

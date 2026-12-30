@@ -334,7 +334,7 @@ function CompletionList({
                     }}
                     onClick={() => onPick(option)}
                     className={cn(
-                      "flex min-h-11 touch-manipulation scroll-my-1.5 items-center gap-3 rounded-2xl px-3 py-1.5 select-none active:bg-accent",
+                      "flex min-h-11 cursor-pointer touch-manipulation scroll-my-1.5 items-center gap-3 rounded-2xl px-3 py-1.5 select-none active:bg-accent",
                       // With the heading above it.
                       group.label && place === 0 && "scroll-mt-9",
                       index === active && "bg-accent text-accent-foreground"

@@ -369,7 +369,7 @@ function Resend({
         setSends((count) => count + 1)
       }}
       className={cn(
-        "relative inline-grid touch-manipulation rounded-md px-1.5 py-0.5 font-medium text-foreground select-none hover:bg-accent",
+        "relative inline-grid cursor-pointer touch-manipulation rounded-md px-1.5 py-0.5 font-medium text-foreground select-none hover:bg-accent aria-disabled:cursor-default",
         "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:opacity-60",
         // A finger gets more to hit than the words.

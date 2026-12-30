@@ -64,7 +64,7 @@ const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
 const QUIET = "bg-muted hover:bg-muted-foreground/20"
 /** The button at the bottom of a dialog. */
 const WIDE = cn(
-  "min-h-14 w-full rounded-2xl px-4 py-2 text-base font-semibold aria-disabled:pointer-events-none",
+  "min-h-14 w-full cursor-pointer rounded-2xl px-4 py-2 text-base font-semibold aria-disabled:pointer-events-none aria-disabled:cursor-default",
   BUTTON
 )
 
@@ -182,7 +182,7 @@ export function WalletPage({
                 aria-haspopup="dialog"
                 onClick={() => show(value)}
                 className={cn(
-                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-4xl ps-3 pe-4 text-sm font-semibold md:min-h-10",
+                  "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-4xl ps-3 pe-4 text-sm font-semibold md:min-h-10",
                   BUTTON,
                   value === "swap" ? PRIMARY : QUIET
                 )}

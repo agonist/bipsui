@@ -39,7 +39,10 @@ const TOUCH = "relative before:absolute before:inset-x-0 before:-inset-y-1"
 const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
 const OFF = "bg-muted text-muted-foreground"
 /** The button at the bottom of a dialog. */
-const WIDE = cn("mt-auto min-h-14 w-full shrink-0 rounded-2xl px-4 py-2 text-base font-semibold", BUTTON)
+const WIDE = cn(
+  "mt-auto min-h-14 w-full shrink-0 cursor-pointer rounded-2xl px-4 py-2 text-base font-semibold aria-disabled:cursor-default",
+  BUTTON
+)
 /** One half of a wide screen. Each scrolls by itself when the window is low. */
 const HALF = "lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-14 lg:pt-[max(2.5rem,11dvh)] lg:pb-10"
 
@@ -123,7 +126,7 @@ export function CheckoutPage({ items = ITEMS, locale = "en-IE", className, ...pr
           aria-haspopup="dialog"
           onClick={() => setOpen("order")}
           className={cn(
-            "inline-flex min-h-11 items-center gap-2 rounded-4xl border bg-card ps-4 pe-3 text-sm font-medium tabular-nums hover:bg-accent",
+            "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-4xl border bg-card ps-4 pe-3 text-sm font-medium tabular-nums hover:bg-accent",
             BUTTON
           )}
         >
@@ -313,7 +316,7 @@ function Choice({ label, onChange, children }: { label: string; onChange: () => 
           aria-label={`Change ${label.toLowerCase()}`}
           onClick={onChange}
           className={cn(
-            "ms-auto min-h-9 shrink-0 rounded-4xl bg-muted px-3.5 text-[0.8125rem] font-medium hover:bg-muted-foreground/20",
+            "ms-auto min-h-9 shrink-0 cursor-pointer rounded-4xl bg-muted px-3.5 text-[0.8125rem] font-medium hover:bg-muted-foreground/20",
             TOUCH,
             BUTTON
           )}
@@ -505,7 +508,7 @@ function PromoCode({ applied, onApply, onRemove }: { applied: boolean; onApply: 
                 input.current?.focus()
               }}
               className={cn(
-                "min-h-9 rounded-xl px-3 font-medium text-muted-foreground hover:text-foreground",
+                "min-h-9 cursor-pointer rounded-xl px-3 font-medium text-muted-foreground hover:text-foreground",
                 TOUCH,
                 BUTTON
               )}
@@ -547,7 +550,7 @@ function PromoCode({ applied, onApply, onRemove }: { applied: boolean; onApply: 
           <button
             type="submit"
             className={cn(
-              "h-9 shrink-0 rounded-xl bg-muted px-3.5 text-sm font-medium hover:bg-muted-foreground/20",
+              "h-9 shrink-0 cursor-pointer rounded-xl bg-muted px-3.5 text-sm font-medium hover:bg-muted-foreground/20",
               TOUCH,
               BUTTON
             )}
@@ -605,7 +608,7 @@ function BankCode({ open, total, method, onConfirmed, onCancel }: BankCodeProps)
           type="button"
           onClick={onCancel}
           className={cn(
-            "mt-3 min-h-11 rounded-4xl px-4 text-sm font-medium text-muted-foreground hover:text-foreground",
+            "mt-3 min-h-11 cursor-pointer rounded-4xl px-4 text-sm font-medium text-muted-foreground hover:text-foreground",
             BUTTON
           )}
         >

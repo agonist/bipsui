@@ -200,7 +200,7 @@ export function CashFlowChart({
                     onClick={(event) => pick(entry.month, event.detail === 0)}
                     onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(entry.month)}
                     className={cn(
-                      "group relative flex h-full max-w-28 min-w-0 flex-1 touch-manipulation flex-col rounded-lg pt-5 transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] outline-none select-none active:scale-[0.98]",
+                      "group relative flex h-full max-w-28 min-w-0 flex-1 cursor-pointer touch-manipulation flex-col rounded-lg pt-5 transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] outline-none select-none active:scale-[0.98]",
                       "focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     )}
                   >

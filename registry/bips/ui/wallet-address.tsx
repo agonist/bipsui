@@ -81,7 +81,7 @@ export function WalletAddress({
         title={name ? `${name}\n${address}` : address}
         aria-label={`Copy address ${name ?? address}`}
         className={cn(
-          "group relative inline-flex h-9 max-w-full touch-manipulation items-center gap-2 rounded-4xl border bg-card ps-1 pe-3 text-sm font-medium text-card-foreground shadow-xs select-none",
+          "group relative inline-flex h-9 max-w-full cursor-pointer touch-manipulation items-center gap-2 rounded-4xl border bg-card ps-1 pe-3 text-sm font-medium text-card-foreground shadow-xs select-none",
           "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           hideAvatar && "ps-3",

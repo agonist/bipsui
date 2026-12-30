@@ -49,7 +49,10 @@ const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
 const QUIET = "bg-muted hover:bg-muted-foreground/20"
 const OFF = "bg-muted text-muted-foreground"
 /** The button at the bottom of a dialog. */
-const WIDE = cn("mt-auto min-h-14 w-full shrink-0 rounded-2xl px-4 py-2 text-base [overflow-wrap:anywhere]", BUTTON)
+const WIDE = cn(
+  "mt-auto min-h-14 w-full shrink-0 cursor-pointer rounded-2xl px-4 py-2 text-base [overflow-wrap:anywhere] aria-disabled:cursor-default",
+  BUTTON
+)
 
 /**
  * A current account: the balance, money in and out, the statement, the card with its limit, and what is due.
@@ -140,7 +143,7 @@ export function BankPage({ locale = "en-IE", className, ...props }: BankPageProp
                 aria-disabled={loading || undefined}
                 onClick={() => !loading && show(view)}
                 className={cn(
-                  "min-h-12 flex-1 basis-24 rounded-2xl px-3 py-2 text-[0.9375rem] aria-disabled:opacity-50",
+                  "min-h-12 flex-1 basis-24 cursor-pointer rounded-2xl px-3 py-2 text-[0.9375rem] aria-disabled:cursor-default aria-disabled:opacity-50",
                   BUTTON,
                   view === "who" ? PRIMARY : QUIET
                 )}
@@ -337,7 +340,7 @@ function BankDialog({ open, onDismiss, start, about, balance, limit, locale, onL
                     setView("amount")
                   }}
                   className={cn(
-                    "flex min-h-15 w-full items-center gap-3 rounded-2xl px-2 py-2 text-start hover:bg-accent",
+                    "flex min-h-15 w-full cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-start hover:bg-accent",
                     BUTTON,
                     "font-normal active:scale-[0.99]"
                   )}
@@ -582,7 +585,11 @@ function Card({ frozen, onFrozenChange }: { frozen: boolean; onFrozenChange: (fr
           onFrozenChange(!frozen)
           setRevealed(false)
         }}
-        className={cn("min-h-11 w-full rounded-2xl border bg-card px-4 text-sm hover:bg-accent", BUTTON, "font-medium")}
+        className={cn(
+          "min-h-11 w-full cursor-pointer rounded-2xl border bg-card px-4 text-sm hover:bg-accent",
+          BUTTON,
+          "font-medium"
+        )}
       >
         {frozen ? "Unfreeze card" : "Freeze card"}
       </button>
@@ -624,7 +631,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
         timer.current = window.setTimeout(() => setCopied(false), 1600)
       }}
       className={cn(
-        "relative -my-1.5 -me-1.5 grid size-8 shrink-0 place-items-center rounded-4xl text-muted-foreground before:absolute before:-inset-1.5 hover:bg-accent hover:text-foreground",
+        "relative -my-1.5 -me-1.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-4xl text-muted-foreground before:absolute before:-inset-1.5 hover:bg-accent hover:text-foreground",
         BUTTON
       )}
     >

@@ -81,7 +81,7 @@ const BUTTON =
   "touch-manipulation select-none outline-none transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97]"
 /** A small button at the end of a row. The before: box makes a target for a finger of it. */
 const ROW_BUTTON = cn(
-  "relative min-h-8 rounded-4xl bg-muted px-3 text-[0.8125rem] font-medium before:absolute before:-inset-x-1 before:-inset-y-1.5 hover:bg-muted-foreground/20",
+  "relative min-h-8 cursor-pointer rounded-4xl bg-muted px-3 text-[0.8125rem] font-medium before:absolute before:-inset-x-1 before:-inset-y-1.5 hover:bg-muted-foreground/20",
   BUTTON
 )
 /** Left out of a low window, where the fields need the room: the shares first come back, then the lines. */
@@ -264,7 +264,11 @@ export function TradePage({ base = BASE, quote = QUOTE, className, ...props }: T
               setLimit(undefined)
               setSheet({ open: true, side, busy: false })
             }}
-            className={cn("min-h-12 min-w-0 flex-1 rounded-2xl px-2 text-base font-semibold", BUTTON, FILL[side])}
+            className={cn(
+              "min-h-12 min-w-0 flex-1 cursor-pointer rounded-2xl px-2 text-base font-semibold",
+              BUTTON,
+              FILL[side]
+            )}
           >
             {LABELS[side]}
           </button>
@@ -641,7 +645,7 @@ function Ticket({
               aria-label={`${share}% of what is available`}
               onClick={() => setMargin(part(balance, share))}
               className={cn(
-                "min-h-9 rounded-xl bg-muted/60 text-[0.8125rem] font-medium tabular-nums hover:bg-muted-foreground/20 max-lg:min-h-11",
+                "min-h-9 cursor-pointer rounded-xl bg-muted/60 text-[0.8125rem] font-medium tabular-nums hover:bg-muted-foreground/20 max-lg:min-h-11",
                 BUTTON
               )}
             >
@@ -675,7 +679,7 @@ function Ticket({
         type="submit"
         aria-disabled={!ready || undefined}
         className={cn(
-          "min-h-14 w-full shrink-0 rounded-2xl px-4 py-2 text-base font-semibold tabular-nums aria-disabled:pointer-events-none",
+          "min-h-14 w-full shrink-0 cursor-pointer rounded-2xl px-4 py-2 text-base font-semibold tabular-nums aria-disabled:pointer-events-none aria-disabled:cursor-default",
           BUTTON,
           ready || placing ? FILL[side] : "bg-muted text-muted-foreground"
         )}

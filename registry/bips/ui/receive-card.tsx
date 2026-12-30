@@ -222,7 +222,7 @@ export function ReceiveCard({
             if (!loading) void copy(event.detail === 0)
           }}
           className={cn(
-            "grid h-12 min-w-0 flex-1 touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-[0.9375rem] font-semibold select-none",
+            "grid h-12 min-w-0 flex-1 cursor-pointer touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-[0.9375rem] font-semibold select-none aria-disabled:cursor-default",
             "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
             loading
@@ -245,7 +245,7 @@ export function ReceiveCard({
             aria-label="Share address"
             title="Share"
             className={cn(
-              "grid size-12 shrink-0 touch-manipulation place-items-center rounded-2xl bg-muted text-foreground select-none hover:bg-muted-foreground/20",
+              "grid size-12 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-2xl bg-muted text-foreground select-none hover:bg-muted-foreground/20",
               "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}
@@ -342,7 +342,7 @@ function MemoRow({ memo, reduceMotion }: { memo: ReceiveMemo; reduceMotion: bool
           onClick={(event) => void copy(event.detail === 0)}
           className={cn(
             // The before: box makes a 44px target of the 36px button.
-            "relative -me-1.5 grid size-9 shrink-0 touch-manipulation place-items-center rounded-xl select-none before:absolute before:-inset-1",
+            "relative -me-1.5 grid size-9 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-xl select-none before:absolute before:-inset-1",
             "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
             "hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
             status === "copied" ? "text-positive" : status === "failed" ? "text-negative" : "text-muted-foreground"

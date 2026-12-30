@@ -332,7 +332,7 @@ export function MoneyInput({
                 aria-label={`${balanceLabel} ${money(balance)}, use it all`}
                 onClick={() => update(trimZeros(balance, digits))}
                 className={cn(
-                  "relative ms-auto -me-1.5 max-w-full touch-manipulation rounded-md px-1.5 text-end select-none",
+                  "relative ms-auto -me-1.5 max-w-full cursor-pointer touch-manipulation rounded-md px-1.5 text-end select-none disabled:cursor-default",
                   "after:absolute after:-inset-x-1 after:-top-1.5 after:-bottom-3",
                   "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] enabled:hover:bg-accent enabled:hover:text-foreground enabled:active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
@@ -358,7 +358,7 @@ export function MoneyInput({
                 aria-pressed={active}
                 onClick={() => update(quick)}
                 className={cn(
-                  "h-9 min-w-max flex-1 touch-manipulation rounded-4xl border px-3 text-sm font-medium tabular-nums select-none",
+                  "h-9 min-w-max flex-1 cursor-pointer touch-manipulation rounded-4xl border px-3 text-sm font-medium tabular-nums select-none disabled:cursor-default",
                   "transition-[scale,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                   active ? "border-foreground/25 bg-accent" : "bg-card hover:bg-accent"

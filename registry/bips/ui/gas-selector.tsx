@@ -106,7 +106,7 @@ export function GasSelector({
               onPointerDown={() => setKeyboard(false)}
               onClick={() => onValueChange(option.id)}
               className={cn(
-                "relative flex touch-manipulation flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-start outline-none select-none",
+                "relative flex cursor-pointer touch-manipulation flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-start outline-none select-none disabled:cursor-default",
                 "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] enabled:active:scale-[0.97]",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50"
               )}

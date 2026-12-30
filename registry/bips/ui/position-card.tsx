@@ -182,7 +182,7 @@ export function PositionCard({
           aria-haspopup="dialog"
           onClick={onClose}
           className={cn(
-            "relative mt-3.5 h-10 w-full touch-manipulation rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground select-none hover:bg-accent",
+            "relative mt-3.5 h-10 w-full cursor-pointer touch-manipulation rounded-xl bg-secondary px-4 text-sm font-medium text-secondary-foreground select-none hover:bg-accent",
             "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
             // The before: box makes a 44px target for a finger.
@@ -322,7 +322,7 @@ export function ClosePositionDialog({
             aria-disabled={status === "closing" || undefined}
             onClick={() => void confirm(closing)}
             className={cn(
-              "flex min-h-14 w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-2 text-base font-semibold text-primary-foreground select-none hover:bg-primary/90",
+              "flex min-h-14 w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-2 text-base font-semibold text-primary-foreground select-none hover:bg-primary/90 aria-disabled:cursor-default",
               "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] aria-disabled:pointer-events-none",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             )}

@@ -367,7 +367,7 @@ function TokenRow({ row, total, onClick }: TokenRowProps) {
       onClick={() => onClick(token)}
       className={cn(
         rowClass,
-        "touch-manipulation transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-accent active:scale-[0.99]",
+        "cursor-pointer touch-manipulation transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-accent active:scale-[0.99]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       )}
     >
@@ -382,7 +382,7 @@ function FooterButton({ className, ...props }: React.ComponentProps<"button">) {
       type="button"
       {...props}
       className={cn(
-        "relative rounded-lg px-1.5 py-1 text-[0.8125rem] font-medium text-muted-foreground before:absolute before:-inset-1.5 hover:text-foreground",
+        "relative cursor-pointer rounded-lg px-1.5 py-1 text-[0.8125rem] font-medium text-muted-foreground before:absolute before:-inset-1.5 hover:text-foreground",
         "touch-manipulation transition-[scale,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none active:scale-[0.97]",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className

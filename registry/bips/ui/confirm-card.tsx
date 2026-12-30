@@ -250,7 +250,7 @@ export function ConfirmCard({
 }
 
 const BUTTON = cn(
-  "grid min-h-12 touch-manipulation grid-cols-[minmax(0,1fr)] place-items-center rounded-2xl px-3 py-2 text-center text-[0.9375rem] leading-5 font-semibold [overflow-wrap:anywhere] select-none",
+  "grid min-h-12 cursor-pointer touch-manipulation grid-cols-[minmax(0,1fr)] place-items-center rounded-2xl px-3 py-2 text-center text-[0.9375rem] leading-5 font-semibold [overflow-wrap:anywhere] select-none aria-disabled:cursor-default",
   "transition-[scale,background-color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:pointer-events-none"
 )

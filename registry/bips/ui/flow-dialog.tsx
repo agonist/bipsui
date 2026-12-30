@@ -462,7 +462,7 @@ function Backdrop({ onPress, ...props }: React.ComponentProps<"div"> & { onPress
 }
 
 const ICON_BUTTON = cn(
-  "relative grid size-9 shrink-0 touch-manipulation place-items-center rounded-4xl text-muted-foreground select-none",
+  "relative grid size-9 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-4xl text-muted-foreground select-none aria-disabled:cursor-default",
   // The before: box makes a 44px target of it.
   "before:absolute before:-inset-1",
   "transition-[scale,background-color,color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent hover:text-foreground active:scale-[0.97]",

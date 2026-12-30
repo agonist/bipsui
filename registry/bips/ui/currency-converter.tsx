@@ -297,7 +297,7 @@ export function CurrencyConverter({
               aria-label={`Switch to sending ${to}`}
               title="Switch currencies"
               className={cn(
-                "relative grid size-[28px] shrink-0 touch-manipulation place-items-center rounded-4xl border bg-card text-foreground shadow-xs select-none hover:bg-accent",
+                "relative grid size-[28px] shrink-0 cursor-pointer touch-manipulation place-items-center rounded-4xl border bg-card text-foreground shadow-xs select-none hover:bg-accent",
                 "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95]",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                 // A finger gets 44px.
@@ -316,7 +316,7 @@ export function CurrencyConverter({
                       setFailedKey(null)
                       setAttempt((count) => count + 1)
                     }}
-                    className="relative rounded-md px-1 font-medium text-foreground underline underline-offset-2 after:absolute after:-inset-2 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="relative cursor-pointer rounded-md px-1 font-medium text-foreground underline underline-offset-2 after:absolute after:-inset-2 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     Try again
                   </button>
@@ -382,7 +382,7 @@ export function CurrencyConverter({
             if (ready) onContinue(conversion)
           }}
           className={cn(
-            "mt-2 min-h-14 w-full touch-manipulation rounded-2xl px-4 py-3 text-base font-semibold text-balance select-none",
+            "mt-2 min-h-14 w-full cursor-pointer touch-manipulation rounded-2xl px-4 py-3 text-base font-semibold text-balance select-none aria-disabled:cursor-default",
             "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
             obstacle || failed

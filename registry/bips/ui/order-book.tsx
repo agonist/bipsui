@@ -544,7 +544,7 @@ function LevelRow({
         onKeyDown={moveFocus}
         className={cn(
           rowClass,
-          "touch-manipulation rounded-md select-none hover:bg-accent active:bg-muted",
+          "cursor-pointer touch-manipulation rounded-md select-none hover:bg-accent active:bg-muted",
           "transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
           // Above its neighbours, so the next row's bar doesn't cover the ring.
           "focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -600,7 +600,7 @@ function TickPicker({ ticks, value, onChange }: { ticks: string[]; value: string
         onChange={(event) => onChange(event.target.value)}
         className={cn(
           // 16px on touch screens, or iOS zooms the page when the picker opens.
-          "h-7 appearance-none rounded-4xl bg-muted ps-3 pe-7 text-xs font-medium tabular-nums pointer-coarse:text-base",
+          "h-7 cursor-pointer appearance-none rounded-4xl bg-muted ps-3 pe-7 text-xs font-medium tabular-nums pointer-coarse:text-base",
           "transition-colors duration-150 hover:bg-accent dark:[color-scheme:dark]",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         )}

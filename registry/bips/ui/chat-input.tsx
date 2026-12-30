@@ -48,7 +48,7 @@ const TEXT =
   "col-start-1 row-start-1 min-w-0 py-3 pe-1 text-base leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]"
 
 const BUTTON = cn(
-  "relative m-[5px] grid size-9 shrink-0 cursor-default touch-manipulation place-items-center rounded-2xl select-none before:absolute before:-inset-1.5",
+  "relative m-[5px] grid size-9 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-2xl select-none before:absolute before:-inset-1.5 aria-disabled:cursor-default",
   "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:active:scale-100"
 )

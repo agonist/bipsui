@@ -523,7 +523,7 @@ export function SwapWidget({
                           onClick={() => setAmountIn(maxSpendable(token.balance ?? "0", token.reserve, token.decimals))}
                           // The before: box gives a finger more to hit than the word, short of the token pill above.
                           className={cn(
-                            "relative touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none",
+                            "relative cursor-pointer touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none disabled:cursor-default",
                             "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97] active:bg-accent",
                             "before:absolute before:-inset-x-2 before:-top-1.5 before:-bottom-3"
                           )}
@@ -545,7 +545,7 @@ export function SwapWidget({
           disabled={busy}
           aria-label="Switch the tokens you pay and receive"
           className={cn(
-            "absolute left-1/2 z-10 -ml-5 grid size-10 place-items-center rounded-xl border-4 border-card bg-muted text-foreground",
+            "absolute left-1/2 z-10 -ml-5 grid size-10 cursor-pointer place-items-center rounded-xl border-4 border-card bg-muted text-foreground disabled:cursor-default",
             "transition-colors duration-150 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:bg-accent disabled:opacity-60"
           )}
           // Centred on the gap: 7.75rem and half of 0.25rem, less half its own 2.5rem.
@@ -611,7 +611,7 @@ export function SwapWidget({
           onClick={swap}
           className={cn(
             // Made taller than it is, such as in a dialog, the card keeps its button at the bottom.
-            "mt-auto grid h-14 w-full shrink-0 touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none",
+            "mt-auto grid h-14 w-full shrink-0 cursor-pointer touch-manipulation place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none aria-disabled:cursor-default",
             "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] aria-disabled:pointer-events-none",
             "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
             phase === "done"
@@ -726,7 +726,7 @@ function SwapDetails({ from, to, amountIn, quote, slippage, inverted, onInvert, 
           type="button"
           onClick={onInvert}
           // Wraps rather than cuts: "1 PT-sUSDE-27MAR2025 = …" must still show the rate.
-          className="min-w-0 flex-1 basis-32 text-start [overflow-wrap:anywhere] text-muted-foreground tabular-nums transition-colors duration-150 hover:text-foreground active:text-foreground"
+          className="min-w-0 flex-1 basis-32 cursor-pointer text-start [overflow-wrap:anywhere] text-muted-foreground tabular-nums transition-colors duration-150 hover:text-foreground active:text-foreground"
         >
           1 {base.symbol} ={" "}
           <RollingNumber
@@ -751,7 +751,7 @@ function SwapDetails({ from, to, amountIn, quote, slippage, inverted, onInvert, 
             quote.networkFeeUsd !== undefined ? `Network fee ${formatFiat(quote.networkFeeUsd)}, details` : "Details"
           }
           onClick={(event) => setOpen({ open: !open, instant: event.detail === 0 })}
-          className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:text-foreground"
+          className="ms-auto flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1 text-muted-foreground transition-colors duration-150 hover:text-foreground active:text-foreground"
         >
           {quote.networkFeeUsd !== undefined && (
             <>

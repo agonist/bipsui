@@ -209,7 +209,7 @@ export function ChatThread({
           if (document.activeElement === event.currentTarget) box.current?.focus({ preventScroll: true })
         }}
         className={cn(
-          "absolute bottom-3 left-1/2 grid size-10 -translate-x-1/2 touch-manipulation place-items-center rounded-4xl border bg-card text-card-foreground shadow-md select-none hover:bg-accent",
+          "absolute bottom-3 left-1/2 grid size-10 -translate-x-1/2 cursor-pointer touch-manipulation place-items-center rounded-4xl border bg-card text-card-foreground shadow-md select-none hover:bg-accent",
           "transition-[opacity,scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           !away && "scale-95 opacity-0"

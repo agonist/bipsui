@@ -221,7 +221,7 @@ export function PaymentCard({
                   onRevealedChange(!revealed)
                 }}
                 className={cn(
-                  "relative -mr-[1.5cqw] grid size-[8cqw] min-h-7 min-w-7 shrink-0 touch-manipulation place-items-center rounded-full",
+                  "relative -mr-[1.5cqw] grid size-[8cqw] min-h-7 min-w-7 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full",
                   textTone === "light" ? "bg-white/12 hover:bg-white/20" : "bg-black/8 hover:bg-black/14",
                   "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95]",
                   "focus-visible:ring-[3px] focus-visible:ring-current/50 focus-visible:outline-none",
@@ -434,7 +434,7 @@ function CopyButton({
           title="Copy"
           onClick={(event) => onCopy(event.detail === 0)}
           className={cn(
-            "absolute inset-0 touch-manipulation rounded-[inherit] hover:bg-current/10",
+            "absolute inset-0 cursor-pointer touch-manipulation rounded-[inherit] hover:bg-current/10",
             "transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
             "focus-visible:ring-2 focus-visible:ring-current/60 focus-visible:outline-none"
           )}

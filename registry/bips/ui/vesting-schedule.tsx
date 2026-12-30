@@ -402,7 +402,7 @@ export function VestingSchedule({
             onClick={(event) => void claim(event.detail === 0)}
             className={cn(
               // One column that can shrink, so a long label truncates instead of spilling past the edges.
-              "grid h-14 w-full touch-manipulation grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none",
+              "grid h-14 w-full cursor-pointer touch-manipulation grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden rounded-2xl px-4 text-base font-semibold select-none aria-disabled:cursor-default",
               "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
               canClaim && !busy && "active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",

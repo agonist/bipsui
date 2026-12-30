@@ -67,13 +67,16 @@ const PANEL = "flex min-h-0 min-w-0 flex-col rounded-4xl border bg-card text-car
 const SCROLL = "min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin]"
 const BUTTON =
   "touch-manipulation font-semibold select-none outline-none transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] aria-disabled:pointer-events-none"
-const ROW = cn("flex min-h-15 w-full items-center gap-3 rounded-2xl px-2 py-2 text-start", BUTTON)
+const ROW = cn("flex min-h-15 w-full cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-start", BUTTON)
 const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90"
 const QUIET = "bg-muted hover:bg-muted-foreground/20"
 /** The button at the bottom of a dialog. */
-const WIDE = cn("mt-auto min-h-14 w-full shrink-0 rounded-2xl px-4 py-2 text-base", BUTTON)
+const WIDE = cn(
+  "mt-auto min-h-14 w-full shrink-0 cursor-pointer rounded-2xl px-4 py-2 text-base aria-disabled:cursor-default",
+  BUTTON
+)
 /** One of two buttons side by side. */
-const ACTION = cn("min-h-12 rounded-2xl px-3 py-2 text-[0.9375rem]", BUTTON)
+const ACTION = cn("min-h-12 cursor-pointer rounded-2xl px-3 py-2 text-[0.9375rem] aria-disabled:cursor-default", BUTTON)
 
 /**
  * Sending money abroad: the amount and its rate, how the rate has moved, and where every transfer is.

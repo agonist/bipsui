@@ -58,6 +58,11 @@
     color-scheme: dark;
   }
 
+  /* Tailwind leaves the arrow on buttons. The components bring the hand themselves: this is for the site around them. */
+  :is(button, summary):not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   /* In-page links glide; Next.js turns this off for route changes (data-scroll-behavior). */
   @media (prefers-reduced-motion: no-preference) {
     html {

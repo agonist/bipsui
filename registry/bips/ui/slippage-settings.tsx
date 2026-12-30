@@ -189,7 +189,7 @@ export function SlippageSettings({
                 onKeyDown={onRadioKeyDown}
                 onClick={() => pick(index)}
                 className={cn(
-                  "relative h-9 touch-manipulation rounded-xl px-1.5 font-medium whitespace-nowrap tabular-nums outline-none select-none",
+                  "relative h-9 cursor-pointer touch-manipulation rounded-xl px-1.5 font-medium whitespace-nowrap tabular-nums outline-none select-none disabled:cursor-default",
                   "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] enabled:active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 )}

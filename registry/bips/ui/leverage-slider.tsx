@@ -315,7 +315,7 @@ export function LeverageSlider({
         }}
         className={cn(
           // The before: box makes a 36×44 target for a finger without spacing the buttons out.
-          "relative grid size-[28px] shrink-0 touch-manipulation place-items-center rounded-lg text-muted-foreground select-none [-webkit-touch-callout:none]",
+          "relative grid size-[28px] shrink-0 cursor-pointer touch-manipulation place-items-center rounded-lg text-muted-foreground select-none [-webkit-touch-callout:none] aria-disabled:cursor-default",
           "before:absolute before:-inset-x-1 before:-inset-y-2",
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
           "hover:bg-background hover:text-foreground active:scale-95",
@@ -496,7 +496,7 @@ export function LeverageSlider({
               // Exactly the mark, even one between two steps.
               onClick={() => report(mark, { glideTo: true })}
               className={cn(
-                "pointer-events-auto absolute top-0 touch-manipulation hover:text-foreground",
+                "pointer-events-auto absolute top-0 cursor-pointer touch-manipulation hover:text-foreground disabled:cursor-default",
                 // Marks light up as the thumb passes them: a fade only while it glides, at once otherwise.
                 glide && "transition-colors duration-150",
                 // The end labels line up with the track's ends instead of hanging past them.

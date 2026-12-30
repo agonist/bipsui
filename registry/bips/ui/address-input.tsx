@@ -226,7 +226,7 @@ export function AddressInput({
             disabled={disabled}
             onClick={entry === "" ? () => void paste() : clear}
             className={cn(
-              "relative -me-1.5 touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none",
+              "relative -me-1.5 cursor-pointer touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none disabled:cursor-default",
               "after:absolute after:-inset-x-2 after:-top-2.5 after:-bottom-1",
               "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none"
@@ -388,7 +388,7 @@ export function AddressInput({
                   action.current?.focus()
                 }}
                 className={cn(
-                  "inline-flex h-8 max-w-full touch-manipulation items-center gap-1.5 rounded-4xl border bg-card ps-1 pe-3 text-[0.8125rem] font-medium select-none",
+                  "inline-flex h-8 max-w-full cursor-pointer touch-manipulation items-center gap-1.5 rounded-4xl border bg-card ps-1 pe-3 text-[0.8125rem] font-medium select-none",
                   "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 )}
@@ -426,7 +426,7 @@ export function AddressInput({
                 setComparing(false)
                 clear()
               }}
-              className="min-h-14 w-full touch-manipulation rounded-2xl bg-primary px-4 py-2 text-base font-semibold text-primary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
+              className="min-h-14 w-full cursor-pointer touch-manipulation rounded-2xl bg-primary px-4 py-2 text-base font-semibold text-primary-foreground transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
             >
               Clear it
             </button>
@@ -438,7 +438,7 @@ export function AddressInput({
 }
 
 const LINK =
-  "relative font-medium underline underline-offset-2 before:absolute before:-inset-2 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+  "cursor-pointer relative font-medium underline underline-offset-2 before:absolute before:-inset-2 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 
 // Two lines of five groups, so the same group sits in the same place in every address.
 const GROUPED = "me-auto flex max-w-[29ch] flex-wrap gap-x-[0.7ch] font-mono"

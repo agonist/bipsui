@@ -215,7 +215,7 @@ export function HoldButton({
         }}
         className={cn(
           // A thumb rolls sideways while it holds: only up and down is left to the browser, to scroll.
-          "relative grid min-h-14 w-full touch-pan-y touch-pinch-zoom grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden rounded-2xl px-[16px] py-3 text-base font-semibold select-none [-webkit-touch-callout:none]",
+          "relative grid min-h-14 w-full cursor-pointer touch-pan-y touch-pinch-zoom grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden rounded-2xl px-[16px] py-3 text-base font-semibold select-none [-webkit-touch-callout:none] disabled:cursor-default aria-disabled:cursor-default",
           "transition-[scale,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
           "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           filling && "scale-[0.98]",

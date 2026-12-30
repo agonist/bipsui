@@ -187,7 +187,7 @@ export function WalletPicker({
 
 const ROW = cn(
   // Icon and gaps in pixels: with larger text, the room goes to the words.
-  "flex min-h-16 w-full touch-manipulation items-center gap-[12px] rounded-2xl px-3 py-2.5 text-start select-none hover:bg-accent/60",
+  "flex min-h-16 w-full cursor-pointer touch-manipulation items-center gap-[12px] rounded-2xl px-3 py-2.5 text-start select-none hover:bg-accent/60",
   "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]",
   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 )

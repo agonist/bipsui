@@ -200,7 +200,7 @@ export function PaymentMethodSelect({
                     onClick={() => onUpdate(method)}
                     aria-label={`Update ${title}${last4 ? ` ending in ${last4}` : ""}`}
                     className={cn(
-                      "relative my-2 ms-auto me-3 h-8 shrink-0 touch-manipulation rounded-4xl bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
+                      "relative my-2 ms-auto me-3 h-8 shrink-0 cursor-pointer touch-manipulation rounded-4xl bg-secondary px-3 text-[0.8125rem] font-medium text-secondary-foreground select-none hover:bg-accent",
                       "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
                       "after:absolute after:-inset-1.5 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                     )}
@@ -217,7 +217,7 @@ export function PaymentMethodSelect({
             type="button"
             onClick={onAdd}
             className={cn(
-              "flex min-h-14 w-full touch-manipulation items-center gap-[12px] px-[14px] py-2.5 text-start text-sm font-medium select-none first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/60",
+              "flex min-h-14 w-full cursor-pointer touch-manipulation items-center gap-[12px] px-[14px] py-2.5 text-start text-sm font-medium select-none first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/60",
               "transition-[background-color] duration-150 active:bg-accent",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
             )}

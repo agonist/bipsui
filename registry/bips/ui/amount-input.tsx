@@ -202,7 +202,7 @@ export function AmountInput({
                 onClick={() => update(max)}
                 className={cn(
                   // The after: box gives a finger more to hit than the word, without moving anything.
-                  "relative -my-0.5 touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none",
+                  "relative -my-0.5 cursor-pointer touch-manipulation rounded-md px-1.5 py-0.5 text-xs font-semibold text-foreground select-none disabled:cursor-default",
                   "after:absolute after:-inset-x-1.5 after:-top-1 after:-bottom-2.5",
                   "transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent active:scale-[0.97]",
                   "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
